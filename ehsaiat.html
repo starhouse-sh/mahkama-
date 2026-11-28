@@ -285,11 +285,7 @@ async function calc(){
       var dt = String(getAhkamDate(h)||'').trim();
       var cd = String(h.code||h.qadyCode||'').trim().toUpperCase();
       if(!r && !sn){ out.push(h); return; }
-      // dedup برقم+سنة+تاريخ+كود فقط - مش بالمنطوق
-      // لأن نفس القضية ممكن يبقى ليها سجلين بمنطوقين مختلفين (مختصر وكامل) زي 24586/142 في 3/11/2026
-      // ولو حطينا المنطوق في المفتاح، المكرر هيتعد مرتين - ولو ضم هيتعد 2 زيادة
       var k = toEnNum(r)+'_'+toEnNum(sn)+'_'+toEnNum(dt)+'_'+cd;
-      // لو المكرر منطوقه أطول (كامل) خده بدل المختصر
       if(seenA[k]){
         var prev = out[seenA[k]];
         var curNo3 = String(getAhkamNo3(h)||'').length;
@@ -377,8 +373,10 @@ async function calc(){
   ahkamUnique.forEach(function(h){ var d=parseDate(getAhkamDate(h)); if(!isSame(d)) return; var no3=getAhkamNo3(h).toString(); var cnt=zawgyCountNormal(h); if(contains(no3,['تأييد','تاييد'])) taeid+=cnt; else if(contains(no3,['تعديل'])) taedil+=cnt; else if(contains(no3,['إلغاء','الغاء'])) elghaa+=cnt; });
   var qat3y=taeid+taedil+elghaa;
   var tam_akhra=0, tam_khobra=0; ahkamUnique.forEach(function(h){ var d=parseDate(getAhkamDate(h)); if(!isSame(d)) return; var no3=getAhkamNo3(h).toString(); if(contains(no3,['تحقيق','استجواب'])) tam_akhra+=zawgyCountNormal(h); if(contains(no3,['خبير','خبراء','طب شرعي'])) tam_khobra+=zawgyCountNormal(h); });
-  var codes=['A','B','C','D','E','F','G']; var members={}; codes.forEach(c=>members[c]={qat:0,tam:0});
-  ahkamUnique.forEach(function(h){ var d=parseDate(getAhkamDate(h)); if(!isSame(d)) return; var code=(h.code||h.qadyCode||'').toString().trim().toUpperCase().replace(/[^A-G]/g,''); if(!code){ var m=(h.code||'').toString().toUpperCase().match(/[A-G]/); if(m) code=m[0]; } if(!codes.includes(code)) return; var no3=getAhkamNo3(h).toString(); var isT=contains(no3,['تحقيق','استجواب','خبير','خبراء','طب شرعي','للتقرير','ندب']); var isQ=contains(no3,['تأييد','تاييد','تعديل','إلغاء','الغاء','رفض','قبول','عدم جواز','سقوط','انقضاء','ترك','شطب','وقف','عدم اختصاص','اختصاص','بطلان','انعدام','صورية']); if(isT) members[code].tam+=zawgyCountNormal(h); else if(isQ) members[code].qat+=zawgyCountNormal(h); else if(no3.trim()!==''&&!contains(no3,['تأجيل','للإعلان','للاعلان','للمستندات','للمذكرات','للمفردات','لإعادة','لاعادة','للمد'])) members[code].qat+=zawgyCountNormal(h); });
+  var codes=['A','B','C','D','E','F','G']; var members={}; codes.forEach(c=>members[c]={qat:0,tam:0,mad:0});
+  var zawgyMapAhkam={}; motUnique.forEach(function(ap){ var kZ=toEnNum(String(ap.raqm||'').trim())+'_'+toEnNum(String(ap.sana||ap['سنة الاستئناف']||'').trim()); if(kZ && kZ!=='_') zawgyMapAhkam[kZ]=zawgyCountNormal(ap); });
+  function zawgyCountForAhkam(h){ var kH=toEnNum(String(h.raqm||h.raqmEst||h.raqmQadya||h['رقم الاستئناف']||'').trim())+'_'+toEnNum(String(h.sana||h['سنة الاستئناف']||h.sanaEst||'').trim()); if(zawgyMapAhkam[kH]!==undefined) return zawgyMapAhkam[kH]; return zawgyCountNormal(h); }
+  ahkamUnique.forEach(function(h){ var d=parseDate(getAhkamDate(h)); if(!isSame(d)) return; var code=(h.code||h.qadyCode||'').toString().trim().toUpperCase().replace(/[^A-G]/g,''); if(!code){ var m=(h.code||'').toString().toUpperCase().match(/[A-G]/); if(m) code=m[0]; } if(!codes.includes(code)) return; var no3=getAhkamNo3(h).toString(); if(contains(no3,['مد أجل','مد اجل'])) members[code].mad+=zawgyCountForAhkam(h); var isT=contains(no3,['تحقيق','استجواب','خبير','خبراء','طب شرعي','للتقرير','ندب']); var isQ=contains(no3,['تأييد','تاييد','تعديل','إلغاء','الغاء','رفض','قبول','عدم جواز','سقوط','انقضاء','ترك','شطب','وقف','عدم اختصاص','اختصاص','بطلان','انعدام','صورية']); if(isT) members[code].tam+=zawgyCountNormal(h); else if(isQ) members[code].qat+=zawgyCountNormal(h); else if(no3.trim()!==''&&!contains(no3,['تأجيل','للإعلان','للاعلان','للمستندات','للمذكرات','للمفردات','لإعادة','لاعادة','للمد'])) members[code].qat+=zawgyCountNormal(h); });
   var totalQatMembers = codes.reduce((s,c)=>s+members[c].qat,0);
   var totalQatTrue = totalQatMembers > 0 ? totalQatMembers : qat3y;
   qat3y = totalQatTrue;
@@ -387,7 +385,7 @@ async function calc(){
   if(totalQatMembers===0){
     taeid_fixed = taeid;
   }
-  var eada=0, mad=0; ahkamUnique.forEach(function(h){ var d=parseDate(getAhkamDate(h)); if(!isSame(d)) return; var no3=getAhkamNo3(h).toString(); if(contains(no3,['إعادة للمرافعة','اعادة للمرافعة'])) eada+=zawgyCountNormal(h); if(contains(no3,['مد أجل','مد اجل'])) mad+=zawgyCountNormal(h); });
+  var eada=0, mad=0; ahkamUnique.forEach(function(h){ var d=parseDate(getAhkamDate(h)); if(!isSame(d)) return; var no3=getAhkamNo3(h).toString(); if(contains(no3,['إعادة للمرافعة','اعادة للمرافعة'])) eada+=zawgyCountNormal(h); if(contains(no3,['مد أجل','مد اجل'])) mad+=zawgyCountForAhkam(h); });
   var shatb=0, ehala=0, mahgoz=0, waqf=0;
   var t2={khobra:0, shar3y:0, mofradat:0, mozakerat:0, mostanadat:0, e3lan:0, eada_e3lan:0, tahqiq:0, rad:0, damm:0, asbab:0, egmaly:0};
   (function(){
@@ -593,7 +591,6 @@ function getCasesForDateFuture(DATA, targetStr){
   var futureDatesSet={};
   var motadawalFuture=0; var motadawalFutureCases=0; var futureSamples=[];
   var allMapFuture={};
-  // دالة تشيك هل الجلسة السابقة جديدة - تستبعد من المتداول
   function isGedidaCase(ap){
     var txt = (ap.galsaSabiqa||ap['الجلسة السابقة']||ap.galsaSabiqaText||ap.sabiqa||ap.sabika||'').toString();
     if(txt.indexOf('جديد')>=0) return true;
@@ -614,7 +611,6 @@ function getCasesForDateFuture(DATA, targetStr){
       if(combinedLast.indexOf('حجز للحكم')>=0 || combinedLast.indexOf('محجوز للحكم')>=0) isMahgozCase=true;
     }
     if(isMahgozCase) return;
-    // استبعاد الجديدة من إجمالي المتداول
     if(isGedidaCase(ap)) return;
     var gStr = ap.galsaQadima || ap.galsa || ap.galsaAsasia || '';
     if(ap.jalsat && Array.isArray(ap.jalsat) && ap.jalsat.length>0){
@@ -626,7 +622,6 @@ function getCasesForDateFuture(DATA, targetStr){
     if(!pd) return;
     var dd=new Date(pd.y,pd.mo-1,pd.d); dd.setHours(0,0,0,0);
     if(dd>todayObj){
-      // dedup برقم+سنة مش بـ id - لأن نفس القضية ممكن يبقى ليها سجلين بـ id مختلف
       var rKey = toEnNum(String(ap.raqm||'').trim())+'_'+toEnNum(String(ap.sana||ap['سنة الاستئناف']||'').trim());
       var key = (rKey && rKey!=='_') ? rKey : String(ap.id||'');
       if(!allMapFuture[key]){
@@ -678,7 +673,7 @@ function getCasesForDateFuture(DATA, targetStr){
     + '<span class="box-val-noborder" style="min-width:40px">&nbsp;</span>'
     + '</div>';
   html+='<div class="page p2"><div style="display:flex;justify-content:space-between;border-bottom:2px solid #000;padding:6px" class="small"><div style="text-align:right">محكمة استئناف القاهرة<br>مأمورية القاهرة الجديدة<br>إدارة الإحصاء القضائي<br><br>شهر '+monthName+' لعام '+toAr(ySel)+'<br>الأسبوع / '+weekClean+'<br>الدائرة / '+toAr(dairaNum)+' أحوال<br>'+topBoxesHtml+'</div><div style="text-align:left">'+judgesHtml+'</div></div>';
-  html+='<table><tr class="shaded"><th rowspan="2">مقدم</th><th rowspan="2">جديد</th><th rowspan="2">قطعي</th><th colspan="2">تمهيدي</th><th colspan="2">الرئيس (A)</th><th colspan="2">اليمين (B)</th><th colspan="2">اليسار (C)</th><th colspan="2">الرابع (D)</th><th colspan="2">الخامس (E)</th><th colspan="2">السادس (F)</th><th colspan="2">السابع (G)</th><th rowspan="2">إعادة للمرافعة</th><th rowspan="2">مد أجل</th><th rowspan="2">شطب</th><th rowspan="2">إحالة</th><th rowspan="2">محجوز للحكم</th><th rowspan="2">وقف</th></tr><tr class="shaded"><th>أخرى</th><th>خبراء</th><th>ق</th><th>ت</th><th>ق</th><th>ت</th><th>ق</th><th>ت</th><th>ق</th><th>ت</th><th>ق</th><th>ت</th><th>ق</th><th>ت</th><th>ق</th><th>ت</th></tr>';
+  html+='<table><tr class="shaded"><th colspan="3" style="border:none;background:transparent"></th><th colspan="2">مد الأجل</th><th>A</th><th style="background:#fff!important">'+toArDisplay(members.A.mad)+'</th><th>B</th><th style="background:#fff!important">'+toArDisplay(members.B.mad)+'</th><th>C</th><th style="background:#fff!important">'+toArDisplay(members.C.mad)+'</th><th>D</th><th style="background:#fff!important">'+toArDisplay(members.D.mad)+'</th><th>E</th><th style="background:#fff!important">'+toArDisplay(members.E.mad)+'</th><th>F</th><th style="background:#fff!important">'+toArDisplay(members.F.mad)+'</th><th>G</th><th style="background:#fff!important">'+toArDisplay(members.G.mad)+'</th><th colspan="6" style="border:none;background:transparent"></th></tr><tr class="shaded"><th rowspan="2">مقدم</th><th rowspan="2">جديد</th><th rowspan="2">قطعي</th><th colspan="2">تمهيدي</th><th colspan="2">الرئيس (A)</th><th colspan="2">اليمين (B)</th><th colspan="2">اليسار (C)</th><th colspan="2">الرابع (D)</th><th colspan="2">الخامس (E)</th><th colspan="2">السادس (F)</th><th colspan="2">السابع (G)</th><th rowspan="2">إعادة للمرافعة</th><th rowspan="2">مد أجل</th><th rowspan="2">شطب</th><th rowspan="2">إحالة</th><th rowspan="2">محجوز للحكم</th><th rowspan="2">وقف</th></tr><tr class="shaded"><th>أخرى</th><th>خبراء</th><th>ق</th><th>ت</th><th>ق</th><th>ت</th><th>ق</th><th>ت</th><th>ق</th><th>ت</th><th>ق</th><th>ت</th><th>ق</th><th>ت</th><th>ق</th><th>ت</th></tr>';
   html+='<tr><td>'+toArDisplay(moqadamFinal)+'</td><td>'+toArDisplay(gadid)+'</td><td>'+toArDisplay(qat3y)+'</td><td>'+toArDisplay(tam_akhra)+'</td><td>'+toArDisplay(tam_khobra)+'</td><td>'+toArDisplay(members.A.qat)+'</td><td>'+toArDisplay(members.A.tam)+'</td><td>'+toArDisplay(members.B.qat)+'</td><td>'+toArDisplay(members.B.tam)+'</td><td>'+toArDisplay(members.C.qat)+'</td><td>'+toArDisplay(members.C.tam)+'</td><td>'+toArDisplay(members.D.qat)+'</td><td>'+toArDisplay(members.D.tam)+'</td><td>'+toArDisplay(members.E.qat)+'</td><td>'+toArDisplay(members.E.tam)+'</td><td>'+toArDisplay(members.F.qat)+'</td><td>'+toArDisplay(members.F.tam)+'</td><td>'+toArDisplay(members.G.qat)+'</td><td>'+toArDisplay(members.G.tam)+'</td><td>'+toArDisplay(eada)+'</td><td>'+toArDisplay(mad)+'</td><td>'+toArDisplay(shatb)+'</td><td>'+toArDisplay(ehala)+'</td><td>'+toArDisplay(mahgoz)+'</td><td>'+toArDisplay(waqf)+'</td></tr>';
   html+='</table><div style="border:2px solid #000;margin-top:8px"><table><tr class="shaded"><th colspan="2">تقرير</th><th rowspan="2">مفردات</th><th rowspan="2">مذكرات</th><th rowspan="2">مستندات</th><th rowspan="2">اعلان</th><th rowspan="2">إعادة إعلان</th><th rowspan="2">تحقيق</th><th rowspan="2">رد و مخاصمة</th><th rowspan="2">ضم ملف</th><th rowspan="2">أسباب أخرى</th><th rowspan="2">اجمالي المؤجل</th></tr><tr class="shaded"><th>خبراء</th><th>طلب شرعي</th></tr><tr><td>'+toArDisplay(t2.khobra)+'</td><td>'+toArDisplay(t2.shar3y)+'</td><td>'+toArDisplay(t2.mofradat)+'</td><td>'+toArDisplay(t2.mozakerat)+'</td><td>'+toArDisplay(t2.mostanadat)+'</td><td>'+toArDisplay(t2.e3lan)+'</td><td>'+toArDisplay(t2.eada_e3lan)+'</td><td>'+toArDisplay(t2.tahqiq)+'</td><td>'+toArDisplay(t2.rad)+'</td><td>'+toArDisplay(t2.damm)+'</td><td>'+toArDisplay(t2.asbab)+'</td><td>'+toArDisplay(t2.egmaly)+'</td></tr></table></div><div class="footer"><div>٢<br>أمين السر / '+(aminName? aminName : '')+'<br>التاريخ: &nbsp;&nbsp; / &nbsp;&nbsp; / '+toAr(ySel)+'</div></div></div>';
   function getSabiqaText(ap){
