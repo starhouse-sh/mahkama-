@@ -1,4 +1,4 @@
-const CACHE = 'mahkama-v120-full-sync-tadeil';
+const CACHE = 'mahkama-v123-print-fix';
 const FILES = [
   "./",
   "./app.html",
@@ -78,7 +78,7 @@ self.addEventListener('fetch', e => {
       return;
     }
   }
-  if (url.includes('app.html') || url.includes('manifest.json') || url.includes('version.json')) {
+  if (url.includes('app.html') || url.includes('manifest.json') || url.includes('version.json') || url.includes('daira-core.js')) {
     e.respondWith(
       fetch(e.request, {cache:'no-store'}).then(res => {
         if (res.ok && e.request.method === 'GET') {
