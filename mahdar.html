@@ -111,7 +111,7 @@ function cleanDate(s){if(!s)return'';s=String(s).replace(/[٠-٩]/g,d=>'٠١٢٣
 function parseDateStr(s){var cd=cleanDate(s);if(!cd)return null;var p=cd.split('/');return{str:cd,y:parseInt(p[0]),mo:parseInt(p[1]),d:parseInt(p[2])};}
 function datesEqual(a,b){a=cleanDate(a);b=cleanDate(b);return a&&b&&a===b;}
 function toArabicNum(str){if(!str)return'';return String(str).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);}
-function getCurrentYearLogic(){var now=new Date();var y=now.getMonth()==11?now.getFullYear()+1:now.getFullYear();return toArabicNum(y);}
+function getCurrentYearLogic(){var el=document.getElementById('mhDate');var v=el?el.value:'';var y,mo;if(v){var p=v.split('-');y=parseInt(p[0],10);mo=parseInt(p[1],10);}else{var now=new Date();y=now.getFullYear();mo=now.getMonth()+1;}if(mo===12){y=y+1;}return toArabicNum(y);}
 var DAIRA_CACHE=null;
 function cleanName(v){
   if(v===null||v===undefined) return '';
