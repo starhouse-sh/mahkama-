@@ -1,8 +1,8 @@
 {
-  "version": "v122-full-sync-tadeil",
-  "date": "2026-11-28",
-  "cache": "mahkama-v120-full-sync-tadeil",
-  "note": "إصلاح 404 لما تعمل F5 على اللاب + الباسورد ظاهر على اللاب والموبايل + حذف select-daira.html نهائي - تم إزالة app.js و d32_auto_backup.js اللي مش موجودين على GitHub وكانوا بيعملوا 404 + الرفع يشمل كل شيء بما في ذلك تعديل صفحة التعديل - أي تعديل في صفحة التعديل على الكمبيوتر يظهر في الموبايل بعد رفع التعديلات + مزامنة ذكية",
+  "version": "v123-print-fix",
+  "date": "2026-11-30",
+  "cache": "mahkama-v123-print-fix",
+  "note": "إصلاح طباعة كل الصفحات - 7 ورقات كانت تظهر 4 - fix زوجي فقط - daira-core.js فيه fix طباعة شامل + sw.js بيجيب daira-core.js من النت مش من الكاش",
   "files_in_cache": [
     "./",
     "./app.html",
