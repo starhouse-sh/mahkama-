@@ -106,7 +106,10 @@ if(x._sessionOrder==null && x._manualOrder!=null) x._sessionOrder=x._manualOrder
 if(x._manualOrder==null && x._sessionOrder==null) x._manualOrder=x._fileIndex;
 if(x._sessionOrder==null) x._sessionOrder=x._manualOrder;
 if(x._updatedAt==null) x._updatedAt=0;
-x.galsa=cleanDate(x.galsa||'');x.galsaAsasia=cleanDate(x.galsaAsasia||x.galsa||'');x.id=x.id||i+1;if(!x.jalsat)x.jalsat=[];x.jalsat=x.jalsat.map(j=>{j.tarikh=cleanDate(j.tarikh||'');j.ta2gil=cleanDate(j.ta2gil||'');return j;});return x;});}catch(e){}} document.getElementById('cnt').textContent=DATA.length; res();}; rq.onerror=()=>res();});}
+x.galsa=cleanDate(x.galsa||'');x.galsaAsasia=cleanDate(x.galsaAsasia||x.galsa||'');x.id=x.id||i+1;if(!x.jalsat)x.jalsat=[];x.jalsat=x.jalsat.map(j=>{j.tarikh=cleanDate(j.tarikh||'');j.ta2gil=cleanDate(j.ta2gil||'');return j;});return x;});
+// فلترة البطء: حمل القضايا المستقبلية فقط - اللي تساوي أو أكبر من تاريخ اليوم الحالي
+var _today=new Date();var _tY=_today.getFullYear();var _tM=String(_today.getMonth()+1).padStart(2,'0');var _tD=String(_today.getDate()).padStart(2,'0');var _todayStr=_tY+'/'+_tM+'/'+_tD;DATA=DATA.filter(function(x){if(x.galsa&&x.galsa>=_todayStr)return true;if(x.galsaAsasia&&x.galsaAsasia>=_todayStr)return true;if(x.jalsat&&x.jalsat.some(function(j){return (j.tarikh&&j.tarikh>=_todayStr)||(j.ta2gil&&j.ta2gil>=_todayStr);} ))return true;return false;});
+}catch(e){}} document.getElementById('cnt').textContent=DATA.length; res();}; rq.onerror=()=>res();});}
 function cleanDate(s){if(!s)return'';s=String(s).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/-/g,'/').trim();var m=s.match(/\d+/g);if(!m||m.length<3)return'';var d,mo,ye;if(m[0].length==4){ye=m[0];mo=m[1];d=m[2];}else{d=m[0];mo=m[1];ye=m[2];if(ye.length==2)ye='20'+ye;}return ye+'/'+String(mo).padStart(2,'0')+'/'+String(d).padStart(2,'0');}
 function parseDateStr(s){var cd=cleanDate(s);if(!cd)return null;var p=cd.split('/');return{str:cd,y:parseInt(p[0]),mo:parseInt(p[1]),d:parseInt(p[2])};}
 function datesEqual(a,b){a=cleanDate(a);b=cleanDate(b);return a&&b&&a===b;}
