@@ -157,3 +157,34 @@ function showDairaNumber() {
   if (el) el.textContent = 'دائرة ' + getCurrentDaira();
 }
 document.addEventListener('DOMContentLoaded', showDairaNumber);
+
+// ===== تعديل الطباعة فقط - إصلاح طباعة الزوجي فقط / 7 صفحات تظهر 4 =====
+// السبب: أي حاوية معمولة display:flex في الطباعة كروم بيضم صفحتين في صفحة واحدة
+// الحل: في وضع الطباعة فقط نحول كل حاويات الطباعة لـ display:block ونفرض فاصل صفحة بعد كل صفحة
+function fixPrintForAllPages(){
+  try{
+    if(document.getElementById('daira-print-fix')) return;
+    var st=document.createElement('style');
+    st.id='daira-print-fix';
+    st.textContent='@media print{'
+      +'@page{size:A4;margin:7mm}'
+      +'html,body{width:100%!important;height:auto!important;overflow:visible!important;background:#fff!important;padding:0!important;margin:0!important}'
+      +'body *{overflow:visible!important}'
+      +'.no-print{display:none!important}'
+      +'#printArea,#mhDisplay,#print-area,.print-area,.printArea{'
+      +'display:block!important;width:100%!important;max-width:none!important;margin:0!important;padding:0!important;overflow:visible!important;float:none!important;position:static!important}'
+      +'.mahdar-page,.print-page,.page,.sheet{'
+      +'display:block!important;float:none!important;position:static!important;width:100%!important;max-width:none!important;'
+      +'min-height:0!important;max-height:none!important;height:auto!important;margin:0!important;'
+      +'page-break-after:always!important;break-after:page!important;'
+      +'page-break-inside:avoid!important;break-inside:avoid!important;overflow:visible!important;border:none!important}'
+      +'.mahdar-page:last-child,.print-page:last-child,.page:last-child,.sheet:last-child{page-break-after:auto!important;break-after:auto!important}'
+      +'table{page-break-inside:auto!important;break-inside:auto!important;width:100%!important}'
+      +'tr{page-break-inside:avoid!important;break-inside:avoid!important}'
+      +'thead{display:table-header-group!important}'
+      +'tfoot{display:table-footer-group!important}'
+      +'}';
+    document.head.appendChild(st);
+  }catch(e){}
+}
+if(document.readyState==='loading'){ document.addEventListener('DOMContentLoaded', fixPrintForAllPages); } else { fixPrintForAllPages(); }
