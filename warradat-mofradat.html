@@ -165,21 +165,24 @@ function clearRow(idx){
 }
 function createRow(idx){
   var tr=document.createElement('tr'); tr.id='row-'+idx;
-  tr.innerHTML='<td><input type="checkbox" id="ch-'+idx+'" checked></td><td class="row-num">'+toAr(idx+1)+'</td><td><input class="input" id="r-'+idx+'" inputmode="numeric" onkeydown="handleEnterRaqm(event,'+idx+')" onblur="lookup('+idx+')" placeholder="رقم"></td><td><input class="input" id="s-'+idx+'" inputmode="numeric" onkeydown="handleEnterSana(event,'+idx+')" onblur="lookup('+idx+')" placeholder="سنة"></td><td id="jz-'+idx+'" style="font-size:8px;text-align:right">-</td><td id="ga-'+idx+'" style="font-size:8px">-</td><td id="mf-'+idx+'">-</td><td><button class="btn" style="background:#16a34a;color:#fff;font-size:10px;min-height:28px;padding:4px" onclick="applySingle('+idx+')">✅</button></td>';
+  tr.innerHTML='<td><input type="checkbox" id="ch-'+idx+'"></td><td class="row-num">'+toAr(idx+1)+'</td><td><input class="input" id="r-'+idx+'" inputmode="numeric" onkeydown="handleEnterRaqm(event,'+idx+')" onblur="lookup('+idx+')" placeholder="رقم"></td><td><input class="input" id="s-'+idx+'" inputmode="numeric" onkeydown="handleEnterSana(event,'+idx+')" onblur="lookup('+idx+')" placeholder="سنة"></td><td id="jz-'+idx+'" style="font-size:8px;text-align:right">-</td><td id="ga-'+idx+'" style="font-size:8px">-</td><td id="mf-'+idx+'">-</td><td><button class="btn" style="background:#16a34a;color:#fff;font-size:10px;min-height:28px;padding:4px" onclick="applySingle('+idx+')">✅</button></td>';
   return tr;
 }
 function renderRows(n){var tbody=document.getElementById('bulkBody'); tbody.innerHTML=''; for(var i=0;i<n;i++) tbody.appendChild(createRow(i));}
 function addRows(n){var tbody=document.getElementById('bulkBody'); var cur=tbody.children.length; for(var i=cur;i<cur+n;i++) tbody.appendChild(createRow(i));}
 function lookup(idx){
   var raqmEl=document.getElementById('r-'+idx); var sanaEl=document.getElementById('s-'+idx); if(!raqmEl||!sanaEl) return;
-  var raqm=raqmEl.value.trim(); var sana=sanaEl.value.trim(); if(!raqm||!sana) return;
+  var raqm=raqmEl.value.trim(); var sana=sanaEl.value.trim();
+  var chEl=document.getElementById('ch-'+idx);
+  if(!raqm||!sana){ if(chEl) chEl.checked=false; return; }
   var found=getLastAsasiaSession(raqm,sana);
   var jzEl=document.getElementById('jz-'+idx); var gaEl=document.getElementById('ga-'+idx); var mfEl=document.getElementById('mf-'+idx);
-  if(!found){ if(jzEl) jzEl.textContent='غير موجود'; if(gaEl) gaEl.textContent='-'; if(mfEl) mfEl.textContent='-'; return; }
+  if(!found){ if(jzEl) jzEl.textContent='غير موجود'; if(gaEl) gaEl.textContent='-'; if(mfEl){ mfEl.textContent='-'; delete mfEl.dataset.apId; } if(chEl) chEl.checked=false; return; }
   if(jzEl){ var rA=toArText(found.raqmAwal||'').trim(); var sA=toArText(found.sanaAwal||'').trim(); var mk=(found.mahkama||'').trim(); var txt=(rA||'-')+' / '+(sA||'-'); if(mk && mk!='-') txt+=' '+mk; jzEl.textContent=txt; }
   if(gaEl) gaEl.textContent=toArText(found.galsaAsasia||'-');
   var mf=displayMof(found.mofradat||found.mof||'');
   if(mfEl){ mfEl.innerHTML=mf?'<span class="badge '+(mf==='وردت'?'badge-warradat':mf.indexOf('وردت في')>-1?'badge-linked':'badge-lamtard')+'">'+mf+'</span>':'-'; mfEl.dataset.apId=found.id; }
+  if(chEl) chEl.checked=true;
 }
 function refreshAllRows(){var tbody=document.getElementById('bulkBody'); for(var i=0;i<tbody.children.length;i++) lookup(i);}
 function applySingle(idx){
