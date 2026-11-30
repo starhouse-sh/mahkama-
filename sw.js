@@ -1,12 +1,11 @@
-const CACHE = 'mahkama-v123-print-fix';
+const CACHE = 'mahkama-v125-fix-root';
 const FILES = [
   "./",
+  "./index.html",
   "./app.html",
   "./manifest.json",
   "./version.json",
   "./daira-core.js",
-  "./app.js",
-  "./d32_auto_backup.js",
   "./pwa-install.js",
   "./Mahgouza-Hokm.html",
   "./SANAWAT-QADAIYA.html",
@@ -28,7 +27,6 @@ const FILES = [
   "./forgot.html",
   "./galasat.html",
   "./hifz.html",
-  "./index.html",
   "./kashf.html",
   "./khobara.html",
   "./kitaba.html",
@@ -49,7 +47,7 @@ const FILES = [
   "./Ketabet-Ahkam.html"
 ];
 
-const DELETED = ['select-daira.html', 'exit.html', 'select-daira', 'exit'];
+const DELETED = ['select-daira.html', 'exit.html', 'select-daira', 'exit', 'app.js', 'd32_auto_backup.js'];
 
 self.addEventListener('install', e => {
   e.waitUntil(
@@ -59,6 +57,12 @@ self.addEventListener('install', e => {
       }
     }).then(() => self.skipWaiting())
   );
+});
+
+self.addEventListener('message', e=>{
+  if(e.data && e.data.type==='SKIP_WAITING'){
+    self.skipWaiting();
+  }
 });
 
 self.addEventListener('activate', e => {
@@ -71,93 +75,101 @@ self.addEventListener('activate', e => {
 
 self.addEventListener('fetch', e => {
   const url = e.request.url;
+  const req = e.request;
   if (url.includes('script.google.com') || url.includes('googleusercontent')) { return; }
+
   for (const d of DELETED) {
     if (url.toLowerCase().includes(d.toLowerCase())) {
-      e.respondWith(caches.match('./app.html').then(c => c || fetch('./app.html')));
+      e.respondWith(caches.match('./app.html').then(c => c || caches.match('./index.html').then(x=> x || fetch('./index.html'))));
       return;
     }
   }
-  if (url.includes('app.html') || url.includes('manifest.json') || url.includes('version.json') || url.includes('daira-core.js')) {
+
+  // أهم إصلاح: أي طلب navigation أو رابط ينتهي بـ / أو mahkama أو mahkama- يرجع index.html فوراً
+  const isNavigate = req.mode === 'navigate' || req.destination === 'document';
+  const urlObj = (()=>{ try{ return new URL(url); }catch{ return null; } })();
+  const pathname = urlObj ? urlObj.pathname.toLowerCase() : '';
+  const isRoot = pathname === '/' || pathname === '/mahkama/' || pathname === '/mahkama-/' || pathname === '/mahkama-' || pathname.endsWith('/mahkama/') || pathname.endsWith('/mahkama-/') || pathname.endsWith('/mahkama-');
+
+  if (isRoot && isNavigate) {
     e.respondWith(
-      fetch(e.request, {cache:'no-store'}).then(res => {
-        if (res.ok && e.request.method === 'GET') {
-          const clone = res.clone();
-          caches.open(CACHE).then(c => c.put(e.request, clone));
-        }
-        return res;
-      }).catch(() => caches.match(e.request, {ignoreSearch:true}).then(c => c || caches.match('./app.html')))
+      (async()=>{
+        try{
+          let net = await fetch('./index.html', {cache:'no-store'});
+          if(net.ok){
+            let cache = await caches.open(CACHE);
+            cache.put('./index.html', net.clone());
+            cache.put('./', net.clone());
+            return net;
+          }
+        }catch{}
+        let c = await caches.match('./index.html');
+        if(c) return c;
+        c = await caches.match('./');
+        if(c) return c;
+        return caches.match('./app.html');
+      })()
     );
     return;
   }
+
+  // ملفات حساسة دايماً من النت
+  if (url.includes('app.html') || url.includes('index.html') || url.includes('manifest.json') || url.includes('version.json') || url.includes('daira-core.js')) {
+    e.respondWith(
+      fetch(req, {cache:'no-store'}).then(res => {
+        if (res.ok && req.method === 'GET') {
+          const clone = res.clone();
+          caches.open(CACHE).then(c => c.put(req, clone));
+        }
+        return res;
+      }).catch(async () => {
+        let c = await caches.match(req, {ignoreSearch:true});
+        if(c) return c;
+        if(url.includes('daira-core.js')) return new Response('// fallback empty', {headers:{'Content-Type':'application/javascript'}});
+        return caches.match('./index.html') || caches.match('./app.html');
+      })
+    );
+    return;
+  }
+
+  // باقي الملفات: كاش أولاً ثم نت
   e.respondWith(
     (async () => {
-      let cached = await caches.match(e.request, {ignoreSearch: true});
-      if (!cached) {
-        try {
-          let urlObj = new URL(e.request.url);
-          let cleanUrl = urlObj.origin + urlObj.pathname;
-          cached = await caches.match(cleanUrl);
-          if (!cached) {
-            let cache = await caches.open(CACHE);
-            let keys = await cache.keys();
-            let baseName = urlObj.pathname.split('/').pop().split('?')[0];
-            for (let key of keys) {
-              if (key.url.toLowerCase().includes(baseName.toLowerCase())) {
-                cached = await cache.match(key);
-                if (cached) break;
-              }
-            }
-          }
-        } catch(err) {}
-      }
+      // لا تستخدم includes("") أبداً - ده كان السبب
+      let cached = await caches.match(req, {ignoreSearch: true});
       if (cached) return cached;
+
+      // لا تعمل بحث fuzzy لو اسم الملف فاضي
+      const baseName = urlObj ? urlObj.pathname.split('/').pop().split('?')[0].trim() : '';
+      if (baseName && baseName.length > 2 && baseName.includes('.')) {
+        try {
+          let cleanUrl = urlObj.origin + urlObj.pathname;
+          let c2 = await caches.match(cleanUrl);
+          if (c2) return c2;
+        } catch {}
+      }
+
       try {
-        let res = await fetch(e.request);
-        if (res.ok && e.request.method === 'GET' && url.startsWith(self.location.origin)) {
-          let clone = res.clone();
+        let res = await fetch(req);
+        if (res.ok && req.method === 'GET' && url.startsWith(self.location.origin)) {
           let cache = await caches.open(CACHE);
-          cache.put(e.request, clone.clone());
-          try {
-            let urlObj = new URL(e.request.url);
-            if (urlObj.search) {
-              let cleanReq = urlObj.origin + urlObj.pathname;
-              cache.put(cleanReq, clone);
-            }
-          } catch(err) {}
+          cache.put(req, res.clone());
         }
-        if (res.status === 404 && e.request.mode === 'navigate') {
-          const fb = await caches.match('./app.html');
+        if (res.status === 404 && isNavigate) {
+          let fb = await caches.match('./index.html');
           if (fb) return fb;
         }
         return res;
       } catch(err) {
-        let fallback = await caches.match(e.request, {ignoreSearch: true});
-        if (fallback) return fallback;
-        try {
-          let urlObj = new URL(e.request.url);
-          let cleanUrl = urlObj.origin + urlObj.pathname;
-          fallback = await caches.match(cleanUrl);
-          if (fallback) return fallback;
-        } catch(err2) {}
-        if (e.request.destination === 'iframe' || url.includes('.html')) {
-          try {
-            let urlObj = new URL(e.request.url);
-            let baseFile = urlObj.pathname.split('/').pop().split('?')[0];
-            let cache = await caches.open(CACHE);
-            let keys = await cache.keys();
-            for (let key of keys) {
-              if (key.url.toLowerCase().endsWith(baseFile.toLowerCase()) || key.url.toLowerCase().includes(baseFile.toLowerCase())) {
-                let c = await cache.match(key);
-                if (c) return c;
-              }
-            }
-          } catch(err3) {}
-          let fileName = 'الصفحة';
-          try { fileName = new URL(url).pathname.split('/').pop().split('?')[0]; } catch(e) {}
-          return new Response('<html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="font-family:Tahoma;text-align:center;padding:20px;background:#fff;direction:rtl"><h3 style="color:#b00020">📴 Offline - الصفحة مش متخزنة</h3><p>افتح الصفحة دي مرة واحدة بالنت عشان تتخزن وتشتغل من غير نت بعد كده</p><p style="font-size:12px;color:#666">'+fileName+'</p><button onclick="location.reload()" style="margin-top:15px;padding:10px 20px;background:#0A2342;color:#fff;border:none;border-radius:8px;cursor:pointer">🔄 حاول تاني</button></body></html>', {headers:{'Content-Type':'text/html; charset=UTF-8'}});
+        if (isNavigate) {
+          let fb = await caches.match('./index.html');
+          if (fb) return fb;
+          fb = await caches.match('./app.html');
+          if (fb) return fb;
         }
-        return caches.match('./app.html');
+        let fallback = await caches.match(req, {ignoreSearch: true});
+        if (fallback) return fallback;
+        return caches.match('./index.html') || caches.match('./app.html');
       }
     })()
   );
