@@ -122,8 +122,10 @@ function saveToParentAndCloud(toSend){
       window.parent.postMessage({type:'D32_SET', key:'D32_V3', val: JSON.stringify(full)}, '*');
     }
   }catch(e){}
-  // 2) ارفع للدرايف
-  return fetch(CLOUD_POST, {method:'POST', body: JSON.stringify({v3: DATA, ahkam: DATA_AHKAM, _updatedAt: Date.now()})}).then(function(r){return r.text();}).catch(function(e){ throw e; });
+  // 2) ارفع للدرايف - لو فشل النت، الحفظ المحلي عند الأب كفاية، والمزامنة الذكية هترفع بعدين
+  var payload = {v3: DATA, ahkam: DATA_AHKAM, _updatedAt: Date.now()};
+  try{ var pw = localStorage.getItem('current_daira_pass') || (window.parent && window.parent.localStorage ? window.parent.localStorage.getItem('current_daira_pass') : ''); if(pw) payload._password = pw; }catch(e){}
+  return fetch(CLOUD_POST, {method:'POST', body: JSON.stringify(payload)}).then(function(r){return r.text();}).catch(function(e){ console.log('cloud post failed, saved locally', e); return 'saved locally'; });
 }
 function getLastAsasiaSession(raqm,sana){
   raqm=toEn(raqm); sana=toEn(sana); if(!raqm||!sana) return null;
@@ -185,10 +187,10 @@ function applySingle(idx){
   var apId=apIdEl.dataset.apId; var ap=DATA.find(function(x){return String(x.id)===String(apId);}); if(!ap) return;
   var key=getGroupKey(ap); var distinct=distinctAppealsByKey(key); var res=findOriginalAndEffective(distinct); var effectiveOriginal=res.effectiveOriginal||ap;
   var toSendMap={}; var effLatest=getLastAsasiaSession(effectiveOriginal.raqm, effectiveOriginal.sana);
-  if(effLatest){ var k1=toEn(effLatest.raqm)+'|'+toEn(effLatest.sana); effLatest.mofradat='وردت';effLatest.mof='وردت';effLatest._updatedAt=Date.now(); toSendMap[k1]=effLatest; }
+  if(effLatest){ var k1=toEn(effLatest.raqm)+'|'+toEn(effLatest.sana); effLatest.mofradat='وردت';effLatest.mof='وردت';effLatest._updatedAt=Date.now(); toSendMap=effLatest; }
   if(toEn(ap.raqm)!==toEn(effectiveOriginal.raqm)||toEn(ap.sana)!==toEn(effectiveOriginal.sana)){
     var targetLatest=getLastAsasiaSession(ap.raqm, ap.sana);
-    if(targetLatest){ var k2=toEn(targetLatest.raqm)+'|'+toEn(targetLatest.sana); if(!toSendMap[k2]){ targetLatest.mofradat='وردت في الاستئناف '+effectiveOriginal.raqm+' / '+effectiveOriginal.sana; targetLatest.mof=targetLatest.mofradat; targetLatest._updatedAt=Date.now(); toSendMap[k2]=targetLatest; } }
+    if(targetLatest){ var k2=toEn(targetLatest.raqm)+'|'+toEn(targetLatest.sana); if(!toSendMap){ targetLatest.mofradat='وردت في الاستئناف '+effectiveOriginal.raqm+' / '+effectiveOriginal.sana; targetLatest.mof=targetLatest.mofradat; targetLatest._updatedAt=Date.now(); toSendMap=targetLatest; } }
   }
   var toSend=Object.values(toSendMap);
   document.getElementById('log').textContent='⏳ حفظ '+toSend.length+'...';
