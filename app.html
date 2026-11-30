@@ -148,7 +148,7 @@ checkEnterDaira();
 <div class="tab elan" onclick="openPage('ealan.html',this)">📢 الإعلان الإداري</div>
 <div class="tab purple" style="background:linear-gradient(90deg,#0f1f3a,#1e3a6b);border:2px solid #FFD700" onclick="openPage('daira-config.html',this)">⚙ بيانات الدائرة</div>
 <div style="margin-top:12px;display:flex;flex-direction:column;gap:8px">
-<button onclick="forceUpdateApp()" style="width:100%;padding:12px;background:linear-gradient(90deg,#16a34a,#0f7a33);color:#fff;border:2px solid #a7f3d0;border-radius:10px;font-weight:bold;font-size:14px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px">🔄 تحديث  </button>
+<button onclick="forceUpdateApp()" style="width:100%;padding:12px;background:linear-gradient(90deg,#0f1f3a,#132f5a);color:#FFD700;border:2px solid #FFD700;border-radius:10px;font-weight:bold;font-size:14px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px">🔄 تحديث التطبيق من جيت هاب</button>
 </div>
 <div style="margin-top:10px;padding-top:10px;border-top:1px solid #ffffff22;font-size:10px;text-align:center;line-height:1.6">
 <span id="countSide">0</span> قضية<br>
@@ -308,22 +308,13 @@ function openPage(f,el){
   setTimeout(updateCounts,300);
 }
 async function forceUpdateApp(){
-  if(!confirm('هحدث التطبيق لآخر نسخة من جيت هاب؟ بيانات القضايا مش هتتمسح، الكاش القديم بس هو اللي هيتمسح.')) return;
   try{
-    document.getElementById('health').textContent='⏳ جاري التحديث من جيت هاب...';
-    try{ await fetch('./version.json?v='+Date.now(),{cache:'no-store'}); }catch(e){}
-    if('serviceWorker' in navigator){
-      var regs = await navigator.serviceWorker.getRegistrations();
-      for(var i=0;i<regs.length;i++){ try{ await regs[i].unregister(); }catch(e){} }
-    }
-    if('caches' in window){
-      var keys = await caches.keys();
-      for(var j=0;j<keys.length;j++){ try{ await caches.delete(keys[j]); }catch(e){} }
-    }
-    location.href = 'app.html?v=' + Date.now();
-  }catch(e){
-    alert('النت مش واصل - وصل النت ودوس تحديث تاني');
-  }
+    if(!confirm('هيتم تحديث التطبيق من جيت هاب ومسح الكاش القديم - متأكد؟')) return;
+    var h=document.getElementById('health'); if(h) h.textContent='⏳ جاري تحديث التطبيق من جيت هاب...';
+    try{ var regs=await navigator.serviceWorker.getRegistrations(); for(var r of regs){ try{ await r.unregister(); }catch(e){} } }catch(e){}
+    try{ var keys=await caches.keys(); for(var k of keys){ try{ await caches.delete(k); }catch(e){} } }catch(e){}
+    setTimeout(()=>{ location.href='./app.html?v=force-'+Date.now(); }, 800);
+  }catch(e){ location.reload(true); }
 }
 
 async function exportAll(){
