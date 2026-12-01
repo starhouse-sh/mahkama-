@@ -171,6 +171,37 @@ function extractArray(raw){
 }
 function cleanDate(s){ if(!s) return ''; s=String(s).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/-/g,'/').trim(); var m=s.match(/\d+/g); if(!m||m.length<3) return ''; var d,mo,ye; if(m[0].length==4){ ye=m[0]; mo=m[1]; d=m[2]; } else{ d=m[0]; mo=m[1]; ye=m[2]; if(ye.length==2) ye='20'+ye; } return ye+'/'+String(mo).padStart(2,'0')+'/'+String(d).padStart(2,'0'); }
 function datesEqual(a,b){ a=cleanDate(a); b=cleanDate(b); if(!a||!b)return false; var pa=a.split('/').map(Number),pb=b.split('/').map(Number); return pa[0]==pb[0]&&pa[1]==pb[1]&&pa[2]==pb[2]; }
+// === FIX: تاريخ الجلسة الحالية من كل الأماكن الممكنة ===
+function getCurrentGalsaDate(c){
+  if(!c) return '';
+  // 1- آخر جلسة في jalsat هي الأصح
+  if(c.jalsat && Array.isArray(c.jalsat) && c.jalsat.length>0){
+    let last = c.jalsat[c.jalsat.length-1];
+    if(last){
+      let d = cleanDate(last.ta2gil || last.tarikh || '');
+      if(d) return d;
+    }
+    // لو آخر واحدة فاضية، دور في أي جلسة
+    for(let i=c.jalsat.length-1;i>=0;i--){
+      let d = cleanDate(c.jalsat[i].ta2gil || c.jalsat[i].tarikh || '');
+      if(d) return d;
+    }
+  }
+  // 2- الحقول المباشرة
+  let candidates = [c.galsaQadima, c.galsa, c.ta2gil, c.tarikhHokm, c.galsaAsasia, c.tar, c.tarJalsa];
+  for(let v of candidates){
+    let d = cleanDate(v||'');
+    if(d) return d;
+  }
+  return '';
+}
+function getSeqValue(c){
+  let s = parseInt(c._seq || c.seq || c._tarteeb || 0);
+  if(!isNaN(s) && s>0) return s;
+  let f = parseInt(c._fileIndex || 0);
+  if(!isNaN(f) && f>0) return f;
+  return 0;
+}
 
 async function openDB(){return new Promise((res,rej)=>{let r=indexedDB.open(DB_NAME,2);r.onupgradeneeded=e=>{let db=e.target.result;if(!db.objectStoreNames.contains('cases'))db.createObjectStore('cases');if(!db.objectStoreNames.contains('ahkam'))db.createObjectStore('ahkam');if(!db.objectStoreNames.contains('d32store'))db.createObjectStore('d32store');};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);});}
 
@@ -550,23 +581,24 @@ async function updateMotRow(realIdx, jIdx){
  let toStr=toVal?fromDateInput(toVal):'';
  let targetRaqm = normalizeNum(c.raqm||curRaqm);
  let targetSana = normalizeNum(c.sana||curSana);
- // === احفظ التاريخ القديم قبل الكتابة ===
  let oldToRaw = '';
  if(jIdx>=0 && c.jalsat[jIdx]) oldToRaw = c.jalsat[jIdx].ta2gil || '';
  else oldToRaw = c.galsaQadima || c.galsa || c.ta2gil || '';
  let oldToNorm = cleanDate(oldToRaw);
  let newToNorm = cleanDate(toStr);
  let dateChanged = !!(toStr && oldToNorm && newToNorm && oldToNorm!==newToNorm);
- // === FIX 2: حساب التسلسل الجديد مستثني كل نسخ نفس القضية ===
  let newSeqForNewDate = null;
  let newFileIdxForNewDate = null;
+ let debugInfo = '';
  if(dateChanged){
-   newSeqForNewDate = getNextSeqForDate(toStr, targetRaqm, targetSana);
+   let info = getNextSeqForDateDebug(toStr, targetRaqm, targetSana);
+   newSeqForNewDate = info.nextSeq;
+   debugInfo = `الجلسة ${toStr} فيها ${info.count} قضية، أكبر تسلسل ${info.maxSeq}، فالقضية هتاخد ${newSeqForNewDate}`;
+   console.log('MOVE DEBUG:', debugInfo, info.list);
    let maxFileIdx=0;
    DATA_V3.forEach(a=>{ if(a._fileIndex!=null && a._fileIndex>maxFileIdx) maxFileIdx=a._fileIndex; });
    newFileIdxForNewDate = maxFileIdx+1;
  }
- // === FIX 1: عدّل كل النسخ المكررة لنفس الرقم والسنة، مش نسخة واحدة ===
  let allSameIndices = [];
  DATA_V3.forEach((item, idx)=>{
    if(normalizeNum(item.raqm||'')===targetRaqm && normalizeNum(item.sana||'')===targetSana) allSameIndices.push(idx);
@@ -602,24 +634,23 @@ async function updateMotRow(realIdx, jIdx){
      cc.seq=newSeqForNewDate;
      cc._fileIndex=newFileIdxForNewDate;
      cc._lastGalsa=toStr;
-     // عشان أي صفحة بترتب بالـ _tarteeb تشوفه آخر واحد برضو
      cc._tarteeb=newSeqForNewDate;
+     cc.ta2gil=toStr;
+     cc.galsa=toStr;
+     cc.galsaQadima=toStr;
    } else if(toStr && !cc._seq && !cc.seq){
      let ns=getNextSeqForDate(toStr, targetRaqm, targetSana);
      cc._seq=ns; cc.seq=ns; cc._tarteeb=ns; cc._lastGalsa=toStr;
    }
  }
- // === FIX 3: انقل كل نسخ القضية دي لآخر المصفوفة عشان الرول يرتبها آخر واحدة ===
  if(dateChanged){
    let moved=[];
-   // اسحبهم من المصفوفة من الآخر للأول عشان الـ index ما يتلخبطش
    let sortedDesc = [...allSameIndices].sort((a,b)=>b-a);
    for(let idx of sortedDesc){
      let item = DATA_V3.splice(idx,1)[0];
      if(item) moved.unshift(item);
    }
    for(let item of moved) DATA_V3.push(item);
-   // بعد النقل لازم نحدث curIndices لأن الـ index اتغير
    curIndices=[];
    DATA_V3.forEach((item, idx)=>{
      if(normalizeNum(item.raqm||'')===targetRaqm && normalizeNum(item.sana||'')===targetSana) curIndices.push(idx);
@@ -627,7 +658,7 @@ async function updateMotRow(realIdx, jIdx){
  }
  await saveMotadawal(DATA_V3);
  if(dateChanged){
-   alert('✅ تم التحديث - اتنقلت لآخر الرول في جلسة '+toStr+' - تسلسل '+newSeqForNewDate+' (كل النسخ المكررة اتعدلت - الباقي زي ما هو)');
+   alert('✅ تم التحديث - اتنقلت لآخر الرول في جلسة '+toStr+'\n'+debugInfo+'\n(الباقي زي ما هو - اعمل مزامنة ذكية وريفريش للجلسات)');
  } else {
    alert('✅ تم التحديث - تسلسل '+(c._seq||'')+' في '+toStr);
  }
@@ -676,18 +707,25 @@ function getCasesForDate(dateStr, excludeRaqm, excludeSana){
   let norm=cleanDate(dateStr);
   return DATA_V3.filter(c=>{
     if(excludeRaqm!=null && normalizeNum(c.raqm||'')===normalizeNum(excludeRaqm) && normalizeNum(c.sana||'')===normalizeNum(excludeSana)) return false;
-    let d=cleanDate(c.galsaQadima||c.galsa||'');
+    let d=getCurrentGalsaDate(c);
     return d===norm;
   });
 }
 function getNextSeqForDate(dateStr, excludeRaqm, excludeSana){
+  return getNextSeqForDateDebug(dateStr, excludeRaqm, excludeSana).nextSeq;
+}
+function getNextSeqForDateDebug(dateStr, excludeRaqm, excludeSana){
   let casesInDate=getCasesForDate(dateStr, excludeRaqm, excludeSana);
   let maxSeq=0;
+  let list=[];
   casesInDate.forEach(c=>{
-    let s=parseInt(c._seq||c.seq||c._tarteeb||c._fileIndex||0);
-    if(!isNaN(s) && s>maxSeq) maxSeq=s;
+    let s=getSeqValue(c);
+    list.push((c.raqm||'')+'/'+(c.sana||'')+' seq='+s+' date='+getCurrentGalsaDate(c));
+    if(s>maxSeq) maxSeq=s;
   });
-  return maxSeq+1;
+  // لو كل القضايا تسلسلها 0 (متسجلش)، يبقى عددهم هو الترتيب
+  if(maxSeq===0) maxSeq=casesInDate.length;
+  return {nextSeq:maxSeq+1, maxSeq:maxSeq, count:casesInDate.length, list:list};
 }
 
 async function addMot(){
