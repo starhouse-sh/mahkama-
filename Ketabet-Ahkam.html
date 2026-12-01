@@ -147,6 +147,21 @@ function saveFixedWakilAmin(w,a){
     buildPaper();
   }catch(e){}
 }
+// ==== التعديل: قراءة اسم وكيل النيابة وأمين السر من نفس مكان حفظ بيانات الدائرة ====
+function extractWakilAminFromDairaInfo(o){
+  if(!o || typeof o!=='object') return {w:'',a:''};
+  function cl(v){
+    if(v==null) return '';
+    if(typeof v==='string'){ if(v.includes('[object Object]')) return ''; return v.trim(); }
+    if(typeof v==='object') return String(v.name||v.text||v.value||'').trim();
+    return String(v).trim();
+  }
+  let w = cl(o.raeesNiyaba) || cl(o.wakil) || cl(o.wakilNiyaba) || cl(o.WAKIL) || cl(o.niyaba) || cl(o.ra2isNiyaba);
+  if(o.daira && typeof o.daira==='object'){ w = w || cl(o.daira.raeesNiyaba) || cl(o.daira.wakil); }
+  let a = cl(o.ameenSerr) || cl(o.ameen) || cl(o.amin) || cl(o.aminSir) || cl(o.AMIN) || cl(o.amin_sir) || cl(o.aminsir);
+  if(o.daira && typeof o.daira==='object'){ a = a || cl(o.daira.ameenSerr) || cl(o.daira.ameen) || cl(o.daira.amin); }
+  return {w,a};
+}
 async function loadDairaNum(){
   try{
     var db=await openDB();
@@ -673,8 +688,6 @@ function buildSingleMantoqHtml(x, idx, dairaNumAr){
     try{ if(typeof toAr === 'function' && tarHokm) tarHokm = toAr(tarHokm); }catch(e){}
     var dayName = '';
     try{ if(typeof getDayName === 'function') dayName = getDayName(tarHokm); }catch(e){}
-    
-    // الهيئة الأولى
     var hayAwal = [];
     try{ if(typeof getHay2a === 'function') hayAwal = getHay2a(x)||[]; }catch(e){}
     var hayNames = [];
@@ -682,24 +695,19 @@ function buildSingleMantoqHtml(x, idx, dairaNumAr){
     var rais = hayNames[0]|| (window.WAKIL_NIYABA ? '' : '.........');
     var m2 = hayNames[1]||'.........';
     var m3 = hayNames[2]||'.........';
-    // لو مش موجودة، حاول من f_rais المدخلات
     if(!rais || rais==='.........' ){
       try{ rais = document.getElementById('f_rais')?.value||'.........'; }catch(e){}
     }
     var kFixM=getFixedKeys();
     var wakil = (window.WAKIL_NIYABA||localStorage.getItem(kFixM.w)||document.getElementById('f_wakil')?.value||'.........');
     var amin = (window.AMIN_SIR||localStorage.getItem(kFixM.a)||document.getElementById('f_amin')?.value||'.........');
-    
-    // هيئة ثانية
     var hayAkher = [];
     try{ hayAkher = x.hay2aAkher||x.hay2aAkherText||[]; if(typeof hayAkher === 'string') hayAkher = hayAkher.split(/[-–—]/).map(function(s){return s.trim();}).filter(Boolean); }catch(e){}
     var hayAkherNames = [];
     try{ hayAkherNames = hayAkher.map(function(c){ return (typeof resolveMember === 'function' ? resolveMember(c) : c)||c; }); }catch(e){}
-    
     var isIlt = false;
     try{ if(typeof isIltimasCase === 'function') isIlt = isIltimasCase(x); }catch(e){}
     var siagh = isIlt ? 'في الالتماس المقيد بجدول العموم تحت رقم' : 'في الاستئناف المقيد بجدول العموم تحت رقم';
-    
     var html = '';
     html += '<div class="center" style="font-size:14pt;margin-bottom:6px;font-weight:bold">محضر جلسة الدائرة ' + (dairaNumAr||'') + ' أحوال</div>';
     html += '<div class="center" style="font-size:10pt;color:#555;margin-bottom:4px">م (' + (typeof toAr === 'function' ? toAr(idx+1) : idx+1) + ') - ' + (raqm||'....') + ' لسنة ' + (sana||'....') + ' ق</div>';
@@ -733,33 +741,26 @@ function buildSingleMantoqHtml(x, idx, dairaNumAr){
 
 function doPrintAllManatiq(){
   var list = [];
-  // القائمة المعروضة حاليا
   if(window.CURRENT_DATE_RESULTS && window.CURRENT_DATE_RESULTS.length>0) list = window.CURRENT_DATE_RESULTS;
   else if(window.ALL_DATE_RESULTS && window.ALL_DATE_RESULTS.length>0) list = window.ALL_DATE_RESULTS;
   else if(window.CURRENT_DATE_RESULTS === undefined && window.ALL_DATE_RESULTS === undefined){
-    // لو مفيش بحث بالتاريخ، خد كل القضايا المحملة
     if(typeof ALL_LIST !== 'undefined' && ALL_LIST.length>0) list = ALL_LIST;
   }
-  
   if(!list || list.length===0){
     alert('لا توجد قضايا معروضة في القائمة\nاختر تاريخ أولا من البحث بالتاريخ');
     return;
   }
-  
   if(!confirm('سيتم طباعة ' + (typeof toAr === 'function' ? toAr(list.length) : list.length) + ' منطوق\nكل استئناف في صفحة منفصلة\nهل تريد المتابعة؟')){
     return;
   }
-  
   var dairaNum = '';
   try{ dairaNum = getDairaNumberForMantoq()||''; if(typeof toAr === 'function' && dairaNum) dairaNum = toAr(dairaNum); }catch(e){}
-  
   var allHtml = '';
   for(var i=0;i<list.length;i++){
     var x = list[i];
     var single = buildSingleMantoqHtml(x, i, dairaNum);
     allHtml += '<div style="page-break-after:always; padding-bottom:20px; border-bottom:2px dashed #999; margin-bottom:20px">' + single + '</div>';
   }
-  
   var win = window.open('', '_blank', 'width=1000,height=800');
   if(!win){ alert('المتصفح منع النافذة - اسمح بالنوافذ المنبثقة'); return; }
   win.document.write('<html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>طباعة كل المناطيق - ' + list.length + '</title><style>'
@@ -897,7 +898,6 @@ async function doSaveWord(){
     var fSana = document.getElementById('f_sana');
     raqm = fRaqm ? fRaqm.value.trim() : '';
     sana = fSana ? fSana.value.trim() : '';
-    // لو الحقول فاضية خد من القضية الحالية مباشرة
     if(!raqm){
       try{
         if(typeof CURRENT_CASE !== 'undefined' && CURRENT_CASE){
@@ -908,9 +908,7 @@ async function doSaveWord(){
           if(typeof getRaqm === 'function') raqm = getRaqm(CURRENT_CASE_SERIAL_DATA)||raqm;
           if(typeof getSana === 'function') sana = getSana(CURRENT_CASE_SERIAL_DATA)||sana;
         }
-        // من كل القضايا المحملة
         if(!raqm && typeof ALL_LIST !== 'undefined' && ALL_LIST.length>0){
-          // اخر قضية تم اختيارها
           let last = ALL_LIST[0];
           if(last){ raqm = getRaqm(last)||raqm; sana = getSana(last)||sana; }
         }
@@ -939,7 +937,6 @@ async function doSaveWord(){
       fileNameBase = raqmEn + ' لسنة ' + sanaEn;
     }
   } else if(raqmEn){ fileNameBase = raqmEn; } else { fileNameBase = 'حكم'; }
-  // اسم الملف النهائي بالعربي: ٤٩٩٩ لسنة ١٤٣
   var fileNameBaseAr = fileNameBase;
   try{
     if(typeof toAr === 'function'){
@@ -961,7 +958,6 @@ async function doSaveWord(){
   }catch(e){ fileNameBaseAr = fileNameBase; }
   fileName = fileNameBaseAr + '.doc';
   var suggestedName = fileNameBaseAr;
-
   var clone = paper.cloneNode(true);
   clone.querySelectorAll('[contenteditable]').forEach(function(el){ el.removeAttribute('contenteditable'); });
   clone.querySelectorAll('.hay-row').forEach(function(row){
@@ -981,9 +977,7 @@ async function doSaveWord(){
     w.style.width='calc(100% - 40px)'; w.style.margin='10px 20px 0 20px'; w.style.display='block';
     if(idx==1){ w.style.margin='10px 40px 0 40px'; w.style.width='calc(100% - 80px)'; }
   });
-  
   var content = clone.innerHTML;
-  
   var htmlDoc = "<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>"
     + "<head><meta charset='utf-8'>"
     + "<style>"
@@ -1000,7 +994,6 @@ async function doSaveWord(){
     + "<div style='font-family:Arial;direction:rtl;text-align:right;font-size:14pt;font-weight:bold;line-height:1.8;width:100%;'>"
     + content
     + "</div></body></html>";
-
   var blob=new Blob(['\ufeff'+htmlDoc],{type:'application/msword;charset=utf-8'});
 var url=URL.createObjectURL(blob);
   var a=document.createElement('a'); a.href=url; a.download=fileName; document.body.appendChild(a); a.click();
@@ -1125,62 +1118,80 @@ function getTarikhForSearch(x){ let t=''; try{ t=getTarikhHokm(x)||''; }catch(e)
 function clearDateSearch(){ let filterBox=document.getElementById('memberFilterBox'); if(filterBox) filterBox.style.display='none'; let sel=document.getElementById('filterByMember'); if(sel) sel.value='ALL'; window.ALL_DATE_RESULTS=null; let inp=document.getElementById('s_tarikh'); if(inp) inp.value=''; let list=document.getElementById('dateResultsList'); if(list) list.innerHTML='<div style="padding:20px;text-align:center;color:#888;font-size:13px">اختر تاريخ الحكم لعرض القضايا هنا<br>٣ أعمدة: م | رقم/سنة | كود</div>'; let cnt=document.getElementById('dateResultsCount'); if(cnt) cnt.textContent=''; let badge=document.getElementById('dateResultsBadge'); if(badge) badge.textContent=''; let msg=document.getElementById('searchMsg'); if(msg) msg.textContent=''; let side=document.getElementById('sideDateResults'); if(side) side.style.display='block'; let label=document.getElementById('sideDateLabel'); if(label) label.textContent=''; }
 async function fetchWakilAminFromDB(){
   try{
-    loadFixedWakilAmin();
-    let db = await openDB();
-    if(!db) return;
-    let stores = [...db.objectStoreNames];
-    if(stores.includes('d32store')){
+    // 1 - لو فيه اسم ثابت محفوظ قبل كده، متعوضوش
+    let fx = loadFixedWakilAmin();
+    if(fx.w && fx.a){ try{ buildPaper(); }catch(e){} return; }
+    let foundW = fx.w || '';
+    let foundA = fx.a || '';
+    // 2 - اقرا من localStorage بنفس مفاتيح صفحة بيانات الدائرة
+    try{
+      let lsKeys = ['D'+DAIRA_NUM+'_DAIRA_INFO','DAIRA_INFO_'+DAIRA_NUM,'daira_info','D32_DAIRA_INFO','D32_DAIRA_CONFIG','D32_CONFIG','D32_DAIRA_INFO'];
+      for(let lk of lsKeys){
+        try{
+          let raw = localStorage.getItem(lk);
+          if(!raw) continue;
+          let o = null;
+          try{ o = JSON.parse(raw); }catch(e){ continue; }
+          if(o && o.dairaInfo && typeof o.dairaInfo==='object') o = o.dairaInfo;
+          if(o && o.dairaConfig && typeof o.dairaConfig==='object' && !o.raeesNiyaba) o = o.dairaConfig;
+          let ex = extractWakilAminFromDairaInfo(o);
+          if(!foundW && ex.w) foundW = ex.w;
+          if(!foundA && ex.a) foundA = ex.a;
+          if(foundW && foundA) break;
+        }catch(e){}
+      }
+    }catch(e){}
+    // 3 - اقرا من IndexedDB قاعدة D32_DB مخزن d32store بنفس مفاتيح صفحة بيانات الدائرة
+    if(!foundW || !foundA){
       try{
-        let tx = db.transaction('d32store','readonly');
-        let store = tx.objectStore('d32store');
-        let keysToTry = ['D32_DAIRA_INFO','D32_DAIRA_CONFIG','D32_CONFIG','DAIRA_32','CIRCUIT_32','D32_WAKIL','D32_AMIN','WAKIL_NIYABA','AMIN_SIR','D32_DAIRA_DATA','D32_SETTINGS'];
-        for(let k of keysToTry){
-          try{
-            let req = store.get(k);
-            let data = await new Promise(res=>{ req.onsuccess=()=>res(req.result); req.onerror=()=>res(null); });
-            if(data){
-              let o = typeof data==='string'?JSON.parse(data):data;
+        let db = await openDB();
+        if(db){
+          let stores = [...db.objectStoreNames];
+          if(stores.includes('d32store')){
+            let tx = db.transaction('d32store','readonly');
+            let store = tx.objectStore('d32store');
+            let keysToTry = ['D'+DAIRA_NUM+'_DAIRA_INFO','D'+DAIRA_NUM+'_DAIRA_CONFIG','D32_DAIRA_INFO','D32_DAIRA_CONFIG','D32_CIRCLE','D32_CONFIG','D32_DAIRA_DATA','D32_SETTINGS'];
+            for(let k of keysToTry){
               try{
-                let pd = o.dairaNumber || o.DAIRA_NUMBER || o.dairaNo;
-                if(pd){
-                  let dn = String(pd).replace(/[^0-9٠-٩]/g,'').trim();
-                  if(dn){ window.CURRENT_DAIRA = dn; window.DAIRA_NUMBER = dn; }
+                let req = store.get(k);
+                let data = await new Promise(res=>{ req.onsuccess=()=>res(req.result); req.onerror=()=>res(null); });
+                if(!data) continue;
+                let o = (typeof data==='string') ? JSON.parse(data) : data;
+                if(o && o.dairaInfo && typeof o.dairaInfo==='object') o = o.dairaInfo;
+                if(o && o.dairaConfig && typeof o.dairaConfig==='object' && !o.raeesNiyaba) o = o.dairaConfig;
+                let ex = extractWakilAminFromDairaInfo(o);
+                if(!foundW && ex.w) foundW = ex.w;
+                if(!foundA && ex.a) foundA = ex.a;
+                if(foundW && foundA) break;
+              }catch(e){}
+            }
+            // لو لسه ناقص، دور في كل المفاتيح
+            if(!foundW || !foundA){
+              try{
+                let allReq = store.getAll();
+                let allData = await new Promise(res=>{ allReq.onsuccess=()=>res(allReq.result); allReq.onerror=()=>res([]); });
+                for(let d of allData){
+                  try{
+                    let o = (typeof d==='string') ? JSON.parse(d) : d;
+                    if(!o || typeof o!=='object') continue;
+                    if(o.dairaInfo && typeof o.dairaInfo==='object') o = o.dairaInfo;
+                    let ex = extractWakilAminFromDairaInfo(o);
+                    if(!foundW && ex.w) foundW = ex.w;
+                    if(!foundA && ex.a) foundA = ex.a;
+                    if(foundW && foundA) break;
+                  }catch(e){}
                 }
               }catch(e){}
-              if(o.wakil || o.wakilNiyaba || o.WAKIL || o.wakil_niyaba || o.ra2isNiyaba || o.niyaba){
-                let w = o.wakil || o.wakilNiyaba || o.WAKIL || o.wakil_niyaba || o.ra2isNiyaba || o.niyaba;
-                if(typeof w==='string' && w.trim()){ window.WAKIL_NIYABA = w.trim(); try{ document.getElementById('f_wakil').value=w.trim(); }catch(e){} }
-              }
-              if(o.amin || o.aminSir || o.AMIN || o.amin_sir || o.aminsir){
-                let a = o.amin || o.aminSir || o.AMIN || o.amin_sir || o.aminsir;
-                if(typeof a==='string' && a.trim()){ window.AMIN_SIR = a.trim(); try{ document.getElementById('f_amin').value=a.trim(); }catch(e){} }
-              }
-              if(o.daira && typeof o.daira==='object'){
-                if(o.daira.wakil) { window.WAKIL_NIYABA = String(o.daira.wakil).trim(); try{ document.getElementById('f_wakil').value=window.WAKIL_NIYABA; }catch(e){} }
-                if(o.daira.amin) { window.AMIN_SIR = String(o.daira.amin).trim(); try{ document.getElementById('f_amin').value=window.AMIN_SIR; }catch(e){} }
-              }
             }
-          }catch(e){}
-        }
-        try{
-          let allReq = store.getAll();
-          let allData = await new Promise(res=>{ allReq.onsuccess=()=>res(allReq.result); allReq.onerror=()=>res([]); });
-          for(let d of allData){
-            try{
-              let o = typeof d==='string'?JSON.parse(d):d;
-              if(!o || typeof o!=='object') continue;
-              if(o.wakilNiyaba && !window.WAKIL_NIYABA){ window.WAKIL_NIYABA = String(o.wakilNiyaba).trim(); try{ document.getElementById('f_wakil').value=window.WAKIL_NIYABA; }catch(e){} }
-              if(o.wakil && !window.WAKIL_NIYABA && typeof o.wakil==='string'){ window.WAKIL_NIYABA = String(o.wakil).trim(); try{ document.getElementById('f_wakil').value=window.WAKIL_NIYABA; }catch(e){} }
-              if(o.aminSir && !window.AMIN_SIR){ window.AMIN_SIR = String(o.aminSir).trim(); try{ document.getElementById('f_amin').value=window.AMIN_SIR; }catch(e){} }
-              if(o.amin && !window.AMIN_SIR && typeof o.amin==='string'){ window.AMIN_SIR = String(o.amin).trim(); try{ document.getElementById('f_amin').value=window.AMIN_SIR; }catch(e){} }
-            }catch(e){}
           }
-        }catch(e){}
+        }
       }catch(e){}
     }
-    // التعديل: ثبت أول اسم ييجي من القاعدة عشان ميتغيرش بعد كده
-    try{ if(window.WAKIL_NIYABA && !localStorage.getItem(getFixedKeys().w)) saveFixedWakilAmin(window.WAKIL_NIYABA,null); if(window.AMIN_SIR && !localStorage.getItem(getFixedKeys().a)) saveFixedWakilAmin(null,window.AMIN_SIR); }catch(e){}
-    if(window.WAKIL_NIYABA || window.AMIN_SIR){
+    // 4 - ثبت اللي لقيناه عشان ميتغيرش بعد كده
+    if(foundW) window.WAKIL_NIYABA = foundW;
+    if(foundA) window.AMIN_SIR = foundA;
+    if(foundW || foundA) saveFixedWakilAmin(foundW||null, foundA||null);
+    else if(window.WAKIL_NIYABA || window.AMIN_SIR){
       try{ buildPaper(); }catch(e){}
     }
   }catch(e){ console.log('fetchWakilAmin error',e); }
