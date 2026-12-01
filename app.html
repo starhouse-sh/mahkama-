@@ -114,7 +114,6 @@ function enterExistingDaira(){
   var msg = document.getElementById('enterDairaMsg');
   if(!num || Number(num)<1 || Number(num)>39){ msg.textContent='اكتب رقم دائرة من 1 لـ 39'; return; }
   if(!pass || pass.length<4){ msg.textContent='اكتب باسورد الدائرة'; return; }
-  // احفظ في 3 أماكن وادخل على طول - من غير ما تروح لصفحة إنشاء
   saveDairaPersist(num, pass);
   try{ sessionStorage.setItem('daira_unlocked','1'); }catch(e){}
   document.getElementById('enterDairaScreen').style.display='none';
@@ -131,6 +130,7 @@ checkEnterDaira();
 <div class="tab active" onclick="openPage('mahdar.html',this)">📋 المحاضر</div>
 <div class="tab" onclick="openPage('galasat.html',this)">🗓 الجلسات</div>
 <div class="tab blue" onclick="openPage('mofradat.html',this)">📁 المفردات</div>
+<div class="tab blue" onclick="openPage('warradat-mofradat.html',this)">📥 وردت المفردات</div>
 <div class="tab" onclick="openPage('kashf.html',this)">📋 كشف تأجيلات أحوال</div>
 <div class="tab" onclick="openPage('rolat.html',this)">📜 رولات القضاه</div>
 <div class="tab" onclick="openPage('tajdid_taagel.html',this)">🔄 التجديد من الشطب</div>
@@ -138,6 +138,7 @@ checkEnterDaira();
 <div class="tab purple" onclick="openPage('eltemasat.html',this)">⚖ الالتماسات</div>
 <div class="section-title">⚖ الأحكام والتسليم</div>
 <div class="tab" onclick="openPage('ahkam.html',this)">⚖ الأحكام</div>
+<div class="tab" onclick="openPage('mahgouz.html',this)">🔒 المحجوز للحكم</div>
 <div class="tab navy" style="background:linear-gradient(90deg,#0f1f3a,#132f5a);border:2px solid #FFD700" onclick="openPage('taalia.html',this)">🏷 تعلية الملف - القطعي</div>
 <div class="tab navy" onclick="openPage('tasleem_ahkam.html',this)">📋 تسليم أحكام</div>
 <div class="tab navy" style="background:linear-gradient(90deg,#0f1f3a,#132f5a);border:2px solid #16a34a" onclick="openPage('hifz.html',this)">📦 الإرسال للحفظ - سركي</div>
@@ -152,6 +153,7 @@ checkEnterDaira();
 <div class="tab" onclick="openPage('SANAWAT-QADAIYA.html',this)">📚 السنوات القضائية</div>
 <div class="tab elan" onclick="openPage('ealan.html',this)">📢 الإعلان الإداري</div>
 <div class="tab purple" style="background:linear-gradient(90deg,#0f1f3a,#1e3a6b);border:2px solid #FFD700" onclick="openPage('daira-config.html',this)">⚙ بيانات الدائرة</div>
+<div class="tab gold" onclick="updateFromGitHub()">🔄 تحديث من جيت هب</div>
 <div style="margin-top:auto;padding-top:10px;border-top:1px solid #ffffff22;font-size:10px;text-align:center;line-height:1.6">
 <span id="countSide">0</span> قضية<br>
 <span id="sizeInfo" style="color:#4caf50"></span><br>
@@ -172,6 +174,7 @@ checkEnterDaira();
 <button onclick="forceUpload(false)" style="background:#0f1f3a;color:#FFD700;border:1px solid #FFD700">⬆ رفع التعديلات فقط</button>
 <button onclick="forceReplaceDrive()" style="background:#b00020;color:#fff;border:1px solid #fff">🔥 استبدال كامل</button>
 <button onclick="cleanWrongMahgozFromLab()" style="background:#4A1A8C;color:#fff">🧹 مسح محجوز خطأ</button>
+<button onclick="updateFromGitHub()" style="background:#FF9800;color:#fff;border:1px solid #FFD700">🔄 تحديث من جيت هب</button>
 </div>
 <iframe id="frame" src="about:blank"></iframe>
 </div>
@@ -183,6 +186,14 @@ const DB_VER=2;
 const CLOUD_URL='https://script.google.com/macros/s/AKfycbwOTKlstkN7iqYr9IX_CM43EKs6ViBDpMcNJH7s3tU-52LCRIQAFjbI7sx_AD240A/exec?action=get&daira='+CURRENT_DAIRA;
 const CLOUD_POST_URL='https://script.google.com/macros/s/AKfycbwOTKlstkN7iqYr9IX_CM43EKs6ViBDpMcNJH7s3tU-52LCRIQAFjbI7sx_AD240A/exec?daira='+CURRENT_DAIRA;
 let CLOUD_PASSWORD = '';
+async function updateFromGitHub(){
+  if(!confirm('هتحدث التطبيق من جيت هب ويمسح الكاش القديم؟')) return;
+  try{ document.getElementById('health').textContent='⏳ تحديث من جيت هب...'; }catch(e){}
+  try{ if('serviceWorker' in navigator){ let regs=await navigator.serviceWorker.getRegistrations(); for(let r of regs){ try{ await r.unregister(); }catch(e){} } } }catch(e){}
+  try{ if('caches' in window){ let names=await caches.keys(); for(let n of names){ try{ await caches.delete(n); }catch(e){} } } }catch(e){}
+  try{ localStorage.setItem('app_updated_at', String(Date.now())); }catch(e){}
+  location.reload(true);
+}
 async function fetchWithRetry(url, options, retries=3){
   for(let attempt=1; attempt<=retries; attempt++){
     try{
@@ -294,7 +305,6 @@ window.addEventListener('message',async(e)=>{
 });
 async function updateCounts(){try{let arr=await getCasesArray();document.getElementById('count').textContent=arr.length;document.getElementById('countSide').textContent=arr.length;let raw=await idbGet('D32_V3')||await idbGet('D32_FINAL');if(raw)document.getElementById('sizeInfo').textContent=(new Blob([raw]).size/1024/1024).toFixed(2)+' MB';let ahRaw=await idbGet('D32_AHKAM')||'[]';let ahkam;try{ahkam=JSON.parse(ahRaw);if(Array.isArray(ahkam)&&ahkam.length>1&&Array.isArray(ahkam[1]))ahkam=ahkam[1];}catch(e){ahkam=[];}document.getElementById('countAhkamTop').textContent=ahkam.length;document.getElementById('countTaalia').textContent=ahkam.filter(a=>a.mostanadatList&&a.mostanadatList.length>0).length;}catch(e){}}
 function openPage(f,el){
-  // حماية ضد التداخل: لو حد طلب index.html جوه الـ iframe، امنعه
   if(f.includes('index.html')){
     console.warn('Blocked nesting index inside iframe:', f);
     return;
@@ -303,7 +313,6 @@ function openPage(f,el){
   if(el) el.classList.add('active');
   document.getElementById('pageTitle').textContent=f;
   const frame = document.getElementById('frame');
-  // لو فيه نت، خلي كسر الكاش، لو مفيش نت، متكسرش الكاش عشان يلاقيها
   if(navigator.onLine){
     frame.src=f+'?safe=1&v='+Date.now();
   } else {
@@ -324,7 +333,6 @@ async function uploadToDrive(localArray, silent, options){
     if(deletedIds.length>0){let delMap={}; deletedIds.forEach(id=>{delMap[String(id)]=true;});localArray = localArray.filter(o=>!delMap[String(o.id)]);}
     let ahRaw = await idbGet('D32_AHKAM')||'[]';
     let ahArr=[]; try{ahArr=JSON.parse(ahRaw); if(Array.isArray(ahArr)&&Array.isArray(ahArr[1])) ahArr=ahArr[1];}catch(e){}
-    // FIX: رفع كل حاجة مش القضايا والأحكام بس - النتيجة + بيانات الدائرة + أي ملف إضافي في d32store
     let extraData={};try{let allStore=await getAllD32StoreData();let skipKeys=['D32_V3','D32_FINAL','D32_AHKAM','D32_LAST_SYNC_TS','D32_DELETED_IDS','MIGRATED_D32_DB','D32_DB'];for(let k in allStore){if(!skipKeys.includes(k)&&!k.includes('DELETED')&&!k.includes('LAST_SYNC')) extraData[k]=allStore[k];}}catch(e){}
     try{let n1=await idbGet('D32_NATIGA'); if(n1) extraData['D32_NATIGA']=n1;}catch(e){}
     try{let n2=await idbGet('NATIGA'); if(n2) extraData['NATIGA']=n2;}catch(e){}
@@ -362,7 +370,6 @@ async function syncBidirectionalSmart(silent){
     if(Array.isArray(j)) j = {v3:j, ahkam:[]};
     if(j._password) CLOUD_PASSWORD = j._password;
     let cloudData=j.v3&&Array.isArray(j.v3)?j.v3:[];
-    // --- إصلاح الأحكام: نزل الأحكام من الدرايف وادمجها ---
     try{
       let cloudAhkam = j.ahkam && Array.isArray(j.ahkam) ? j.ahkam : [];
       if(cloudAhkam.length>1 && Array.isArray(cloudAhkam[1])) cloudAhkam = cloudAhkam[1];
@@ -392,7 +399,6 @@ async function syncBidirectionalSmart(silent){
         await idbSet('D32_AHKAM', JSON.stringify(mergedAh));
       }
     }catch(e){ console.log('ahkam sync err', e); }
-    // --- إصلاح بيانات الدائرة + النتيجة القضائية ---
     try{
       let info = j.dairaInfo || j.dairaConfig || j.config || (j.extra && (j.extra.D32_DAIRA_CONFIG || j.extra.D32_CIRCLE || j.extra.D32_CONFIG)) || null;
       if(typeof info==='string'){ try{ info=JSON.parse(info); }catch(e){} }
@@ -436,19 +442,16 @@ document.getElementById('dairaNum').textContent = CURRENT_DAIRA;
 document.title = 'نظام د' + CURRENT_DAIRA + ' - متوافق 1289 - FIXED V3 FINAL';
 migrate().then(()=>{
   updateCounts(); checkHealth(); openPage('mahdar.html',document.querySelector('.tab.active'));
-  // Offline-first: لو مفيش نت متعملش مزامنة - اشتغل من الجهاز
   if(!navigator.onLine){
     const h=document.getElementById('health');
     if(h) h.textContent='📴 وضع Offline - شغال من الجهاز - لما النت يرجع دوس مزامنة ذكية';
   } else {
     setTimeout(()=>syncBidirectionalSmart(true),2500);
   }
-  // تخزين تلقائي لكل الصفحات من غير ما تفتحها يدوي
   if('serviceWorker' in navigator){
     navigator.serviceWorker.ready.then(reg => {
       if(reg.active) reg.active.postMessage({type:'CACHE_ALL'});
     }).catch(()=>{});
-    // لو الـ SW مش مسجل، سجله
     navigator.serviceWorker.getRegistration().then(r => {
       if(!r) navigator.serviceWorker.register('./sw.js').then(reg => {
         if(reg.active) reg.active.postMessage({type:'CACHE_ALL'});
@@ -480,7 +483,6 @@ migrate().then(()=>{
     document.getElementById('lockDairaNum').textContent = daira;
     const lock = document.getElementById('lockScreen');
     lock.style.display='flex';
-    // تحقق من قرار الأدمن (موافقة على تغيير باسورد)
     const decision = localStorage.getItem('admin_decision_'+daira);
     if(decision==='approved'){
       document.getElementById('lockMsg').style.color='#a7f3d0';
@@ -495,7 +497,6 @@ function unlockApp(){
   const msg = document.getElementById('lockMsg');
   const decision = localStorage.getItem('admin_decision_'+daira);
   if(decision==='approved' && entered && entered.length>=4){
-    // إعادة تعيين باسورد جديد بعد موافقة الأدمن
     localStorage.setItem('daira_pass_'+daira, entered);
     localStorage.setItem('current_daira_pass', entered);
     localStorage.removeItem('admin_decision_'+daira);
@@ -512,7 +513,6 @@ function unlockApp(){
 }
 </script>
 <script>
-// يصغر واجهة التطبيق كلها على الموبايل - زي الكمبيوتر بالظبط بس مصغرة - من غير ما يكسر الـ Offline أو شاشة الباسورد
 (function(){
   function fitAppWrapper(){
     try{
@@ -528,7 +528,6 @@ function unlockApp(){
         w.style.width=base+'px';
         w.style.height=(vh/scale)+'px';
       } else {
-        // FIX LAPTOP ONLY: على اللاب املى الشاشة كلها 100vw عشان مايبقاش فيه فراغ على الشمال - الموبايل زي ما هو بالظبط
         w.style.transform='';
         w.style.width='100vw';
         w.style.minWidth='100vw';
