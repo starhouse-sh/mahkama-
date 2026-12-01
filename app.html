@@ -87,7 +87,7 @@ html,body{width:100%;overflow:hidden;touch-action:pan-x pan-y pinch-zoom}
 <h2 style="margin:10px 0">نظام الدائرة</h2>
 <p style="color:#cbd5e1;font-size:13px">دخول لدائرة موجودة</p>
 <input id="enterDairaNum" type="number" min="1" max="39" placeholder="رقم الدائرة - مثال: 32" style="width:100%;max-width:320px;padding:14px;border-radius:10px;border:none;margin:14px 0 8px;text-align:center;font-size:15px">
-<div class="pass-wrap"><input id="enterDairaPass" class="pass-visible" type="text" autocomplete="off" data-lpignore="true" data-1p-ignore="true" data-form-type="other" spellcheck="false" autocorrect="off" autocapitalize="off" name="daira_entry_code_not_password" placeholder="باسورد الدائرة"><button type="button" class="pass-eye" onclick="togglePass('enterDairaPass',this)">👁️</button></div>
+<div class="pass-wrap"><input id="enterDairaPass" class="pass-visible" type="text" autocomplete="off" data-lpignore="true" data-1p-ignore="true" data-form-type="other" spellcheck="false" autocorrect="off" autocapitalize="off" name="daira_entry_code_not_password" placeholder="باسورد الدائرة"><button type="button" class="pass-eye" onclick="togglePass('enterDairaPass',this)">👁</button></div>
 <button onclick="enterExistingDaira()" style="width:100%;max-width:320px;padding:14px;background:#E8B93C;color:#0A2342;border:none;border-radius:10px;font-weight:bold;font-size:16px;cursor:pointer">دخول لدائرتي ➜</button>
 <p id="enterDairaMsg" style="color:#ffcccc;font-weight:bold;margin-top:10px;min-height:20px"></p>
 <p style="font-size:12px;margin-top:10px;color:#cbd5e1">مفيش دائرة؟ <a href="create-daira.html" style="color:#E8B93C;font-weight:bold">إنشاء دائرة جديدة</a></p>
@@ -97,7 +97,7 @@ html,body{width:100%;overflow:hidden;touch-action:pan-x pan-y pinch-zoom}
 function togglePass(id,btn){
   var inp=document.getElementById(id);
   if(!inp) return;
-  if(inp.classList.contains('pass-hidden')){ inp.classList.remove('pass-hidden'); if(btn) btn.textContent='👁️'; }
+  if(inp.classList.contains('pass-hidden')){ inp.classList.remove('pass-hidden'); if(btn) btn.textContent='👁'; }
   else { inp.classList.add('pass-hidden'); if(btn) btn.textContent='🙈'; }
 }
 async function checkEnterDaira(){
@@ -173,7 +173,6 @@ checkEnterDaira();
 <button onclick="syncBidirectionalSmart(false)" style="background:#16a34a;color:#fff">🔄 مزامنة ذكية</button>
 <button onclick="forceUpload(false)" style="background:#0f1f3a;color:#FFD700;border:1px solid #FFD700">⬆ رفع التعديلات فقط</button>
 <button onclick="forceReplaceDrive()" style="background:#b00020;color:#fff;border:1px solid #fff">🔥 استبدال كامل</button>
-<button onclick="cleanWrongMahgozFromLab()" style="background:#4A1A8C;color:#fff">🧹 مسح محجوز خطأ</button>
 <button onclick="updateFromGitHub()" style="background:#FF9800;color:#fff;border:1px solid #FFD700">🔄 تحديث من جيت هب</button>
 </div>
 <iframe id="frame" src="about:blank"></iframe>
@@ -469,7 +468,7 @@ migrate().then(()=>{
 <div style="font-size:48px">⚖</div>
 <h2 style="margin:10px 0">دائرة <span id="lockDairaNum"></span></h2>
 <p style="color:#cbd5e1;font-size:13px">أدخل باسورد الدائرة للدخول</p>
-<div class="pass-wrap"><input id="lockPass" class="pass-visible" type="text" autocomplete="off" data-lpignore="true" data-1p-ignore="true" data-form-type="other" spellcheck="false" autocorrect="off" autocapitalize="off" name="daira_lock_code_not_password" placeholder="باسورد الدائرة"><button type="button" class="pass-eye" onclick="togglePass('lockPass',this)">👁️</button></div>
+<div class="pass-wrap"><input id="lockPass" class="pass-visible" type="text" autocomplete="off" data-lpignore="true" data-1p-ignore="true" data-form-type="other" spellcheck="false" autocorrect="off" autocapitalize="off" name="daira_lock_code_not_password" placeholder="باسورد الدائرة"><button type="button" class="pass-eye" onclick="togglePass('lockPass',this)">👁</button></div>
 <button onclick="unlockApp()" style="width:100%;max-width:320px;padding:14px;background:#E8B93C;color:#0A2342;border:none;border-radius:10px;font-weight:bold;font-size:16px;cursor:pointer">دخول</button>
 <p id="lockMsg" style="color:#ffcccc;font-weight:bold;margin-top:10px;min-height:20px"></p>
 <p style="font-size:12px;margin-top:8px"><a href="forgot.html" style="color:#E8B93C">نسيت الباسورد؟ تواصل مع جهة الإدارة</a></p>
