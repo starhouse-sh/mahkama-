@@ -41,14 +41,17 @@ async function restoreDairaFromAnywhere(){
 <script src="daira-core.js"></script>
 <link rel="manifest" href="manifest.json">
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5, user-scalable=yes, viewport-fit=cover">
 <title>نظام الدائرة - متوافق 1289 - FIXED V3 FINAL</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;font-family:Tahoma}
-body{display:flex;height:100vh;background:#f0f2f5;direction:rtl}
+html,body{margin:0;padding:0;height:100%;overflow:hidden;touch-action:pan-x pan-y pinch-zoom}
+body{display:block;background:#f0f2f5;direction:rtl}
+#appWrapper{display:flex;height:100vh;width:1100px;background:#f0f2f5;transform-origin:top right;touch-action:pan-x pan-y pinch-zoom}
 .sidebar{width:270px;background:linear-gradient(180deg,#0A2342,#0f1f3a);color:#fff;display:flex;flex-direction:column;padding:12px;overflow:auto}
 .sidebar h2{text-align:center;color:#FFD700;padding:14px 0;border-bottom:2px solid #C9A227;margin-bottom:14px;font-size:15px;line-height:1.5}
-.section-title{font-size:11px;color:#FFD700;margin:14px 6px 6px;font-weight:bold}
-.tab{padding:11px 12px;margin:4px 0;background:#132f5a;border-radius:8px;cursor:pointer;display:flex;align-items:center;gap:8px;font-size:13px;border:1px solid #1e3a6b;color:#fff}
+.section-title{font-size:13px;color:#FFD700;margin:14px 6px 6px;font-weight:bold}
+.tab{padding:11px 12px;margin:4px 0;background:#132f5a;border-radius:8px;cursor:pointer;display:flex;align-items:center;gap:8px;font-size:15px;border:1px solid #1e3a6b;color:#fff}
 .tab:hover{background:#1d4a8a}
 .tab.active{background:#C9A227;color:#000;font-weight:bold;border-color:#FFD700}
 .tab.gold{background:linear-gradient(90deg,#C9A227,#FFD700);color:#000;font-weight:bold}
@@ -56,30 +59,47 @@ body{display:flex;height:100vh;background:#f0f2f5;direction:rtl}
 .tab.red{background:#c0392b;border-color:#ff7961}
 .tab.brown{background:#7a2e00;border-color:#a0522d}
 .tab.navy{background:#0f1f3a;border-color:#FFD700}
-.content{flex:1;display:flex;flex-direction:column}
+.content{flex:1;display:flex;flex-direction:column;min-width:0;overflow:hidden}
 .topbar{background:#fff;padding:10px 16px;box-shadow:0 2px 8px rgba(0,0,0,.1);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap}
 #info{font-size:11px;background:#e8f5e9;padding:6px 10px;border-radius:20px;border:1px solid #4caf50}
 .safe-bar{background:#fff3cd;border-bottom:2px solid #ffc107;padding:8px 12px;display:flex;gap:8px;align-items:center;font-size:11px;flex-wrap:wrap}
 .safe-bar button{padding:6px 10px;border:none;border-radius:6px;cursor:pointer;font-weight:bold;font-size:11px}
-iframe{flex:1;width:100%;border:none;background:#fff}
+iframe{flex:1;width:100%;border:none;background:#fff;touch-action:pan-x pan-y pinch-zoom;min-width:0}
 .tab.purple{background:linear-gradient(90deg,#6a1b9a,#9c27b0);border:2px solid #FFD700;color:#fff;font-weight:bold}
+/* الباسورد ظاهر افتراضيا + منع جوجل من حفظه */
+input.pass-visible{-webkit-text-security:none !important;text-security:none !important}
+input.pass-visible.pass-hidden{-webkit-text-security:disc !important;text-security:disc !important}
+input::-ms-reveal,input::-ms-clear{display:none}
+.pass-wrap{position:relative;width:100%;max-width:320px;margin:0 0 14px}
+.pass-wrap input{width:100%;padding:14px 40px 14px 14px;border-radius:10px;border:none;text-align:center;font-size:15px}
+.pass-eye{position:absolute;left:8px;top:50%;transform:translateY(-50%);background:none;border:none;font-size:18px;cursor:pointer;padding:4px 8px}
+html,body{width:100%;overflow:hidden;touch-action:pan-x pan-y pinch-zoom}
+#appWrapper{width:1100px;min-width:1100px;flex-shrink:0}
 </style>
 </head>
 <body>
+<!-- حقول وهمية لخداع مدير كلمات المرور بتاع جوجل -->
+<div style="position:absolute;left:-9999px;top:-9999px;height:0;width:0;overflow:hidden;opacity:0" aria-hidden="true"><input type="text" name="prevent_autofill_username" autocomplete="off" tabindex="-1"><input type="password" name="prevent_autofill_password" autocomplete="new-password" tabindex="-1"></div>
 
 <!-- شاشة دخول لدائرة موجودة - تظهر لو مفيش دائرة محفوظة، بدل ما يوديك على الإنشاء -->
 <div id="enterDairaScreen" style="display:none;position:fixed;inset:0;background:#0A2342;z-index:1000000;flex-direction:column;align-items:center;justify-content:center;color:#fff;padding:20px">
-<div style="font-size:48px">⚖️</div>
+<div style="font-size:48px">⚖</div>
 <h2 style="margin:10px 0">نظام الدائرة</h2>
 <p style="color:#cbd5e1;font-size:13px">دخول لدائرة موجودة</p>
 <input id="enterDairaNum" type="number" min="1" max="39" placeholder="رقم الدائرة - مثال: 32" style="width:100%;max-width:320px;padding:14px;border-radius:10px;border:none;margin:14px 0 8px;text-align:center;font-size:15px">
-<input id="enterDairaPass" type="password" placeholder="باسورد الدائرة" style="width:100%;max-width:320px;padding:14px;border-radius:10px;border:none;margin:0 0 14px;text-align:center;font-size:15px">
+<div class="pass-wrap"><input id="enterDairaPass" class="pass-visible" type="text" autocomplete="off" data-lpignore="true" data-1p-ignore="true" data-form-type="other" spellcheck="false" autocorrect="off" autocapitalize="off" name="daira_entry_code_not_password" placeholder="باسورد الدائرة"><button type="button" class="pass-eye" onclick="togglePass('enterDairaPass',this)">👁️</button></div>
 <button onclick="enterExistingDaira()" style="width:100%;max-width:320px;padding:14px;background:#E8B93C;color:#0A2342;border:none;border-radius:10px;font-weight:bold;font-size:16px;cursor:pointer">دخول لدائرتي ➜</button>
 <p id="enterDairaMsg" style="color:#ffcccc;font-weight:bold;margin-top:10px;min-height:20px"></p>
 <p style="font-size:12px;margin-top:10px;color:#cbd5e1">مفيش دائرة؟ <a href="create-daira.html" style="color:#E8B93C;font-weight:bold">إنشاء دائرة جديدة</a></p>
 <p style="font-size:12px;margin-top:6px"><a href="forgot.html" style="color:#E8B93C">نسيت الباسورد؟</a></p>
 </div>
 <script>
+function togglePass(id,btn){
+  var inp=document.getElementById(id);
+  if(!inp) return;
+  if(inp.classList.contains('pass-hidden')){ inp.classList.remove('pass-hidden'); if(btn) btn.textContent='👁️'; }
+  else { inp.classList.add('pass-hidden'); if(btn) btn.textContent='🙈'; }
+}
 async function checkEnterDaira(){
   var d = await restoreDairaFromAnywhere();
   if(!d){
@@ -103,6 +123,7 @@ function enterExistingDaira(){
 checkEnterDaira();
 </script>
 
+<div id="appWrapper">
 <div class="sidebar">
 <h2>⚖ نظام الدائرة <span id="dairaNum">32</span><br><small style="font-size:11px;color:#0f0">● متوافق 1289 - FIXED V3</small></h2>
 <div class="section-title">📂 الأعمال اليومية</div>
@@ -154,6 +175,7 @@ checkEnterDaira();
 </div>
 <iframe id="frame" src="about:blank"></iframe>
 </div>
+</div> <!-- end appWrapper -->
 <script>
 const CURRENT_DAIRA = localStorage.getItem('current_daira') || localStorage.getItem('DAIRA') || '32';
 const DB_NAME='D'+CURRENT_DAIRA+'_DB';
@@ -214,6 +236,7 @@ async function setDeletedIds(arr){try{await idbSet('D32_DELETED_IDS', JSON.strin
 async function clearDeletedIds(){try{await idbSet('D32_DELETED_IDS','[]');}catch(e){}}
 async function getLastSync(){try{return await idbGet('D32_LAST_SYNC_TS')||'0';}catch(e){return'0';}}
 async function setLastSync(){try{await idbSet('D32_LAST_SYNC_TS', String(Date.now()));}catch(e){}}
+async function getAllD32StoreData(){let out={};try{let db=await openDB();let keys=await new Promise((rs,rj)=>{try{let tx=db.transaction('d32store','readonly');let rq=tx.objectStore('d32store').getAllKeys();rq.onsuccess=()=>rs(rq.result||[]);rq.onerror=()=>rs([]);}catch(e){rs([]);}});for(let k of keys){try{let v=await idbGet(k);if(v!==undefined&&v!==null) out[String(k)]=v;}catch(e){}}}catch(e){}return out;}
 async function migrate(){
   try{let d=await idbGet('MIGRATED_D32_DB');if(d){document.getElementById('health').textContent='✅ متوافق - V3 FIXED';return;}}catch(e){}
   document.getElementById('health').textContent='✅ متوافق - جاري...';
@@ -301,11 +324,18 @@ async function uploadToDrive(localArray, silent, options){
     if(deletedIds.length>0){let delMap={}; deletedIds.forEach(id=>{delMap[String(id)]=true;});localArray = localArray.filter(o=>!delMap[String(o.id)]);}
     let ahRaw = await idbGet('D32_AHKAM')||'[]';
     let ahArr=[]; try{ahArr=JSON.parse(ahRaw); if(Array.isArray(ahArr)&&Array.isArray(ahArr[1])) ahArr=ahArr[1];}catch(e){}
-    const payload = {v3:localArray, ahkam:ahArr, _updatedAt: Date.now()};
+    // FIX: رفع كل حاجة مش القضايا والأحكام بس - النتيجة + بيانات الدائرة + أي ملف إضافي في d32store
+    let extraData={};try{let allStore=await getAllD32StoreData();let skipKeys=['D32_V3','D32_FINAL','D32_AHKAM','D32_LAST_SYNC_TS','D32_DELETED_IDS','MIGRATED_D32_DB','D32_DB'];for(let k in allStore){if(!skipKeys.includes(k)&&!k.includes('DELETED')&&!k.includes('LAST_SYNC')) extraData[k]=allStore[k];}}catch(e){}
+    try{let n1=await idbGet('D32_NATIGA'); if(n1) extraData['D32_NATIGA']=n1;}catch(e){}
+    try{let n2=await idbGet('NATIGA'); if(n2) extraData['NATIGA']=n2;}catch(e){}
+    try{let c1=await idbGet('D32_DAIRA_CONFIG'); if(c1) extraData['D32_DAIRA_CONFIG']=c1;}catch(e){}
+    try{let c2=await idbGet('D32_CIRCLE'); if(c2) extraData['D32_CIRCLE']=c2;}catch(e){}
+    try{let c3=await idbGet('D32_CONFIG'); if(c3) extraData['D32_CONFIG']=c3;}catch(e){}
+    const payload = {v3:localArray, ahkam:ahArr, extra:extraData, _updatedAt: Date.now()};
     if(CLOUD_PASSWORD) payload._password = CLOUD_PASSWORD;
     await fetchWithRetry(CLOUD_POST_URL, {method:'POST', body: JSON.stringify(payload)});
     await clearDeletedIds(); await setLastSync();
-    if(!silent) document.getElementById('health').textContent='✅ تم الرفع - '+localArray.length;
+    if(!silent) document.getElementById('health').textContent='✅ تم الرفع - '+localArray.length+' + '+Object.keys(extraData).length+' ملف إضافي';
     return true;
   }catch(e){
     if(!silent) document.getElementById('health').textContent='❌ فشل الرفع: '+e.message;
@@ -340,17 +370,12 @@ async function syncBidirectionalSmart(silent){
         let localAhRaw = await idbGet('D32_AHKAM') || '[]';
         let localAh = [];
         try{ localAh = JSON.parse(localAhRaw); if(Array.isArray(localAh)&&localAh.length>1&&Array.isArray(localAh[1])) localAh=localAh[1]; }catch(e){ localAh=[]; }
-        // إصلاح العدد 875 بدل 951: لو السحابة أكبر، السحابة هي الصح - خدها كلها
-        // الدمج القديم بـ رقم/سنة كان بيدوس أحكام على بعض
         let mergedAh;
         if(cloudAhkam.length >= localAh.length){
-          // السحابة فيها كل الأحكام (951) - استخدمها كأساس
-          // وادمج عليها أي حكم محلي جديد مش موجود في السحابة بالـ id فقط
           let cloudIds = new Set(cloudAhkam.map(a=> a.id!=null ? String(a.id) : ''));
           let extraLocal = localAh.filter(a=> a.id!=null && !cloudIds.has(String(a.id)));
           mergedAh = [...cloudAhkam, ...extraLocal];
         } else {
-          // المحلي أكبر - ادمج بالـ id فقط، مش برقم/سنة
           let ahMap = new Map();
           localAh.forEach(a=>{ if(a.id!=null) ahMap.set(String(a.id), a); else ahMap.set('noid_'+Math.random().toString(36).slice(2)+'_'+ahMap.size, a); });
           cloudAhkam.forEach(a=>{
@@ -367,14 +392,24 @@ async function syncBidirectionalSmart(silent){
         await idbSet('D32_AHKAM', JSON.stringify(mergedAh));
       }
     }catch(e){ console.log('ahkam sync err', e); }
-    // --- إصلاح بيانات الدائرة ---
+    // --- إصلاح بيانات الدائرة + النتيجة القضائية ---
     try{
-      let info = j.dairaInfo || j.dairaConfig || j.config || null;
+      let info = j.dairaInfo || j.dairaConfig || j.config || (j.extra && (j.extra.D32_DAIRA_CONFIG || j.extra.D32_CIRCLE || j.extra.D32_CONFIG)) || null;
+      if(typeof info==='string'){ try{ info=JSON.parse(info); }catch(e){} }
       if(info){
-        await idbSet('D32_DAIRA_CONFIG', JSON.stringify(info));
-        await idbSet('D32_CIRCLE', JSON.stringify(info));
-        await idbSet('D32_CONFIG', JSON.stringify(info));
+        let infoStr = typeof info==='string' ? info : JSON.stringify(info);
+        await idbSet('D32_DAIRA_CONFIG', infoStr);
+        await idbSet('D32_CIRCLE', infoStr);
+        await idbSet('D32_CONFIG', infoStr);
       }
+    }catch(e){}
+    try{
+      let extra=j.extra||{};
+      for(let k in j){ if((k.startsWith('D32_')||k==='NATIGA'||k==='natiga')&&!['D32_V3','D32_FINAL','D32_AHKAM','D32_LAST_SYNC_TS','D32_DELETED_IDS'].includes(k)) extra[k]=j[k]; }
+      for(let k in extra){ try{ await idbSet(k, typeof extra[k]==='string'?extra[k]:JSON.stringify(extra[k])); }catch(e){} }
+      if(extra['D32_NATIGA']){ let v=typeof extra['D32_NATIGA']==='string'?extra['D32_NATIGA']:JSON.stringify(extra['D32_NATIGA']); await idbSet('D32_NATIGA', v); await idbSet('NATIGA', v); }
+      if(extra['NATIGA']){ let v=typeof extra['NATIGA']==='string'?extra['NATIGA']:JSON.stringify(extra['NATIGA']); await idbSet('D32_NATIGA', v); }
+      if(extra['D32_DAIRA_CONFIG']){ let v=typeof extra['D32_DAIRA_CONFIG']==='string'?extra['D32_DAIRA_CONFIG']:JSON.stringify(extra['D32_DAIRA_CONFIG']); await idbSet('D32_DAIRA_CONFIG', v); await idbSet('D32_CIRCLE', v); await idbSet('D32_CONFIG', v); }
     }catch(e){}
     let localData = await getCasesArray();
     let deletedIds=await getDeletedIds();
@@ -395,8 +430,6 @@ async function syncBidirectionalSmart(silent){
       if(ok) await setLastSync();
     }else{await setLastSync();}
     updateCounts();
-    // مترجعش تحميل الـ iframe في المزامنة عشان ميعملش تداخل - سيبه زي ما هو
-    // let f=document.getElementById('frame');
   }catch(e){document.getElementById('health').textContent='❌ فشل: '+e.message;}
 }
 document.getElementById('dairaNum').textContent = CURRENT_DAIRA;
@@ -414,7 +447,6 @@ migrate().then(()=>{
   if('serviceWorker' in navigator){
     navigator.serviceWorker.ready.then(reg => {
       if(reg.active) reg.active.postMessage({type:'CACHE_ALL'});
-      // سجل الـ SW لو مش مسجل
     }).catch(()=>{});
     // لو الـ SW مش مسجل، سجله
     navigator.serviceWorker.getRegistration().then(r => {
@@ -431,10 +463,10 @@ migrate().then(()=>{
 
 <!-- قفل بباسورد في كل فتحة - V18 -->
 <div id="lockScreen" style="display:none;position:fixed;inset:0;background:#0A2342;z-index:999999;flex-direction:column;align-items:center;justify-content:center;color:#fff;padding:20px">
-<div style="font-size:48px">⚖️</div>
+<div style="font-size:48px">⚖</div>
 <h2 style="margin:10px 0">دائرة <span id="lockDairaNum"></span></h2>
 <p style="color:#cbd5e1;font-size:13px">أدخل باسورد الدائرة للدخول</p>
-<input id="lockPass" type="password" placeholder="باسورد الدائرة" style="width:100%;max-width:320px;padding:14px;border-radius:10px;border:none;margin:14px 0;text-align:center;font-size:15px">
+<div class="pass-wrap"><input id="lockPass" class="pass-visible" type="text" autocomplete="off" data-lpignore="true" data-1p-ignore="true" data-form-type="other" spellcheck="false" autocorrect="off" autocapitalize="off" name="daira_lock_code_not_password" placeholder="باسورد الدائرة"><button type="button" class="pass-eye" onclick="togglePass('lockPass',this)">👁️</button></div>
 <button onclick="unlockApp()" style="width:100%;max-width:320px;padding:14px;background:#E8B93C;color:#0A2342;border:none;border-radius:10px;font-weight:bold;font-size:16px;cursor:pointer">دخول</button>
 <p id="lockMsg" style="color:#ffcccc;font-weight:bold;margin-top:10px;min-height:20px"></p>
 <p style="font-size:12px;margin-top:8px"><a href="forgot.html" style="color:#E8B93C">نسيت الباسورد؟ تواصل مع جهة الإدارة</a></p>
@@ -478,6 +510,42 @@ function unlockApp(){
     msg.style.color='#ffcccc'; msg.textContent='الباسورد غلط - حاول تاني أو دوس نسيت الباسورد';
   }
 }
+</script>
+<script>
+// يصغر واجهة التطبيق كلها على الموبايل - زي الكمبيوتر بالظبط بس مصغرة - من غير ما يكسر الـ Offline أو شاشة الباسورد
+(function(){
+  function fitAppWrapper(){
+    try{
+      const w=document.getElementById('appWrapper');
+      if(!w) return;
+      const base=1100;
+      const vw=window.innerWidth;
+      const vh=window.innerHeight;
+      if(vw < base){
+        const scale=vw/base;
+        w.style.transform='scale('+scale+')';
+        w.style.transformOrigin='top right';
+        w.style.width=base+'px';
+        w.style.height=(vh/scale)+'px';
+      } else {
+        // FIX LAPTOP ONLY: على اللاب املى الشاشة كلها 100vw عشان مايبقاش فيه فراغ على الشمال - الموبايل زي ما هو بالظبط
+        w.style.transform='';
+        w.style.width='100vw';
+        w.style.minWidth='100vw';
+        w.style.maxWidth='100vw';
+        w.style.height='100vh';
+      }
+    }catch(e){}
+  }
+  window.addEventListener('load', fitAppWrapper);
+  window.addEventListener('resize', fitAppWrapper);
+  window.addEventListener('orientationchange', ()=>setTimeout(fitAppWrapper, 300));
+  setTimeout(fitAppWrapper, 100);
+  setTimeout(fitAppWrapper, 500);
+  setTimeout(fitAppWrapper, 1000);
+  setTimeout(fitAppWrapper, 2000);
+  try{ document.getElementById('frame').addEventListener('load', ()=>setTimeout(fitAppWrapper, 200)); }catch(e){}
+})();
 </script>
 </body>
 </html>
