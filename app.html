@@ -112,7 +112,7 @@ function enterExistingDaira(){
   var num = document.getElementById('enterDairaNum').value.trim();
   var pass = document.getElementById('enterDairaPass').value;
   var msg = document.getElementById('enterDairaMsg');
-  if(!num || Number(num)<1 || Number(num)>39){ msg.textContent='اكتب رقم دائرة من 1 لـ 39'; return; }
+  if(!num || Number(num)<1 || Number(num)>39){ msg.textContent='اكتب رقم دائرة '; return; }
   if(!pass || pass.length<4){ msg.textContent='اكتب باسورد الدائرة'; return; }
   saveDairaPersist(num, pass);
   try{ sessionStorage.setItem('daira_unlocked','1'); }catch(e){}
@@ -134,7 +134,7 @@ checkEnterDaira();
 <div class="tab" onclick="openPage('kashf.html',this)">📋 كشف تأجيلات أحوال</div>
 <div class="tab" onclick="openPage('rolat.html',this)">📜 رولات القضاه</div>
 <div class="tab" onclick="openPage('tajdid_taagel.html',this)">🔄 التجديد من الشطب</div>
-<div class="tab" onclick="openPage('kitaba.html',this)">✍ الكتابة</div>
+<div class="tab" onclick="openPage('kitaba.html',this)">✍ كتابة المناطيق من الفلاشات </div>
 <div class="tab purple" onclick="openPage('eltemasat.html',this)">⚖ الالتماسات</div>
 <div class="section-title">⚖ الأحكام والتسليم</div>
 <div class="tab" onclick="openPage('ahkam.html',this)">⚖ الأحكام</div>
