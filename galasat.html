@@ -87,7 +87,7 @@ tr.selected{background:#d6eaff!important}tr.selected td{background:#d6eaff!impor
 </div>
 <div id="reorderInfo" style="padding:6px;border-radius:6px;margin-bottom:8px;font-weight:bold;text-align:center"></div>
 <div style="max-height:70vh;overflow:auto;border:1px solid #999;border-radius:6px">
-<table><thead><tr><th style="width:70px;background:#FFE4B5">جديد</th><th style="width:50px;background:#FFE4B5">حالي</th><th style="width:90px;background:#FFE4B5">رقم</th><th style="background:#FFE4B5">المستأنف</th></tr></thead><tbody id="reorderBody"></tbody></table>
+<table><thead><tr><th style="width:70px;background:#FFE4B5">جديد</th><th style="width:50px;background:#FFE4B5">حالي</th><th style="width:90px;background:#FFE4B5">رقم</th><th style="background:#FFE4B5">المستأنف</th><th style="width:110px;background:#FFE4B5">نقل</th></tr></thead><tbody id="reorderBody"></tbody></table>
 </div>
 </div>
 </div>
@@ -701,13 +701,29 @@ function openReorderModal(){
   for(var i=0;i<motadawelOnly.length;i++){
     var o=motadawelOnly[i];
     // مهم: value انجليزي فقط ومفيش data-apid معقد
-    html+='<tr><td style="background:#e3f2fd"><input type="number" value="'+(i+1)+'" data-pos="'+i+'" style="width:90px;padding:10px;border:3px solid #0A2342;border-radius:8px;font-weight:bold;text-align:center;font-size:18px" oninput="checkDupMotadawel()"></td><td style="background:#FFE4B5">'+(i+1)+'</td><td>'+toArText(o.ap.raqm+' / '+o.ap.sana)+'</td><td style="text-align:right">'+(o.ap.mostanef||'').substring(0,30)+'</td></tr>';
+    html+='<tr><td style="background:#e3f2fd"><input type="number" value="'+(i+1)+'" data-pos="'+i+'" style="width:90px;padding:10px;border:3px solid #0A2342;border-radius:8px;font-weight:bold;text-align:center;font-size:18px" oninput="checkDupMotadawel()"></td><td style="background:#FFE4B5">'+(i+1)+'</td><td>'+toArText(o.ap.raqm+' / '+o.ap.sana)+'</td><td style="text-align:right">'+(o.ap.mostanef||'').substring(0,30)+'</td><td style="background:#fff3cd"><button class="btn" style="background:#6a1b9a;color:#fff;width:100%;padding:10px" onclick="moveReorderToLast('+i+')">⬇ آخر الرول</button></td></tr>';
   }
   tbody.innerHTML=html;
   document.getElementById('reorderInfo').innerHTML='✅ جاهز - '+motadawelOnly.length+' متداول - غير الأرقام واحفظ';
   document.getElementById('reorderInfo').style.background='#d4edda';
   document.getElementById('reorderModal').style.display='flex';
   console.log('openReorderModal: temp length', motadawelOnly.length, 'tbody rows', tbody.querySelectorAll('input').length);
+}
+function moveReorderToLast(idx){
+  var temp = window._motadawelTemp || [];
+  if(idx<0 || idx>=temp.length) return;
+  var moved = temp.splice(idx,1)[0];
+  temp.push(moved);
+  window._motadawelTemp = temp;
+  var tbody=document.getElementById('reorderBody');
+  var html='';
+  for(var i=0;i<temp.length;i++){
+    var o=temp[i];
+    // مهم: value انجليزي فقط ومفيش data-apid معقد
+    html+='<tr><td style="background:#e3f2fd"><input type="number" value="'+(i+1)+'" data-pos="'+i+'" style="width:90px;padding:10px;border:3px solid #0A2342;border-radius:8px;font-weight:bold;text-align:center;font-size:18px" oninput="checkDupMotadawel()"></td><td style="background:#FFE4B5">'+(i+1)+'</td><td>'+toArText(o.ap.raqm+' / '+o.ap.sana)+'</td><td style="text-align:right">'+(o.ap.mostanef||'').substring(0,30)+'</td><td style="background:#fff3cd"><button class="btn" style="background:#6a1b9a;color:#fff;width:100%;padding:10px" onclick="moveReorderToLast('+i+')">⬇ آخر الرول</button></td></tr>';
+  }
+  tbody.innerHTML=html;
+  checkDupMotadawel();
 }
 function checkDupMotadawel(){
   var inputs=document.querySelectorAll('#reorderBody input');
@@ -718,7 +734,7 @@ function checkDupMotadawel(){
     else{ seen[v]=true; el.style.background='#fff'; }
   });
   var info=document.getElementById('reorderInfo');
-  if(hasDup){ info.textContent='⚠️ مكرر'; info.style.background='#f8d7da'; return false; }
+  if(hasDup){ info.textContent='⚠ مكرر'; info.style.background='#f8d7da'; return false; }
   else{ info.textContent='✅ سليم - '+inputs.length+' متداول'; info.style.background='#d4edda'; return true; }
 }
 async function saveReorder(){
