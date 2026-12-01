@@ -71,7 +71,6 @@ header{position:sticky;top:0;z-index:1000;border-radius:0 0 10px 10px;margin:0;p
 <div style="display:flex;gap:6px"><button class="btn btn-navy" onclick="openHay2aModal()" style="background:#6a1b9a">👥 إضافة هيئة</button><button class="btn btn-green" onclick="doSaveWord()" style="background:#1a237e">📝 وورد</button><button class="btn btn-green" onclick="doPrint()" style="background:#0a7a42">🖨 طباعة</button><button class="btn btn-green" onclick="doPrintMantoq()" style="background:#b71c1c">📜 طباعة المنطوق</button><button class="btn btn-green" onclick="doPrintAllManatiq()" style="background:#4a148c">📚 طباعة كل المناطيق</button><button class="btn btn-gray" onclick="buildPaper()">🔄 تحديث الورقة</button></div>
 </header>
 
-
 <div id="mainContent">
   <div id="paperWrap">
     <div style="display:block;width:100%">
@@ -127,6 +126,27 @@ let DATA=[], DATA_MOT=[], MEMBERS={}, ALL_LIST=[];
 let CURRENT_CASE={}, CURRENT_DAMM=[];
 
 var DAIRA_NUM='32';
+
+// ==== التعديل: وكيل النيابة وأمين السر ثابتين ====
+function getFixedKeys(){ let d=DAIRA_NUM||'32'; return {w:'WAKIL_NIYABA_FIXED_'+d, a:'AMIN_SIR_FIXED_'+d}; }
+function loadFixedWakilAmin(){
+  try{
+    let k=getFixedKeys();
+    let w=localStorage.getItem(k.w)||'';
+    let a=localStorage.getItem(k.a)||'';
+    if(w){ window.WAKIL_NIYABA=w; let el=document.getElementById('f_wakil'); if(el) el.value=w; }
+    if(a){ window.AMIN_SIR=a; let el=document.getElementById('f_amin'); if(el) el.value=a; }
+    return {w,a};
+  }catch(e){ return {w:'',a:''}; }
+}
+function saveFixedWakilAmin(w,a){
+  try{
+    let k=getFixedKeys();
+    if(w!==null && String(w).trim()!==''){ let ww=String(w).trim(); localStorage.setItem(k.w,ww); window.WAKIL_NIYABA=ww; let el=document.getElementById('f_wakil'); if(el) el.value=ww; }
+    if(a!==null && String(a).trim()!==''){ let aa=String(a).trim(); localStorage.setItem(k.a,aa); window.AMIN_SIR=aa; let el=document.getElementById('f_amin'); if(el) el.value=aa; }
+    buildPaper();
+  }catch(e){}
+}
 async function loadDairaNum(){
   try{
     var db=await openDB();
@@ -146,6 +166,7 @@ async function loadDairaNum(){
       }
     }
   }catch(e){}
+  try{ loadFixedWakilAmin(); }catch(e){}
   try{ buildPaper(); }catch(e){}
   return DAIRA_NUM;
 }
@@ -235,7 +256,6 @@ function getDairaNumberForMantoq(){
     return '';
   }catch(e){ return ''; }
 }
-
 
 function getJoinedCasesDetails(){
   let list = CURRENT_DAMM||[];
@@ -351,8 +371,6 @@ function justifyLinesWithKashida(lines){
  return lines.map(s=> s.length>=maxLen ? s : stretchLineWithKashida(s, maxLen));
 }
 
-
-
 function buildPaper(){
  try{
   let cur=CURRENT_CASE||{};
@@ -442,14 +460,15 @@ function buildPaper(){
   html+='<div class="center" style="font-size:14pt;margin-top:4px"><span style="border-bottom:0.8px solid #000;padding-bottom:2px">الدائرة '+toAr(DAIRA_NUM)+' لشئون الاسرة</span></div>';
   html+='<div class="center" style="font-size:14pt;margin:9px 0"><span style="border-bottom:0.8px solid #000;padding-bottom:2px">حكـــــــــم</span></div>';
   html+='<div class="center content-14">بالجلسة المنعقدة علنا اليوم بسراي محكمة الأسرة الكائن مقرها بالقاهرة الجديدة</div>';
-  let wakilName = (window.WAKIL_NIYABA || document.getElementById('f_wakil')?.value || '').trim() || '.........';
-  let aminName = (window.AMIN_SIR || document.getElementById('f_amin')?.value || '').trim() || '.........';
+  let kFix=getFixedKeys();
+  let wakilName = (window.WAKIL_NIYABA || localStorage.getItem(kFix.w) || document.getElementById('f_wakil')?.value || '').trim() || '.........';
+  let aminName = (window.AMIN_SIR || localStorage.getItem(kFix.a) || document.getElementById('f_amin')?.value || '').trim() || '.........';
   html+='<div class="hay-wrap content-14" style="margin:10px 20px 0 20px;width:calc(100% - 40px);box-sizing:border-box">';
   html+='<div class="hay-row"><span class="hay-main">'+justPrefixes[0]+' / <span class="editable" contenteditable="true" style="font-weight:bold!important;font-size:16pt">'+(r_rais||'.........')+'</span></span><span class="hay-title" style="font-size:16pt">'+justTitles[0]+'</span></div>';
   html+='<div class="hay-row"><span class="hay-main">'+justPrefixes[1]+' / <span class="editable" contenteditable="true" style="font-weight:bold!important">'+(r_m2||'.........')+'</span></span><span class="hay-title">'+justTitles[1]+'</span></div>';
   html+='<div class="hay-row"><span class="hay-main">'+justPrefixes[2]+' / <span class="editable" contenteditable="true" style="font-weight:bold!important">'+(r_m3||'.........')+'</span></span><span class="hay-title">'+justTitles[2]+'</span></div>';
-  html+='<div class="hay-row"><span class="hay-main">'+justPrefixes[3]+' / <span class="editable" contenteditable="true" style="font-weight:bold!important">'+(wakilName)+'</span></span><span class="hay-title">'+justTitles[3]+'</span></div>';
-  html+='<div class="hay-row"><span class="hay-main">'+justPrefixes[4]+' / <span class="editable" contenteditable="true" style="font-weight:bold!important">'+(aminName)+'</span></span><span class="hay-title">'+justTitles[4]+'</span></div>';
+  html+='<div class="hay-row"><span class="hay-main">'+justPrefixes[3]+' / <span class="editable" contenteditable="true" style="font-weight:bold!important" onblur="saveFixedWakilAmin(this.textContent,null)">'+(wakilName)+'</span></span><span class="hay-title">'+justTitles[3]+'</span></div>';
+  html+='<div class="hay-row"><span class="hay-main">'+justPrefixes[4]+' / <span class="editable" contenteditable="true" style="font-weight:bold!important" onblur="saveFixedWakilAmin(null,this.textContent)">'+(aminName)+'</span></span><span class="hay-title">'+justTitles[4]+'</span></div>';
   html+='</div>';
   html+='<div class="center content-14" style="text-decoration:underline;text-underline-offset:5px;margin-top:12px;font-size:16pt">أصدرت الحكم الآتي:</div>';
   if(hasDamm){
@@ -592,6 +611,8 @@ function fillFromCase(x){
   }
 
  }catch(e){ console.log('fillFromCase hay2a error',e); }
+ // التعديل: الوكيل والأمين ثابتين - لا يتغيروا بتغيير القضية
+ loadFixedWakilAmin();
  buildPaper();
 }
 function searchRaqmSana(){
@@ -641,7 +662,6 @@ async function loadAll(){
   try{ buildPaper(); }catch(e){}
 }
 
-
 function buildSingleMantoqHtml(x, idx, dairaNumAr){
   try{
     var raqm = (typeof getRaqm === 'function' ? getRaqm(x) : x.raqm||'')||'';
@@ -666,8 +686,9 @@ function buildSingleMantoqHtml(x, idx, dairaNumAr){
     if(!rais || rais==='.........' ){
       try{ rais = document.getElementById('f_rais')?.value||'.........'; }catch(e){}
     }
-    var wakil = (window.WAKIL_NIYABA||document.getElementById('f_wakil')?.value||'.........');
-    var amin = (window.AMIN_SIR||document.getElementById('f_amin')?.value||'.........');
+    var kFixM=getFixedKeys();
+    var wakil = (window.WAKIL_NIYABA||localStorage.getItem(kFixM.w)||document.getElementById('f_wakil')?.value||'.........');
+    var amin = (window.AMIN_SIR||localStorage.getItem(kFixM.a)||document.getElementById('f_amin')?.value||'.........');
     
     // هيئة ثانية
     var hayAkher = [];
@@ -742,25 +763,25 @@ function doPrintAllManatiq(){
   var win = window.open('', '_blank', 'width=1000,height=800');
   if(!win){ alert('المتصفح منع النافذة - اسمح بالنوافذ المنبثقة'); return; }
   win.document.write('<html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>طباعة كل المناطيق - ' + list.length + '</title><style>'
-    + '@page{size:A4;margin:15mm 12mm 15mm 12mm;}'
-    + 'body{font-family:Arial!important;direction:rtl;text-align:right;font-size:12pt!important;font-weight:bold!important;line-height:1.6;background:#fff;color:#000;margin:0;padding:15px 20px;}'
-    + '.center{text-align:center!important;font-weight:bold;margin:6px 0;}'
-    + '.hay-wrap{width:100%;margin:6px 20px 0 20px;width:calc(100% - 40px);}'
-    + '.hay-row{display:flex;justify-content:space-between;align-items:baseline;margin:4px 0;}'
-    + '.hay-main{white-space:nowrap;font-weight:bold}'
-    + '.hay-title{white-space:nowrap;flex-shrink:0;font-weight:bold}'
-    + '.content-14{font-size:12pt!important;font-weight:bold;line-height:1.6;}'
-    + '.editable,.editable-box{border:none!important;background:transparent!important;}'
-    + 'table{width:100%;border-collapse:collapse;} td{border:none;padding:4px 0;}'
-    + '@media print{body{padding:0!important} .no-print{display:none!important} div{page-break-inside:avoid} }'
-    + '</style></head><body>'
-    + '<div class="no-print" style="text-align:center;margin-bottom:15px;padding:10px;background:#e3f2fd;border-radius:8px">'
-    + '<h3 style="margin:0 0 8px 0">📚 طباعة كل المناطيق - ' + list.length + ' قضية</h3>'
-    + '<button onclick="window.print()" style="padding:10px 20px;font-size:14pt;background:#0f1f3a;color:#fff;border:none;border-radius:6px;cursor:pointer;margin-left:8px">🖨 طباعة الكل</button>'
-    + '<button onclick="window.close()" style="padding:10px 20px;font-size:12pt;background:#ddd;border:none;border-radius:6px;cursor:pointer">إغلاق</button>'
-    + '</div>'
-    + allHtml
-    + '</body></html>');
+        + '@page{size:A4;margin:15mm 12mm 15mm 12mm;}'
+        + 'body{font-family:Arial!important;direction:rtl;text-align:right;font-size:12pt!important;font-weight:bold!important;line-height:1.6;background:#fff;color:#000;margin:0;padding:15px 20px;}'
+        + '.center{text-align:center!important;font-weight:bold;margin:6px 0;}'
+        + '.hay-wrap{width:100%;margin:6px 20px 0 20px;width:calc(100% - 40px);}'
+        + '.hay-row{display:flex;justify-content:space-between;align-items:baseline;margin:4px 0;}'
+        + '.hay-main{white-space:nowrap;font-weight:bold}'
+        + '.hay-title{white-space:nowrap;flex-shrink:0;font-weight:bold}'
+        + '.content-14{font-size:12pt!important;font-weight:bold;line-height:1.6;}'
+        + '.editable,.editable-box{border:none!important;background:transparent!important;}'
+        + 'table{width:100%;border-collapse:collapse;} td{border:none;padding:4px 0;}'
+        + '@media print{body{padding:0!important} .no-print{display:none!important} div{page-break-inside:avoid} }'
+        + '</style></head><body>'
+        + '<div class="no-print" style="text-align:center;margin-bottom:15px;padding:10px;background:#e3f2fd;border-radius:8px">'
+        + '<h3 style="margin:0 0 8px 0">📚 طباعة كل المناطيق - ' + list.length + ' قضية</h3>'
+        + '<button onclick="window.print()" style="padding:10px 20px;font-size:14pt;background:#0f1f3a;color:#fff;border:none;border-radius:6px;cursor:pointer;margin-left:8px">🖨 طباعة الكل</button>'
+        + '<button onclick="window.close()" style="padding:10px 20px;font-size:12pt;background:#ddd;border:none;border-radius:6px;cursor:pointer">إغلاق</button>'
+        + '</div>'
+        + allHtml
+        + '</body></html>');
   win.document.close();
   win.focus();
 }
@@ -845,21 +866,21 @@ function doPrintMantoq(){
   var win = window.open('', '_blank', 'width=900,height=700');
   if(!win){ alert('المتصفح منع النافذة - اسمح بالنوافذ المنبثقة'); return; }
   win.document.write('<html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>طباعة المنطوق</title><style>'
-    + '@page{size:A4;margin:20mm 12mm 18mm 12mm;}'
-    + 'body{font-family:Arial!important;direction:rtl;text-align:right;font-size:14pt!important;font-weight:bold!important;line-height:1.8;background:#fff;color:#000;margin:0;padding:20px 30px;}'
-    + '.center{text-align:center!important;font-weight:bold;margin:8px 0;}'
-    + '.hay-wrap{width:100%;margin:10px 20px 0 20px;width:calc(100% - 40px);}'
-    + '.hay-row{display:flex;justify-content:space-between;align-items:baseline;margin:6px 0;}'
-    + '.hay-main{white-space:nowrap;font-weight:bold}'
-    + '.hay-title{white-space:nowrap;flex-shrink:0;font-weight:bold}'
-    + '.content-14{font-size:14pt!important;font-weight:bold;line-height:1.8;}'
-    + '.editable,.editable-box{border:none!important;background:transparent!important;font-weight:normal!important;}'
-    + 'table{width:100%;border-collapse:collapse;} td{border:none;padding:8px 0;font-size:14pt;font-weight:bold;}'
-    + '@media print{body{padding:0!important} .no-print{display:none!important}}'
-    + '</style></head><body>'
-    + '<div style="width:100%">'+html+'</div>'
-    + '<div class="no-print" style="text-align:center;margin-top:20px"><button onclick="window.print()" style="padding:10px 20px;font-size:14pt;background:#0f1f3a;color:#fff;border:none;border-radius:6px;cursor:pointer">🖨 طباعة</button> <button onclick="window.close()" style="padding:10px 20px;font-size:14pt;background:#ddd;border:none;border-radius:6px;cursor:pointer">إغلاق</button></div>'
-    + '</body></html>');
+        + '@page{size:A4;margin:20mm 12mm 18mm 12mm;}'
+        + 'body{font-family:Arial!important;direction:rtl;text-align:right;font-size:14pt!important;font-weight:bold!important;line-height:1.8;background:#fff;color:#000;margin:0;padding:20px 30px;}'
+        + '.center{text-align:center!important;font-weight:bold;margin:8px 0;}'
+        + '.hay-wrap{width:100%;margin:10px 20px 0 20px;width:calc(100% - 40px);}'
+        + '.hay-row{display:flex;justify-content:space-between;align-items:baseline;margin:6px 0;}'
+        + '.hay-main{white-space:nowrap;font-weight:bold}'
+        + '.hay-title{white-space:nowrap;flex-shrink:0;font-weight:bold}'
+        + '.content-14{font-size:14pt!important;font-weight:bold;line-height:1.8;}'
+        + '.editable,.editable-box{border:none!important;background:transparent!important;font-weight:normal!important;}'
+        + 'table{width:100%;border-collapse:collapse;} td{border:none;padding:8px 0;font-size:14pt;font-weight:bold;}'
+        + '@media print{body{padding:0!important} .no-print{display:none!important}}'
+        + '</style></head><body>'
+        + '<div style="width:100%">'+html+'</div>'
+        + '<div class="no-print" style="text-align:center;margin-top:20px"><button onclick="window.print()" style="padding:10px 20px;font-size:14pt;background:#0f1f3a;color:#fff;border:none;border-radius:6px;cursor:pointer">🖨 طباعة</button> <button onclick="window.close()" style="padding:10px 20px;font-size:14pt;background:#ddd;border:none;border-radius:6px;cursor:pointer">إغلاق</button></div>'
+        + '</body></html>');
   win.document.close();
   win.focus();
   setTimeout(function(){ try{ win.print(); }catch(e){} }, 500);
@@ -964,21 +985,21 @@ async function doSaveWord(){
   var content = clone.innerHTML;
   
   var htmlDoc = "<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>"
-  + "<head><meta charset='utf-8'>"
-  + "<style>"
-  + "@page{size:A4;margin:20mm 15mm 20mm 15mm;mso-page-orientation:portrait;}"
-  + "body{direction:rtl;font-family:Arial;font-size:14pt;font-weight:bold;line-height:1.8;mso-bidi-font-family:Arial;}"
-  + ".center{text-align:center !important;font-weight:bold;margin:8px 0;width:100%;display:block;}"
-  + ".content-14{font-size:14pt;font-weight:bold;line-height:1.8;text-align:right !important;direction:rtl;}"
-  + ".editable{border:none;background:transparent;font-weight:normal;}"
-  + ".editable-box{border:none;background:transparent;text-align:right !important;direction:rtl;line-height:1.8;font-weight:normal;white-space:pre-wrap;}"
-  + "table{width:100%;border-collapse:collapse;direction:rtl;}"
-  + "td{vertical-align:top;border:none;}"
-  + "</style></head>"
-  + "<body dir='rtl' style='font-family:Arial;font-size:14pt;font-weight:bold;direction:rtl;'>"
-  + "<div style='font-family:Arial;direction:rtl;text-align:right;font-size:14pt;font-weight:bold;line-height:1.8;width:100%;'>"
-  + content
-  + "</div></body></html>";
+    + "<head><meta charset='utf-8'>"
+    + "<style>"
+    + "@page{size:A4;margin:20mm 15mm 20mm 15mm;mso-page-orientation:portrait;}"
+    + "body{direction:rtl;font-family:Arial;font-size:14pt;font-weight:bold;line-height:1.8;mso-bidi-font-family:Arial;}"
+    + ".center{text-align:center !important;font-weight:bold;margin:8px 0;width:100%;display:block;}"
+    + ".content-14{font-size:14pt;font-weight:bold;line-height:1.8;text-align:right !important;direction:rtl;}"
+    + ".editable{border:none;background:transparent;font-weight:normal;}"
+    + ".editable-box{border:none;background:transparent;text-align:right !important;direction:rtl;line-height:1.8;font-weight:normal;white-space:pre-wrap;}"
+    + "table{width:100%;border-collapse:collapse;direction:rtl;}"
+    + "td{vertical-align:top;border:none;}"
+    + "</style></head>"
+    + "<body dir='rtl' style='font-family:Arial;font-size:14pt;font-weight:bold;direction:rtl;'>"
+    + "<div style='font-family:Arial;direction:rtl;text-align:right;font-size:14pt;font-weight:bold;line-height:1.8;width:100%;'>"
+    + content
+    + "</div></body></html>";
 
   var blob=new Blob(['\ufeff'+htmlDoc],{type:'application/msword;charset=utf-8'});
 var url=URL.createObjectURL(blob);
@@ -998,10 +1019,8 @@ function openHay2aModal(){ try{ document.getElementById('m_f_rais').value=docume
 function closeHay2aModal(){ let mod=document.getElementById('hay2aModal'); if(mod) mod.style.display='none'; }
 function syncHay2aFromModal(){ try{ document.getElementById('f_rais').value=document.getElementById('m_f_rais').value; document.getElementById('f_member2').value=document.getElementById('m_f_member2').value; document.getElementById('f_member3').value=document.getElementById('m_f_member3').value; document.getElementById('f_rais2').value=document.getElementById('m_f_rais2').value; document.getElementById('f_member2_2').value=document.getElementById('m_f_member2_2').value; document.getElementById('f_member3_2').value=document.getElementById('m_f_member3_2').value; if(document.getElementById('f_has_hay2a')) document.getElementById('f_has_hay2a').checked=document.getElementById('m_hasHay2a').checked; buildPaper(); }catch(e){} }
 function toggleHasHay2aModal(){ let chk=document.getElementById('m_hasHay2a').checked; if(document.getElementById('f_has_hay2a')) document.getElementById('f_has_hay2a').checked=chk; buildPaper(); }
-function syncWakilAminFromModal(){ try{ let w=document.getElementById('m_f_wakil')?.value||''; let a=document.getElementById('m_f_amin')?.value||''; if(w){ window.WAKIL_NIYABA=w; document.getElementById('f_wakil').value=w; } if(a){ window.AMIN_SIR=a; document.getElementById('f_amin').value=a; } buildPaper(); }catch(e){} }
+function syncWakilAminFromModal(){ try{ let w=document.getElementById('m_f_wakil')?.value||''; let a=document.getElementById('m_f_amin')?.value||''; saveFixedWakilAmin(w||null,a||null); }catch(e){} }
 function saveHay2aModal(){ syncHay2aFromModal(); syncWakilAminFromModal(); closeHay2aModal(); }
-
-
 
 function getJoz2iData(x){
   let o={tar:'',raqm:'',sana:'',mahkama:'',dayra:'',asra:''};
@@ -1106,6 +1125,7 @@ function getTarikhForSearch(x){ let t=''; try{ t=getTarikhHokm(x)||''; }catch(e)
 function clearDateSearch(){ let filterBox=document.getElementById('memberFilterBox'); if(filterBox) filterBox.style.display='none'; let sel=document.getElementById('filterByMember'); if(sel) sel.value='ALL'; window.ALL_DATE_RESULTS=null; let inp=document.getElementById('s_tarikh'); if(inp) inp.value=''; let list=document.getElementById('dateResultsList'); if(list) list.innerHTML='<div style="padding:20px;text-align:center;color:#888;font-size:13px">اختر تاريخ الحكم لعرض القضايا هنا<br>٣ أعمدة: م | رقم/سنة | كود</div>'; let cnt=document.getElementById('dateResultsCount'); if(cnt) cnt.textContent=''; let badge=document.getElementById('dateResultsBadge'); if(badge) badge.textContent=''; let msg=document.getElementById('searchMsg'); if(msg) msg.textContent=''; let side=document.getElementById('sideDateResults'); if(side) side.style.display='block'; let label=document.getElementById('sideDateLabel'); if(label) label.textContent=''; }
 async function fetchWakilAminFromDB(){
   try{
+    loadFixedWakilAmin();
     let db = await openDB();
     if(!db) return;
     let stores = [...db.objectStoreNames];
@@ -1158,6 +1178,8 @@ async function fetchWakilAminFromDB(){
         }catch(e){}
       }catch(e){}
     }
+    // التعديل: ثبت أول اسم ييجي من القاعدة عشان ميتغيرش بعد كده
+    try{ if(window.WAKIL_NIYABA && !localStorage.getItem(getFixedKeys().w)) saveFixedWakilAmin(window.WAKIL_NIYABA,null); if(window.AMIN_SIR && !localStorage.getItem(getFixedKeys().a)) saveFixedWakilAmin(null,window.AMIN_SIR); }catch(e){}
     if(window.WAKIL_NIYABA || window.AMIN_SIR){
       try{ buildPaper(); }catch(e){}
     }
