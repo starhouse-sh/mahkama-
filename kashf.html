@@ -36,7 +36,10 @@ td.empty{background:#f0f0f0}
 .sheet{height:270mm;gap:2mm;display:flex;flex-direction:column}
 .block{height:87mm;flex:none!important;page-break-inside:avoid;break-inside:avoid}
  table{height:100%}
- tr{height:calc(100% / 7);min-height:0}
+ thead{flex:none !important}
+ thead tr{flex:none !important;height:auto !important;min-height:38px !important}
+ tbody{flex:1 !important}
+ tbody tr{flex:1 !important;height:calc(100% / 6) !important;min-height:0 !important}
 }
 </style>
 </head>
