@@ -462,7 +462,7 @@ async function searchS(){
 }
 function renderTable(list,targetStr){
   var tbody=document.getElementById('resBody');
-  if(!list.length){tbody.innerHTML='<tr><td colspan="9" style=color:red>لا يوجد في '+toArText(formatYMD(targetStr))+'</td></tr>';document.getElementById('logS').textContent='الكل: ٠';return;}
+ if(!list.length){tbody.innerHTML='<tr><td colspan="9" style="color:red">لا يوجد في '+toArText(formatYMD(targetStr))+'</td></tr>';document.getElementById('logS').textContent='الكل: ٠';return;}
   var motadawel=[], tahqiq=[];
   list.forEach(o=>{
     var ap=o.ap||{}; var j=o.j||{};
