@@ -332,9 +332,13 @@ async function uploadToDrive(localArray, silent, options){
     if(deletedIds.length>0){let delMap={}; deletedIds.forEach(id=>{delMap[String(id)]=true;});localArray = localArray.filter(o=>!delMap[String(o.id)]);}
     let ahRaw = await idbGet('D32_AHKAM')||'[]';
     let ahArr=[]; try{ahArr=JSON.parse(ahRaw); if(Array.isArray(ahArr)&&Array.isArray(ahArr[1])) ahArr=ahArr[1];}catch(e){}
-    let extraData={};try{let allStore=await getAllD32StoreData();let skipKeys=['D32_V3','D32_FINAL','D32_AHKAM','D32_LAST_SYNC_TS','D32_DELETED_IDS','MIGRATED_D32_DB','D32_DB'];for(let k in allStore){if(!skipKeys.includes(k)&&!k.includes('DELETED')&&!k.includes('LAST_SYNC')) extraData[k]=allStore[k];}}catch(e){}
+    let extraData={};
+    try{let n0=await idbGet('D32_NATIGA_FULL'); if(n0) extraData['D32_NATIGA_FULL']=n0;}catch(e){}
     try{let n1=await idbGet('D32_NATIGA'); if(n1) extraData['D32_NATIGA']=n1;}catch(e){}
     try{let n2=await idbGet('NATIGA'); if(n2) extraData['NATIGA']=n2;}catch(e){}
+    try{let ag1=await idbGet('D32_AGENDA'); if(ag1) extraData['D32_AGENDA']=ag1;}catch(e){}
+    try{let ag2=await idbGet('D32_GALSAT'); if(ag2) extraData['D32_GALSAT']=ag2;}catch(e){}
+    try{let ag3=await idbGet('D32_DATES'); if(ag3) extraData['D32_DATES']=ag3;}catch(e){}
     try{let c1=await idbGet('D32_DAIRA_CONFIG'); if(c1) extraData['D32_DAIRA_CONFIG']=c1;}catch(e){}
     try{let c2=await idbGet('D32_CIRCLE'); if(c2) extraData['D32_CIRCLE']=c2;}catch(e){}
     try{let c3=await idbGet('D32_CONFIG'); if(c3) extraData['D32_CONFIG']=c3;}catch(e){}
@@ -429,11 +433,9 @@ async function syncBidirectionalSmart(silent){
     newLocal.sort((a,b)=>(a._fileIndex||0)-(b._fileIndex||0));
     await idbSet('D32_V3',JSON.stringify(newLocal));
     await idbSet('D32_FINAL',JSON.stringify(newLocal));
-    let toUpload = localData.filter(o=> Number(o._updatedAt||0) > lastSyncBefore);
-    if(toUpload.length>0 || deletedIds.length>0){
-      let ok = await uploadToDrive(newLocal, true, {deletedIds:deletedIds});
-      if(ok) await setLastSync();
-    }else{await setLastSync();}
+        // FIX: المزامنة الذكية تنزيل بس - الرفع يبقى بزرار "رفع التعديلات فقط" لوحده، عشان ما تعملش تنزيل + رفع في نفس الوقت
+    await setLastSync();
+    document.getElementById('health').textContent='✅ تمت المزامنة - نزل '+added+' جديد / حدّث '+updated;
     updateCounts();
   }catch(e){document.getElementById('health').textContent='❌ فشل: '+e.message;}
 }
