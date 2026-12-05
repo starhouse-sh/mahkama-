@@ -1482,10 +1482,14 @@ async function shareGalasatWhatsAppPDF(){
     
     document.body.removeChild(holder);
     var blob = pdf.output('blob');
-    var fileName='رول_'+(lastSearchDate||'').replace(/\//g,'-')+'_14في_الصفحة.pdf';
+    // اسم الملف هو اللي هيظهر - من غير رسالة فوقه
+    var dayNameFile=getDayName(lastSearchDate)||'';
+    var dairaFile=getDairaNumber()||'32';
+    var dateForFile=(lastSearchDate||'').replace(/\//g,'-');
+    var fileName='رول جلسة يوم '+dayNameFile+' الموافق '+dateForFile+' - الدائرة '+dairaFile+'.pdf';
     var file = new File([blob], fileName, {type:'application/pdf'});
     if(navigator.canShare && navigator.canShare({files:[file]})){
-      await navigator.share({files:[file], title:fileName, text:'رول جلسة '+formatYMD(lastSearchDate)});
+      await navigator.share({files:[file], title:fileName});
     }else{
       var url=URL.createObjectURL(blob);
       var a=document.createElement('a'); a.href=url; a.download=fileName; document.body.appendChild(a); a.click(); a.remove();
