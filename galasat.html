@@ -1486,10 +1486,15 @@ async function shareGalasatWhatsAppPDF(){
     var dayNameFile=getDayName(lastSearchDate)||'';
     var dairaFile=getDairaNumber()||'32';
     var dateForFile=(lastSearchDate||'').replace(/\//g,'-');
+    // التعديل هنا: حول أي أرقام عربية ٠١٢٣ لأرقام انجليزي 0123 في اسم الملف بس - عشان ده اللي كان بيخلي الواتساب يطلعه Ø±ÙˆÙ„
+    var toEnDigits=function(s){ return String(s||'').replace(/[٠-٩]/g, function(d){ return String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)); }).replace(/[۰-۹]/g, function(d){ return String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)); }); };
+    dayNameFile = toEnDigits(dayNameFile);
+    dairaFile = toEnDigits(dairaFile);
+    dateForFile = toEnDigits(dateForFile);
     var fileName='رول جلسة يوم '+dayNameFile+' الموافق '+dateForFile+' - الدائرة '+dairaFile+'.pdf';
     var file = new File([blob], fileName, {type:'application/pdf'});
     if(navigator.canShare && navigator.canShare({files:[file]})){
-      await navigator.share({files:[file], title:fileName});
+      await navigator.share({files:[file], title:''});
     }else{
       var url=URL.createObjectURL(blob);
       var a=document.createElement('a'); a.href=url; a.download=fileName; document.body.appendChild(a); a.click(); a.remove();
