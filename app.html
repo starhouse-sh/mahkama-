@@ -278,6 +278,20 @@ window.addEventListener('message',async(e)=>{
             if((newObj.ded||'')!=(old.ded||'')) changed=true;
             if((newObj.noa||'')!=(old.noa||'')) changed=true;
             if(JSON.stringify(newObj.jalsat||[])!=JSON.stringify(old.jalsat||[])) changed=true;
+            if(JSON.stringify(newObj.qrar||'')!=JSON.stringify(old.qrar||'')) changed=true;
+            if(JSON.stringify(newObj.karar||'')!=JSON.stringify(old.karar||'')) changed=true;
+            if(JSON.stringify(newObj.qarar||'')!=JSON.stringify(old.qarar||'')) changed=true;
+            if(JSON.stringify(newObj.hala||'')!=JSON.stringify(old.hala||'')) changed=true;
+            if(JSON.stringify(newObj.halat||'')!=JSON.stringify(old.halat||'')) changed=true;
+            if(JSON.stringify(newObj.jalsa||'')!=JSON.stringify(old.jalsa||'')) changed=true;
+            if(JSON.stringify(newObj.jalsaNext||'')!=JSON.stringify(old.jalsaNext||'')) changed=true;
+            if(JSON.stringify(newObj.nextJalsa||'')!=JSON.stringify(old.nextJalsa||'')) changed=true;
+            if(JSON.stringify(newObj.session||'')!=JSON.stringify(old.session||'')) changed=true;
+            if(JSON.stringify(newObj.galsa||'')!=JSON.stringify(old.galsa||'')) changed=true;
+            if(JSON.stringify(newObj.ahkam||'')!=JSON.stringify(old.ahkam||'')) changed=true;
+            if(JSON.stringify(newObj.natiga||'')!=JSON.stringify(old.natiga||'')) changed=true;
+            if(JSON.stringify(newObj.notes||'')!=JSON.stringify(old.notes||'')) changed=true;
+            if(JSON.stringify(newObj.molahazat||'')!=JSON.stringify(old.molahazat||'')) changed=true;
             if(changed) newObj._updatedAt = Date.now();
             else newObj._updatedAt = old._updatedAt || Date.now();
           } else {
@@ -365,6 +379,9 @@ async function forceReplaceDrive(){
   let arr = await getCasesArray();
   if(!arr.length){ alert('مفيش بيانات في الجهاز'); return; }
   if(!confirm('تأكيد نهائي: رفع '+arr.length+' قضية واستبدال السحابة بالكامل؟')) return;
+  arr.forEach(o=>{ o._updatedAt = Date.now(); });
+  await idbSet('D32_V3', JSON.stringify(arr));
+  await idbSet('D32_FINAL', JSON.stringify(arr));
   document.getElementById('health').textContent='⏳ جاري استبدال كامل: رفع '+arr.length+'...';
   let ok = await uploadToDrive(arr, false, {deletedIds:[]});
   if(ok){
@@ -445,7 +462,7 @@ async function syncBidirectionalSmart(silent){
     localData.forEach((o,i)=>{if(o.id!=null) mapById[String(o.id)]=i; let k=normalizeKey(o.raqm,o.sana); if(mapByKey[k]===undefined) mapByKey[k]=i;});
     let maxFileIndex=0; localData.forEach(o=>{ if(o._fileIndex!=null && o._fileIndex>maxFileIndex) maxFileIndex=o._fileIndex; });
     let added=0;let updated=0;
-    cloudData.forEach(o=>{if(!o.raqm) return; let k=normalizeKey(o.raqm,o.sana); let idx = o.id!=null && mapById[String(o.id)]!==undefined? mapById[String(o.id)] : mapByKey[k]; if(idx===undefined){ if(o._fileIndex==null){ maxFileIndex++; o._fileIndex=maxFileIndex; } if(!o._updatedAt) o._updatedAt=Date.now(); newLocal.push(o); added++; } else { let localObj=newLocal[idx]; let cloudTime=Number(o._updatedAt||0); let localTime=Number(localObj._updatedAt||0); if(cloudTime>localTime||(cloudTime>0&&localTime===0)){ if(localObj._fileIndex!=null) o._fileIndex=localObj._fileIndex; newLocal[idx]=o; updated++; } }});
+    cloudData.forEach(o=>{if(!o.raqm) return; let k=normalizeKey(o.raqm,o.sana); let idx = o.id!=null && mapById[String(o.id)]!==undefined? mapById[String(o.id)] : mapByKey[k]; if(idx===undefined){ if(o._fileIndex==null){ maxFileIndex++; o._fileIndex=maxFileIndex; } if(!o._updatedAt) o._updatedAt=Date.now(); newLocal.push(o); added++; } else { let localObj=newLocal[idx]; let cloudTime=Number(o._updatedAt||0); let localTime=Number(localObj._updatedAt||0); if(cloudTime>localTime||(cloudTime>0&&localTime===0)||(cloudTime>=localTime&&JSON.stringify(o)!==JSON.stringify(localObj))){ if(localObj._fileIndex!=null) o._fileIndex=localObj._fileIndex; newLocal[idx]=o; updated++; } }});
     newLocal.sort((a,b)=>(a._fileIndex||0)-(b._fileIndex||0));
     await idbSet('D32_V3',JSON.stringify(newLocal));
     await idbSet('D32_FINAL',JSON.stringify(newLocal));
