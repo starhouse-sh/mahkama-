@@ -340,7 +340,7 @@ function getSabiqa(ap,targetStr,o){
     var t = String(v).trim();
     if(!t) return '';
     // لو فيها تجديد أو تعجيل أو شطب أو وقف كنص، دي سابقة نصية مش تاريخ
-    if(t.indexOf('تجديد')>-1 || t.indexOf('تعجيل')>-1 || t.indexOf('من الشطب')>-1 || t.indexOf('من الوقف')>-1 || t.indexOf('استجواب')>-1 || t.indexOf('تحقيق')>-1 || t.indexOf('إعادة للمرافعة')>-1 || t.indexOf('خبراء')>-1 || t.indexOf('طب شرعي')>-1){
+        if(t.indexOf('تجديد')>-1 || t.indexOf('تعجيل')>-1 || t.indexOf('من الشطب')>-1 || t.indexOf('من الوقف')>-1 || t.indexOf('استجواب')>-1 || t.indexOf('تحقيق')>-1 || t.indexOf('إعادة للمرافعة')>-1 || t.indexOf('خبراء')>-1 || t.indexOf('طب شرعي')>-1 || t=='جديدة' || t.indexOf('جديدة')>-1){
       return t;
     }
     return '';
@@ -382,12 +382,13 @@ function getSabiqa(ap,targetStr,o){
       }
     }
   }catch(e){}
-  // 5- أخيراً: سابقة القضية - نص أولاً ثم تاريخ
+    // 5- أخيراً: سابقة القضية - نص أولاً ثم تاريخ
   var txtAp = asSabiqaText(ap.galsaSabiqa);
   if(txtAp) return txtAp;
   var gSabiqa = (ap.galsaSabiqa||'').trim();
   if(gSabiqa && !datesEqual(gSabiqa, targetStr)) return gSabiqa;
-  return '';
+  // لو مفيش سابقة خالص يبقى دي أول جلسة للقضية
+  return 'جديدة';
 }
 function getAgendaList(){var list=[];try{if(NATIGA_FULL_CACHE&&NATIGA_FULL_CACHE.length>0) list=list.concat(NATIGA_FULL_CACHE);}catch(e){}if(list.length==0){var set={};DATA.forEach(function(ap){if(ap.galsaAsasia) set[cleanDate(ap.galsaAsasia)]=true;if(ap.jalsat) ap.jalsat.forEach(function(j){if(j.tarikh) set[cleanDate(j.tarikh)]=true;if(j.ta2gil) set[cleanDate(j.ta2gil)]=true;});});list=Object.keys(set).filter(Boolean);}return list.filter(Boolean);}
 function loadNatigaOptions(){ var cur=lastSearchDate||getTripleDate('qsDate'); var sel=document.getElementById('natigaSelect'); if(!sel) return; var all=getAgendaList(); sel.innerHTML='<option value="">-- اختار من النتيجة --</option>'; if(all.length==0){ sel.innerHTML='<option>لا يوجد أجندة - اكتب يدويا</option>'; return; } var cd=parseDateStr(cur); if(!cd){ all.slice(0,30).forEach(function(d){ var opt=document.createElement('option'); opt.value=d; opt.textContent=formatYMD(d); sel.appendChild(opt); }); return; } var m1=cd.mo+1,y1=cd.y; if(m1>12){m1=1;y1++} var m2=m1+1,y2=y1; if(m2>12){m2=1;y2++} var filtered=all.filter(function(s){ var p=parseDateStr(s); if(!p) return false; return (p.y==y1&&p.mo==m1)||(p.y==y2&&p.mo==m2)||datesEqual(s,cur); }).sort(); if(filtered.length==0) filtered=all.sort().slice(0,20); filtered.forEach(function(d){ var opt=document.createElement('option'); opt.value=d; opt.textContent=formatYMD(d); sel.appendChild(opt); }); }
@@ -481,7 +482,7 @@ function renderTable(list,targetStr){
     var nextRaw = isWaqfDisplay? '' : (j.ta2gil||ap.galsaQadima||'');
     if(nextRaw&&datesEqual(nextRaw,targetStr)) nextRaw='';
     var nextDisp=nextRaw?formatYMD(nextRaw):'';
-    var sabiqaDisp=getSabiqa(ap,targetStr,o)||'—';
+    var sabiqaDisp=getSabiqa(ap,targetStr,o)||'جديدة';
 
         var _isTahqiqCase = String((j.halat||j.hala||'')).indexOf('تحقيق')>-1 || String((j.qarar||'')).indexOf('تحقيق')>-1 || String((ap.halat||'')).indexOf('تحقيق')>-1;
 if(_isTahqiqCase) sabiqaDisp='تحقيق';
