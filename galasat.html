@@ -48,7 +48,7 @@ tr.selected{background:#d6eaff!important}tr.selected td{background:#d6eaff!impor
 <div class="card">
 <div style="display:flex;gap:10px;align-items:end;flex-wrap:wrap;padding:8px;background:#f8f9fa;border-radius:8px;border:1px solid #ddd;margin-bottom:6px">
 <div><b>تاريخ الجلسة الأساسية</b><br><div class="date-triple"><input id="qsDate_d" maxlength="2" placeholder="يوم"><span>/</span><input id="qsDate_m" maxlength="2" placeholder="شهر"><span>/</span><input id="qsDate_y" maxlength="4" placeholder="سنة"></div></div>
-<button class="btn btn-navy" onclick="searchS()">🔍 بحث</button><button class="btn btn-gold" onclick="openTasdeed()">📝 تسديد</button><button class="btn btn-dark" onclick="printRolls()">🖨 طباعة الجلسة</button><button class="btn" style="background:#1b5e20;color:#fff" onclick="printRollsWithIftitah()">🖨 طباعة الجلسة + الافتتاحية</button><button class="btn" style="background:#6a1b9a;color:#fff" onclick="openReorderModal()">↕️ ترتيب الرول (متداول فقط)</button><div id="logS" style="font-weight:bold;color:#0A2342"></div>
+<button class="btn btn-navy" onclick="searchS()">🔍 بحث</button><button class="btn btn-gold" onclick="openTasdeed()">📝 تسديد</button><button class="btn btn-dark" onclick="printRolls()">🖨 طباعة الجلسة</button><button class="btn" style="background:#1b5e20;color:#fff" onclick="printRollsWithIftitah()">🖨 طباعة الجلسة + الافتتاحية</button><button class="btn" style="background:#25D366;color:#fff" onclick="shareGalasatWhatsAppPDF()">📤 واتساب PDF</button><button class="btn" style="background:#6a1b9a;color:#fff" onclick="openReorderModal()">↕️ ترتيب الرول (متداول فقط)</button><div id="logS" style="font-weight:bold;color:#0A2342"></div>
 </div>
 <div class="table-wrap"><table><thead><tr><th style="width:30px;background:#FFE4B5">م</th><th style="width:90px;background:#FFE4B5">رقم/سنة</th><th style="width:140px;background:#FFE4B5">المستأنف</th><th style="width:140px;background:#FFE4B5">ضده</th><th style="width:40px;background:#FFE4B5">المفردات</th><th style="width:80px;background:#FFE4B5">السابقة</th><th style="width:30px;background:#FFE4B5">عضو</th><th style="width:80px;background:#FFE4B5">القادمة</th><th style="background:#FFE4B5">القرار</th></tr></thead><tbody id="resBody"><tr><td colspan="9">اكتب التاريخ</td></tr></tbody></table></div>
 </div>
@@ -1378,6 +1378,99 @@ function saveAddCodes(){
   if(!saved){alert('مفيش حاجة للحفظ');return;}
   LAST={id:0,raqm:'أكواد قضاة',sana:'',mostanef:'',qarar:'توزيع أكواد',date:lastSearchDate,sabab:'أكواد قضاة',type:'codes',ahkamBackup:ahkamBackupCodes,dataBackup:dataBackupCodes};
   saveData();alert('✅ تم حفظ '+saved+' كود قاضي');closeAddCodeModal();searchS();
+}
+
+// ===== واتساب PDF - من الجدول المعروض بالظبط =====
+function buildGalasatPrintHtmlForPDF(){
+  var ds=lastSearchDate;
+  var daira=getDairaNumber()||'32';
+  var dayName=getDayName(ds)||'';
+  var baseTitle='رول جلسة يوم '+dayName+' الموافق '+toArText(formatYMD(ds))+' - الدائرة '+toArText(daira);
+  var perPage=14; var rowH=66; var headerH=42; var titleH=38; var pageH=titleH+headerH+(perPage*rowH);
+  var colW={m:'30px',raqm:'92px',mostanef:'108px',ded:'108px',mof:'36px',sabiqa:'72px',code:'20px',qadima:'80px',qarar:'118px'};
+  function autoSize(t,b){ t=String(t||'').trim(); var l=t.length; if(l>85) return '7px'; if(l>70) return '9px'; if(l>55) return '10.5px'; if(l>40) return '12px'; if(l>28) return '13.5px'; return b+'px'; }
+  function getRaqumPrintDisplay(ap, targetDate){
+    var disp=getRaqumDisplay(ap,targetDate);
+    var style='font-size:12px;font-weight:bold;line-height:1.1;white-space:nowrap!important;word-break:keep-all!important;overflow:hidden!important;display:block;text-align:center;';
+    if(typeof disp==='string') return '<div style="'+style+'">'+toArText(disp)+'</div>';
+    return disp.map(function(s,i){ var t=toArText(s); return '<div style="'+style+(i>0?'border-top:1px dashed #999;margin-top:1px;padding-top:1px;':'')+'">'+t+'</div>'; }).join('');
+  }
+  var css='@page{size:A4 portrait;margin:4mm 8mm 4mm 12mm;} *{box-sizing:border-box;font-family:Arial;margin:0;padding:0} body{padding:0;background:#fff;direction:rtl} .page{width:100%;display:block;overflow:hidden;margin:0;padding:0;height:'+pageH+'px;min-height:'+pageH+'px} .page:last-child{height:auto!important;min-height:auto!important} h2.title{font-size:20px;font-family:Arial;text-align:center;margin:0;padding:0;height:'+titleH+'px;line-height:'+titleH+'px;font-weight:bold} table{width:100%;border-collapse:collapse;table-layout:fixed;border:2px solid #000;margin:0;padding:0} th{font-size:16px!important;background:#FFE4B5;height:'+headerH+'px;padding:2px;line-height:1.1;text-align:center!important;border:2px solid #000!important;vertical-align:middle!important} td{border:1px solid #000;text-align:center!important;vertical-align:middle!important;height:'+rowH+'px!important;max-height:'+rowH+'px!important;min-height:'+rowH+'px!important;line-height:1.1!important;overflow:hidden!important;padding:0!important} td.raqm-col{white-space:nowrap!important;word-break:keep-all!important} td>div.cell-inner{height:'+rowH+'px!important;max-height:'+rowH+'px!important;min-height:'+rowH+'px!important;overflow:hidden!important;display:flex;align-items:center;justify-content:center;flex-direction:column;line-height:1.1;padding:1px 2px} td>div.cell-inner.wrap{white-space:normal!important;word-break:break-word!important} td.seq-col{background:#FFF9C4!important;font-weight:bold!important} .vert{writing-mode:vertical-rl;transform:rotate(180deg);white-space:nowrap;font-size:14px;font-weight:bold}';
+  var motadawel=[], tahqiq=[];
+  currentList.forEach(function(o){
+    var _h=String((o.j.halat||o.j.hala||'')).toLowerCase(); var _q=String((o.j.qarar||'')).toLowerCase();
+    if(_h.indexOf('تحقيق')>-1 || _q.indexOf('تحقيق')>-1) tahqiq.push(o); else motadawel.push(o);
+  });
+  var printList=[];
+  motadawel.forEach(function(o){ printList.push({type:'data', o:o, isTahqiq:false}); });
+  if(tahqiq.length>0){
+    for(var e=0;e<3;e++) printList.push({type:'empty'});
+    printList.push({type:'tahqiqHeader'});
+    tahqiq.forEach(function(o){ printList.push({type:'data', o:o, isTahqiq:true}); });
+  }
+  var totalPages=Math.ceil(printList.length/perPage);
+  var full='<html dir=rtl lang=ar><head><meta charset=utf-8><title>'+baseTitle+'</title><style>'+css+'</style></head><body>';
+  var motCount=0, tahCount=0;
+  for(var p=0;p<totalPages;p++){
+    var start=p*perPage; var chunk=printList.slice(start,start+perPage);
+    var title = p==0 ? baseTitle : 'تابع '+baseTitle;
+    full+='<div class="page"><h2 class="title">'+title+'</h2>';
+    full+='<table><thead><tr>';
+    full+='<th style="width:'+colW.m+'">م</th><th style="width:'+colW.raqm+'">رقم/سنة</th><th style="width:'+colW.mostanef+'">المستأنف</th><th style="width:'+colW.ded+'">المستأنف ضده</th><th style="width:'+colW.mof+'"><div class="vert">المفردات</div></th><th style="width:'+colW.sabiqa+'">السابقة</th><th style="width:'+colW.code+'"><div class="vert">عضو</div></th><th style="width:'+colW.qadima+'">القادمة</th><th style="width:'+colW.qarar+'">القرار</th></tr></thead><tbody>';
+    chunk.forEach(function(item){
+      if(item.type=='empty'){
+        full+='<tr style="height:'+rowH+'px!important"><td style="background:#eef2f7">&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td></tr>';
+        return;
+      }
+      if(item.type=='tahqiqHeader'){
+        full+='<tr style="height:36px!important"><td colspan="9" style="text-align:center;font-weight:bold;background:#fff;color:#000;border:1px solid #000">تحقيق</td></tr>';
+        return;
+      }
+      var o=item.o;
+      var ap=o.ap, j=o.j;
+      var seqNum = item.isTahqiq ? (++tahCount) : (++motCount);
+      var qarLowP = String(j.qarar||ap.qarar||ap.qar||'').toLowerCase();
+      var isWaqfP = qarLowP.indexOf('وقف جز')>-1 || qarLowP.indexOf('كأن لم يكن')>-1 || qarLowP.indexOf('كان لم يكن')>-1 || qarLowP.indexOf('اعتبار كأن لم')>-1 || qarLowP.indexOf('وقف جزائى')>-1;
+      var nextRaw = isWaqfP? '' : (j.ta2gil||ap.galsaQadima||'');
+      if(nextRaw&&datesEqual(nextRaw,lastSearchDate)) nextRaw='';
+      var nextDisp = isWaqfP? '' : (nextRaw?formatYMD(nextRaw):'');
+      var sabiqaDisp = item.isTahqiq ? 'تحقيق' : (getSabiqa(ap,lastSearchDate,o)||'—');
+      var isTahqiqFuture=getRealHalaForSabiqa(o)=='تحقيق'&&datesEqual(j.tarikh,lastSearchDate);
+      var isExactTarikh = j.tarikh && datesEqual(cleanDate(j.tarikh), lastSearchDate);
+      var isFuture = isFutureSessionDate(lastSearchDate);
+      var qararDisp='';
+      if(isTahqiqFuture&&!j.ta2gil){qararDisp='';} else { qararDisp=j.qarar||ap.qarar||ap.qar||''; if(!isExactTarikh) qararDisp=''; if(isFuture) qararDisp=''; }
+      if(isFuture){nextDisp='';}
+      var codeDisp=ap.code||'';
+      var raqmHtml=getRaqumPrintDisplay(ap,lastSearchDate);
+      full+='<tr style="height:'+rowH+'px!important">'
+        +'<td class="seq-col"><div class="cell-inner" style="font-size:15px">'+toAr(seqNum)+'</div></td>'
+        +'<td class="raqm-col"><div class="cell-inner nowrap" style="font-size:12px">'+raqmHtml+'</div></td>'
+        +'<td><div class="cell-inner wrap" style="font-size:'+autoSize(ap.mostanef||'',15)+'">'+(ap.mostanef||'')+'</div></td>'
+        +'<td><div class="cell-inner wrap" style="font-size:'+autoSize(ap.ded||'',15)+'">'+(ap.ded||'')+'</div></td>'
+        +'<td><div class="cell-inner" style="font-size:11px">'+displayMofradat(ap.mofradat||ap.mof||'')+'</div></td>'
+        +'<td><div class="cell-inner" style="font-size:'+autoSize(sabiqaDisp,13)+'">'+toArText(sabiqaDisp)+'</div></td>'
+        +'<td><div class="cell-inner" style="font-size:15px"><b>'+toArText(codeDisp)+'</b></div></td>'
+        +'<td><div class="cell-inner" style="font-size:'+autoSize(nextDisp,13)+'">'+toArText(nextDisp)+'</div></td>'
+        +'<td><div class="cell-inner" style="font-size:'+autoSize(qararDisp,15)+'">'+qararDisp.substring(0,90)+'</div></td>'
+        +'</tr>';
+    });
+    full+='</tbody></table></div>';
+  }
+  full+='</body></html>';
+  return full;
+}
+
+async function shareGalasatWhatsAppPDF(){
+  if(!currentList.length){ alert('ابحث أولا'); return; }
+  try{
+    var html = buildGalasatPrintHtmlForPDF();
+    var w = window.open('','_blank');
+    if(!w){ alert('اسمح بالنوافذ المنبثقة'); return; }
+    w.document.write(html);
+    w.document.close();
+    setTimeout(function(){ try{ w.focus(); w.print(); }catch(e){} }, 600);
+  }catch(e){ alert('خطأ: '+e.message); }
 }
 </script>
 <script>
