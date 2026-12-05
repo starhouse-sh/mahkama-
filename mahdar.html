@@ -4,7 +4,7 @@
 <script src="daira-core.js"></script>
 <link rel="manifest" href="manifest.json">
 <meta charset="UTF-8">
-<title>دائرة 32 - محاضر جلسات - FIXED ترتيب نفس الجلسة</title>
+<title>محاضر جلسات</title>
 <style>
 body{font-family:Tahoma;background:#eef2f7;margin:0;padding:10px}
 header{background:#0f1f3a;color:#fff;padding:10px;border-radius:10px}
@@ -52,7 +52,7 @@ header{background:#0f1f3a;color:#fff;padding:10px;border-radius:10px}
 </style>
 </head>
 <body>
-<header class="no-print">⚖ دائرة 32 - D32_DB فقط | العدد: <b id="cnt">0</b></header>
+<header class="no-print">⚖ دائرة <span id="hdrDairaNum"></span> | العدد: <b id="cnt">0</b></header>
 <div class="card no-print">
 <div style="display:flex;gap:8px;flex-wrap:wrap">
 <input type="date" id="mhDate" style="padding:6px;border-radius:5px;border:1px solid #ccc">
@@ -93,8 +93,16 @@ header{background:#0f1f3a;color:#fff;padding:10px;border-radius:10px}
 // FIX: رقم الدائرة ديناميكي مش ثابت 32
 function getCurrentDairaNum(){
   try{
-    return localStorage.getItem('current_daira') || localStorage.getItem('DAIRA') || (window.parent && window.parent.localStorage ? window.parent.localStorage.getItem('current_daira') : null) || '32';
-  }catch(e){ return '32'; }
+    var n = localStorage.getItem('current_daira') || localStorage.getItem('DAIRA') || (window.parent && window.parent.localStorage ? window.parent.localStorage.getItem('current_daira') : null);
+    if(n) return String(n).trim();
+    // لو مفيش رقم متسجل، دور على أي بيانات دائرة متخزنة وخد رقمها منها
+    for(var i=0;i<localStorage.length;i++){
+      var k=localStorage.key(i);
+      var m=k && k.match(/^D(\d+)_DAIRA_(INFO|CONFIG)$/);
+      if(m) return m[1];
+    }
+    return '';
+  }catch(e){ return ''; }
 }
 const DB_NAME='D'+getCurrentDairaNum()+'_DB';
 function openDB(){return new Promise((res,rej)=>{let r=indexedDB.open(DB_NAME,2);r.onupgradeneeded=e=>{let db=e.target.result;if(!db.objectStoreNames.contains('cases'))db.createObjectStore('cases');if(!db.objectStoreNames.contains('ahkam'))db.createObjectStore('ahkam');if(!db.objectStoreNames.contains('d32store'))db.createObjectStore('d32store');};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);});}
@@ -102,7 +110,7 @@ var DATA=[];
 var DATA_LOADED=false;
 var DATA_LOADING=null;
 var TEMP_HAYA = null;
-async function loadData(){if(DATA_LOADED){document.getElementById('cnt').textContent=DATA.length;return;}if(DATA_LOADING)return DATA_LOADING;DATA_LOADING=(async function(){let db=await openDB();let tx=db.transaction('cases','readonly');let rq=tx.objectStore('cases').get('D32_V3');return new Promise(res=>{rq.onsuccess=()=>{if(rq.result){try{let a=JSON.parse(rq.result); if(Array.isArray(a[1])) a=a[1]; DATA=a.map((x,i)=>{
+async function loadData(){if(DATA_LOADED){document.getElementById('cnt').textContent=DATA.length;return;}if(DATA_LOADING)return DATA_LOADING;DATA_LOADING=(async function(){let db=await openDB();let tx=db.transaction('cases','readonly');let rq=tx.objectStore('cases').get('D'+getCurrentDairaNum()+'_V3');return new Promise(res=>{rq.onsuccess=()=>{if(rq.result){try{let a=JSON.parse(rq.result); if(Array.isArray(a[1])) a=a[1]; DATA=a.map((x,i)=>{
 if(x._fileIndex==null) x._fileIndex=i;
 if(x._manualOrder==null && x._sessionOrder!=null) x._manualOrder=x._sessionOrder;
 if(x._sessionOrder==null && x._manualOrder!=null) x._sessionOrder=x._manualOrder;
@@ -155,7 +163,7 @@ function normalizeDairaInfo(s, dairaNum){
   // نظف [object Object] من كل الأسماء
   names = names.map(cleanName);
   return {
-    num: cleanName(s.dairaNumber||s.num||s.daira||dairaNum||'32') || '32',
+    num: cleanName(s.dairaNumber||s.num||s.daira||s.circuitNumber||s.circuit||dairaNum) || dairaNum || '',
     list: names.filter(function(n){return n;}), // للمحضر: كل الأسماء الموجودة
     j1: names[0]||'',
     j2: names[1]||'',
@@ -174,7 +182,7 @@ async function getDaira(){
   if(TEMP_HAYA) return TEMP_HAYA;
   if(DAIRA_CACHE) return DAIRA_CACHE;
   var dairaNum = getCurrentDairaNum();
-  var keys = ['D'+dairaNum+'_DAIRA_INFO','D'+dairaNum+'_DAIRA_CONFIG','D32_DAIRA_INFO','D32_DAIRA_CONFIG','D32_CIRCLE','D32_CONFIG'];
+  var keys = ['D'+dairaNum+'_DAIRA_INFO','D'+dairaNum+'_DAIRA_CONFIG'];
   // 1) localStorage (نفس الصفحة + parent)
   try{
     var storages = [localStorage];
@@ -235,8 +243,8 @@ async function getDaira(){
 // لما بيانات الدائرة تتعدل من صفحة بيانات الدائرة، حدث المحضر فورا
 window.addEventListener('message', function(e){
   if(e.data && (e.data.type==='DAIRA_INFO_REFRESH' || e.data.type==='D32_DAIRA_INFO_UPDATED' || e.data.type==='D32_CIRCLE_UPDATED')){
-    DAIRA_CACHE = null;
-    TEMP_HAYA = null;
+      DAIRA_CACHE = null;
+    // متحذفش الهيئة المؤقتة هنا، دي بتاعة جلسة معينة ومش بتتأثر بتحديث بيانات الدائرة
     var incoming = e.data.data || e.data.info;
     if(incoming){
       var norm = normalizeDairaInfo(incoming, getCurrentDairaNum());
@@ -249,6 +257,7 @@ let mahaderList=[];let mahaderIdx=0;
 
 async function buildMahdarHTML(ap, idx){
   var info=await getDaira();
+  try{ var hdrEl=document.getElementById('hdrDairaNum'); if(hdrEl) hdrEl.textContent = info.num || getCurrentDairaNum(); }catch(e){}
   var inputVal=document.getElementById('mhDate').value;
   var dayName = '';
   if(inputVal){ try{ var dt = new Date(inputVal + 'T12:00:00'); var weekDays = ['الأحد','الإثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت']; dayName = weekDays[dt.getDay()]; }catch(e){}}
@@ -373,7 +382,11 @@ function getCasesForDate_OrderedList(s){
 }
 
 async function searchMahader(){
-  TEMP_HAYA=null;
+  var newDateVal = document.getElementById('mhDate').value;
+  // امسح المؤقتة بس لو التاريخ اتغير، مش لما تدوس عرض على نفس الجلسة
+  if(TEMP_HAYA && TEMP_HAYA._date && TEMP_HAYA._date !== newDateVal){
+    TEMP_HAYA = null;
+  }
   DAIRA_CACHE=null;
   await loadData();
   var input=document.getElementById('mhDate').value;
@@ -428,8 +441,13 @@ async function saveHaya(){
     document.getElementById('h_j6').value.trim(),
     document.getElementById('h_j7').value.trim()
   ].filter(n=>n!='');
+  // رقم الدائرة من قاعدة البيانات اللي معروضة دلوقتي، مش ثابت
+  var curInfo = null;
+  try{ curInfo = await getDaira(); }catch(e){}
+  var curNum = (curInfo && curInfo.num) || (DAIRA_CACHE && DAIRA_CACHE.num) || getCurrentDairaNum();
   TEMP_HAYA = {
-    num:'32',
+    _date: document.getElementById('mhDate').value,
+    num: curNum,
     list: membersArr,
     j1: document.getElementById('h_j1').value.trim(),
     j2: document.getElementById('h_j2').value.trim(),
