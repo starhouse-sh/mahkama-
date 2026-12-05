@@ -1394,7 +1394,7 @@ function buildGalasatPrintHtmlForPDF(){
     if(typeof disp==='string') return '<div style="'+style+'">'+toArText(disp)+'</div>';
     return disp.map(function(s,i){ var t=toArText(s); return '<div style="'+style+(i>0?'border-top:1px dashed #999;margin-top:1px;padding-top:1px;':'')+'">'+t+'</div>'; }).join('');
   }
-  var css='@page{size:A4 portrait;margin:4mm 8mm 4mm 12mm;} *{box-sizing:border-box;font-family:Arial;margin:0;padding:0} html{background:#fff!important;background-color:#fff!important} body{padding:0;background:#fff!important;background-color:#fff!important;color:#000!important;direction:rtl} .page{width:100%;display:block;overflow:hidden;margin:0;padding:0;height:'+pageH+'px;min-height:'+pageH+'px;background:#fff!important;background-color:#fff!important;color:#000!important} .page:last-child{height:auto!important;min-height:auto!important} h2.title{font-size:20px;font-family:Arial;text-align:center;margin:0;padding:0;height:'+titleH+'px;line-height:'+titleH+'px;font-weight:bold;background:#fff!important;color:#000!important} table{width:100%;border-collapse:collapse;table-layout:fixed;border:2px solid #000;margin:0;padding:0;background:#fff!important} th{font-size:16px!important;background:#fff!important;background-color:#fff!important;color:#000!important;height:'+headerH+'px;padding:2px;line-height:1.1;text-align:center!important;border:2px solid #000!important;vertical-align:middle!important} td{border:1px solid #000;text-align:center!important;vertical-align:middle!important;height:'+rowH+'px!important;max-height:'+rowH+'px!important;min-height:'+rowH+'px!important;line-height:1.1!important;overflow:hidden!important;padding:0!important;background:#fff!important;background-color:#fff!important;color:#000!important} td.raqm-col{white-space:nowrap!important;word-break:keep-all!important} td>div.cell-inner{height:'+rowH+'px!important;max-height:'+rowH+'px!important;min-height:'+rowH+'px!important;overflow:hidden!important;display:flex;align-items:center;justify-content:center;flex-direction:column;line-height:1.1;padding:1px 2px;background:#fff!important;color:#000!important} td>div.cell-inner.wrap{white-space:normal!important;word-break:break-word!important} td.seq-col{background:#fff!important;background-color:#fff!important;color:#000!important;font-weight:bold!important} .vert{writing-mode:vertical-rl;transform:rotate(180deg);white-space:nowrap;font-size:14px;font-weight:bold;background:#fff!important;color:#000!important}';
+  var css='@page{size:A4 portrait;margin:4mm 8mm 4mm 12mm;} *{box-sizing:border-box;font-family:Arial;margin:0;padding:0} html{background:#fff!important} body{padding:0;background:#fff!important;color:#000!important;direction:rtl} .page{width:794px;display:block;overflow:hidden;margin:0 auto 10px auto;padding:0;background:#fff!important;color:#000!important;min-height:'+pageH+'px;border:1px solid #fff} .page:last-child{margin-bottom:0} h2.title{font-size:18px;text-align:center;height:'+titleH+'px;line-height:'+titleH+'px;font-weight:bold;background:#fff!important;color:#000!important;border:1px solid #000;margin-bottom:2px} table{width:100%;border-collapse:collapse;table-layout:fixed;border:2px solid #000;background:#fff!important} th{font-size:13px!important;background:#fff!important;color:#000!important;height:'+headerH+'px;padding:2px;border:2px solid #000!important} td{border:1px solid #000;text-align:center!important;height:'+rowH+'px!important;background:#fff!important;color:#000!important;padding:0!important} td>div.cell-inner{height:'+rowH+'px!important;display:flex;align-items:center;justify-content:center;flex-direction:column;line-height:1.1;padding:1px 2px;background:#fff!important;color:#000!important} td>div.wrap{white-space:normal!important;word-break:break-word!important} td.seq-col{background:#fff!important;color:#000!important;font-weight:bold!important} .vert{writing-mode:vertical-rl;transform:rotate(180deg);white-space:nowrap;font-size:12px;font-weight:bold}';
   var motadawel=[], tahqiq=[];
   currentList.forEach(function(o){
     var _h=String((o.j.halat||o.j.hala||'')).toLowerCase(); var _q=String((o.j.qarar||'')).toLowerCase();
@@ -1408,7 +1408,7 @@ function buildGalasatPrintHtmlForPDF(){
     tahqiq.forEach(function(o){ printList.push({type:'data', o:o, isTahqiq:true}); });
   }
   var totalPages=Math.ceil(printList.length/perPage);
-  var full='<html dir=rtl lang=ar><head><meta charset=utf-8><title>'+baseTitle+'</title><style>'+css+'</style></head><body style="background:#fff!important;background-color:#fff!important;color:#000!important">';
+  var full='<div style="background:#fff"><style>'+css+'</style>';
   var motCount=0, tahCount=0;
   for(var p=0;p<totalPages;p++){
     var start=p*perPage; var chunk=printList.slice(start,start+perPage);
@@ -1418,18 +1418,17 @@ function buildGalasatPrintHtmlForPDF(){
     full+='<th style="width:'+colW.m+'">م</th><th style="width:'+colW.raqm+'">رقم/سنة</th><th style="width:'+colW.mostanef+'">المستأنف</th><th style="width:'+colW.ded+'">المستأنف ضده</th><th style="width:'+colW.mof+'"><div class="vert">المفردات</div></th><th style="width:'+colW.sabiqa+'">السابقة</th><th style="width:'+colW.code+'"><div class="vert">عضو</div></th><th style="width:'+colW.qadima+'">القادمة</th><th style="width:'+colW.qarar+'">القرار</th></tr></thead><tbody>';
     chunk.forEach(function(item){
       if(item.type=='empty'){
-        full+='<tr style="height:'+rowH+'px!important"><td style="background:#fff!important;background-color:#fff!important">&nbsp;</td><td style="background:#fff!important">&nbsp;</td><td style="background:#fff!important">&nbsp;</td><td style="background:#fff!important">&nbsp;</td><td style="background:#fff!important">&nbsp;</td><td style="background:#fff!important">&nbsp;</td><td style="background:#fff!important">&nbsp;</td><td style="background:#fff!important">&nbsp;</td><td style="background:#fff!important">&nbsp;</td></tr>';
+        full+='<tr style="height:'+rowH+'px!important"><td style="background:#fff!important">&nbsp;</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>';
         return;
       }
       if(item.type=='tahqiqHeader'){
         full+='<tr style="height:36px!important"><td colspan="9" style="text-align:center;font-weight:bold;background:#fff;color:#000;border:1px solid #000">تحقيق</td></tr>';
         return;
       }
-      var o=item.o;
-      var ap=o.ap, j=o.j;
+      var o=item.o; var ap=o.ap, j=o.j;
       var seqNum = item.isTahqiq ? (++tahCount) : (++motCount);
       var qarLowP = String(j.qarar||ap.qarar||ap.qar||'').toLowerCase();
-      var isWaqfP = qarLowP.indexOf('وقف جز')>-1 || qarLowP.indexOf('كأن لم يكن')>-1 || qarLowP.indexOf('كان لم يكن')>-1 || qarLowP.indexOf('اعتبار كأن لم')>-1 || qarLowP.indexOf('وقف جزائى')>-1;
+      var isWaqfP = qarLowP.indexOf('وقف جز')>-1 || qarLowP.indexOf('كأن لم يكن')>-1 || qarLowP.indexOf('كان لم يكن')>-1 || qarLowP.indexOf('اعتبار كأن لم')>-1;
       var nextRaw = isWaqfP? '' : (j.ta2gil||ap.galsaQadima||'');
       if(nextRaw&&datesEqual(nextRaw,lastSearchDate)) nextRaw='';
       var nextDisp = isWaqfP? '' : (nextRaw?formatYMD(nextRaw):'');
@@ -1437,48 +1436,62 @@ function buildGalasatPrintHtmlForPDF(){
       var isTahqiqFuture=getRealHalaForSabiqa(o)=='تحقيق'&&datesEqual(j.tarikh,lastSearchDate);
       var isExactTarikh = j.tarikh && datesEqual(cleanDate(j.tarikh), lastSearchDate);
       var isFuture = isFutureSessionDate(lastSearchDate);
-      var qararDisp='';
-      if(isTahqiqFuture&&!j.ta2gil){qararDisp='';} else { qararDisp=j.qarar||ap.qarar||ap.qar||''; if(!isExactTarikh) qararDisp=''; if(isFuture) qararDisp=''; }
-      if(isFuture){nextDisp='';}
-      var codeDisp=ap.code||'';
-      var raqmHtml=getRaqumPrintDisplay(ap,lastSearchDate);
-      full+='<tr style="height:'+rowH+'px!important">'
-        +'<td class="seq-col"><div class="cell-inner" style="font-size:15px">'+toAr(seqNum)+'</div></td>'
-        +'<td class="raqm-col"><div class="cell-inner nowrap" style="font-size:12px">'+raqmHtml+'</div></td>'
-        +'<td><div class="cell-inner wrap" style="font-size:'+autoSize(ap.mostanef||'',15)+'">'+(ap.mostanef||'')+'</div></td>'
-        +'<td><div class="cell-inner wrap" style="font-size:'+autoSize(ap.ded||'',15)+'">'+(ap.ded||'')+'</div></td>'
-        +'<td><div class="cell-inner" style="font-size:11px">'+displayMofradat(ap.mofradat||ap.mof||'')+'</div></td>'
-        +'<td><div class="cell-inner" style="font-size:'+autoSize(sabiqaDisp,13)+'">'+toArText(sabiqaDisp)+'</div></td>'
-        +'<td><div class="cell-inner" style="font-size:15px"><b>'+toArText(codeDisp)+'</b></div></td>'
-        +'<td><div class="cell-inner" style="font-size:'+autoSize(nextDisp,13)+'">'+toArText(nextDisp)+'</div></td>'
-        +'<td><div class="cell-inner" style="font-size:'+autoSize(qararDisp,15)+'">'+qararDisp.substring(0,90)+'</div></td>'
-        +'</tr>';
+      var qararDisp=''; if(isTahqiqFuture&&!j.ta2gil){qararDisp='';} else { qararDisp=j.qarar||ap.qarar||ap.qar||''; if(!isExactTarikh) qararDisp=''; if(isFuture) qararDisp=''; } if(isFuture){nextDisp='';}
+      var codeDisp=ap.code||''; var raqmHtml=getRaqumPrintDisplay(ap,lastSearchDate);
+      full+='<tr style="height:'+rowH+'px!important"><td class="seq-col"><div class="cell-inner" style="font-size:14px">'+toAr(seqNum)+'</div></td><td><div class="cell-inner" style="font-size:11px">'+raqmHtml+'</div></td><td><div class="cell-inner wrap" style="font-size:'+autoSize(ap.mostanef||'',13)+'">'+(ap.mostanef||'')+'</div></td><td><div class="cell-inner wrap" style="font-size:'+autoSize(ap.ded||'',13)+'">'+(ap.ded||'')+'</div></td><td><div class="cell-inner" style="font-size:10px">'+displayMofradat(ap.mofradat||ap.mof||'')+'</div></td><td><div class="cell-inner" style="font-size:'+autoSize(sabiqaDisp,11)+'">'+toArText(sabiqaDisp)+'</div></td><td><div class="cell-inner"><b>'+toArText(codeDisp)+'</b></div></td><td><div class="cell-inner" style="font-size:'+autoSize(nextDisp,11)+'">'+toArText(nextDisp)+'</div></td><td><div class="cell-inner" style="font-size:'+autoSize(qararDisp,12)+'">'+qararDisp.substring(0,90)+'</div></td></tr>';
     });
     full+='</tbody></table></div>';
   }
-  full+='</body></html>';
-  return full;
+  full+='</div>'; return full;
 }
 
 async function shareGalasatWhatsAppPDF(){
   if(!currentList.length){ alert('ابحث أولا'); return; }
   try{
-    if(typeof html2pdf==='undefined'){
-      await new Promise(function(res,rej){ var s=document.createElement('script'); s.src='https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js'; s.onload=res; s.onerror=rej; document.head.appendChild(s); });
+    // حمل المكتبات لو مش موجودة
+    if(typeof html2canvas==='undefined'){
+      await new Promise(function(res,rej){ var s=document.createElement('script'); s.src='https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js'; s.onload=res; s.onerror=rej; document.head.appendChild(s); });
+    }
+    if(typeof jspdf==='undefined' && typeof window.jspdf==='undefined'){
+      await new Promise(function(res,rej){ var s=document.createElement('script'); s.src='https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js'; s.onload=res; s.onerror=rej; document.head.appendChild(s); });
     }
     var html = buildGalasatPrintHtmlForPDF();
-    var fr = document.createElement('iframe'); fr.style.cssText='position:fixed;left:-9999px;top:0;width:800px;height:1000px;border:0;background:#fff'; document.body.appendChild(fr);
-    fr.contentDocument.open(); fr.contentDocument.write(html); fr.contentDocument.close();
-    if(fr.contentDocument.documentElement){ fr.contentDocument.documentElement.style.background='#fff'; fr.contentDocument.documentElement.style.backgroundColor='#fff'; }
-    if(fr.contentDocument.body){ fr.contentDocument.body.style.background='#fff'; fr.contentDocument.body.style.backgroundColor='#fff'; fr.contentDocument.body.style.color='#000'; }
-    await new Promise(function(r){ setTimeout(r,700); });
-    var blob = await html2pdf().set({margin:[4,4,4,4], image:{type:'jpeg',quality:0.98}, html2canvas:{scale:2, backgroundColor:'#ffffff', useCORS:true}, jsPDF:{unit:'mm',format:'a4',orientation:'portrait'}}).from(fr.contentDocument.body).outputPdf('blob');
-    document.body.removeChild(fr);
-    var fileName='رول_'+(lastSearchDate||'').replace(/\//g,'-')+'.pdf';
+    var holder = document.createElement('div');
+    holder.style.cssText='position:fixed;left:-9999px;top:0;width:800px;background:#fff;color:#000;direction:rtl;';
+    holder.innerHTML = html;
+    document.body.appendChild(holder);
+    await new Promise(function(r){ setTimeout(r,600); });
+    
+    var pages = holder.querySelectorAll('.page');
+    var jsPDFClass = window.jspdf ? window.jspdf.jsPDF : window.jsPDF;
+    if(!jsPDFClass && window.jspdf) jsPDFClass = window.jspdf.jsPDF;
+    var pdf = new jsPDFClass({orientation:'portrait', unit:'mm', format:'a4'});
+    var pdfW = 210, pdfH = 297, margin = 4;
+    
+    for(var i=0;i<pages.length;i++){
+      var canvas = await html2canvas(pages[i], {scale:2, backgroundColor:'#ffffff', useCORS:true, logging:false});
+      var imgData = canvas.toDataURL('image/jpeg', 0.98);
+      var imgProps = pdf.getImageProperties(imgData);
+      var imgW = pdfW - margin*2;
+      var imgH = (imgProps.height * imgW) / imgProps.width;
+      // لو الصورة أطول من الصفحة، صغرها عشان تفضل 14 في صفحة واحدة
+      if(imgH > pdfH - margin*2) imgH = pdfH - margin*2;
+      if(i>0) pdf.addPage();
+      pdf.addImage(imgData, 'JPEG', margin, margin, imgW, imgH);
+    }
+    
+    document.body.removeChild(holder);
+    var blob = pdf.output('blob');
+    var fileName='رول_'+(lastSearchDate||'').replace(/\//g,'-')+'_14في_الصفحة.pdf';
     var file = new File([blob], fileName, {type:'application/pdf'});
-    if(navigator.canShare && navigator.canShare({files:[file]})){ await navigator.share({files:[file], title:fileName}); }
-    else { var url=URL.createObjectURL(blob); var a=document.createElement('a'); a.href=url; a.download=fileName; a.click(); alert('تم تحميل PDF - ابعته واتساب من مدير الملفات'); }
-  }catch(e){ alert('خطأ: '+e.message); }
+    if(navigator.canShare && navigator.canShare({files:[file]})){
+      await navigator.share({files:[file], title:fileName, text:'رول جلسة '+formatYMD(lastSearchDate)});
+    }else{
+      var url=URL.createObjectURL(blob);
+      var a=document.createElement('a'); a.href=url; a.download=fileName; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function(){ URL.revokeObjectURL(url); }, 3000);
+    }
+  }catch(e){ alert('خطأ: '+e.message); console.error(e); }
 }
 </script>
 <script>
