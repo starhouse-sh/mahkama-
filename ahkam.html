@@ -256,17 +256,41 @@ if(!TADQEEQ_LIST.length){alert('لا يوجد قائمة');return;}
 function naqlMahgozLilAhkam(){
   if(!TADQEEQ_LIST.length){alert('لا يوجد ناقص');return;}
   if(!confirm('هتنقل '+TADQEEQ_LIST.length+' قضية محجوزة من المتداول لجدول الأحكام؟')) return;
+  var movedDate = TADQEEQ_LIST[0] ? cleanDate(TADQEEQ_LIST[0].hagzDate) : CURRENT_PRINT_DATE;
   TADQEEQ_LIST.forEach(item=>{
     let m = item.full;
-    let ahkamEntry = {id:Date.now()+Math.random(),raqm:m.raqm,sana:m.sana,mostanef:m.mostanef||m.most||'',most:m.most||m.mostanef||'',ded:m.ded||'',tar:item.hagzDate||m.galsaQadima||m.tar||'',tarHokm:item.hagzDate||m.galsaQadima||'',qar:m.qar||m.qarar||'',mantouq:m.qar||m.qarar||'',code:m.code||'',dammList:m.dammList||[],_seq:m._seq||1,galsaQadima:m.galsaQadima||'',galsaAsasia:m.galsaAsasia||''};
+    let hagzD = cleanDate(item.hagzDate||m.tarHokm||m.tarikhHokm||m.galsaQadima||m.tar||'');
+    let ahkamEntry = {id:Date.now()+Math.random(),raqm:m.raqm,sana:m.sana,mostanef:m.mostanef||m.most||'',most:m.most||m.mostanef||'',ded:m.ded||'',tar:hagzD,tarHokm:hagzD,tarikhHokm:hagzD,qar:m.qar||m.qarar||'',mantouq:m.qar||m.qarar||'',code:m.code||'',dammList:m.dammList||[],_seq:m._seq||1,galsaQadima:m.galsaQadima||'',galsaAsasia:m.galsaAsasia||''};
     DATA.push(ahkamEntry);
   });
-    TADQEEQ_LIST.forEach(item=>{DATA_MOT = DATA_MOT.filter(x=>String(x.id)!==String(item.full.id));});
-  saveAllAhkam();saveAllMotadawal();
-  document.getElementById('info').textContent='أحكام: '+toAr(DATA.length)+' | متداول: '+toAr(DATA_MOT.length);
-  document.getElementById('cnt').textContent=toAr(DATA.length)+' حكم';
-  alert('✅ تم نقل '+TADQEEQ_LIST.length+' قضية محجوزة للأحكام\nالآن: أحكام '+DATA.length+' | متداول '+DATA_MOT.length);
-  closeTadqeeq();
+  TADQEEQ_LIST.forEach(item=>{DATA_MOT = DATA_MOT.filter(x=>String(x.id)!==String(item.full.id));});
+  // حفظ واحد بس في معاملة واحدة، مش دالتين بيخبطوا في بعض
+  openDB().then(db=>{
+    let tx=db.transaction(['ahkam','cases','d32store'],'readwrite');
+    tx.objectStore('ahkam').put(JSON.stringify(DATA),'D32_AHKAM');
+    tx.objectStore('cases').put(JSON.stringify(DATA_MOT),'D32_V3');
+    tx.objectStore('cases').put(JSON.stringify(DATA_MOT),'D32_FINAL');
+    if(db.objectStoreNames.contains('d32store')){
+      tx.objectStore('d32store').put(JSON.stringify(DATA),'D32_AHKAM');
+      tx.objectStore('d32store').put(JSON.stringify(DATA_MOT),'D32_V3');
+    }
+    tx.oncomplete=()=>{
+      document.getElementById('info').textContent='أحكام: '+toAr(DATA.length)+' | متداول: '+toAr(DATA_MOT.length);
+      document.getElementById('cnt').textContent=toAr(DATA.length)+' حكم';
+      closeTadqeeq();
+      alert('✅ تم نقل '+TADQEEQ_LIST.length+' قضية محجوزة للأحكام\nالآن: أحكام '+DATA.length+' | متداول '+DATA_MOT.length);
+      if(movedDate){
+        var pp=String(movedDate).split('/');
+        if(pp.length===3){
+          document.getElementById('y').value=pp[0];
+          document.getElementById('m').value=pp[1];
+          document.getElementById('d').value=pp[2];
+          searchAhkam();
+        }
+      }
+    };
+    tx.onerror=()=>{alert('❌ الحفظ فشل - جرب تاني');};
+  });
 }
 function searchAhkam(){
   var yy=document.getElementById('y').value.trim(),mm=document.getElementById('m').value.trim(),dd=document.getElementById('d').value.trim();
