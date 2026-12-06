@@ -370,6 +370,9 @@ async function uploadToDrive(localArray, silent, options){
 async function forceUpload(silent){
   let arr = await getCasesArray();
   if(!arr.length){ if(!silent) alert('مفيش بيانات - افتح المحاضر واعمل تحديث'); return; }
+  arr.forEach(o=>{ o._updatedAt = Date.now(); });
+  await idbSet('D32_V3', JSON.stringify(arr));
+  await idbSet('D32_FINAL', JSON.stringify(arr));
   let deletedIds = await getDeletedIds();
   let ok = await uploadToDrive(arr, silent, {deletedIds:deletedIds});
   if(ok && !silent) alert('✅ تم رفع '+arr.length+' قضية لدايرة '+CURRENT_DAIRA);
@@ -462,13 +465,13 @@ async function syncBidirectionalSmart(silent){
     localData.forEach((o,i)=>{if(o.id!=null) mapById[String(o.id)]=i; let k=normalizeKey(o.raqm,o.sana); if(mapByKey[k]===undefined) mapByKey[k]=i;});
     let maxFileIndex=0; localData.forEach(o=>{ if(o._fileIndex!=null && o._fileIndex>maxFileIndex) maxFileIndex=o._fileIndex; });
     let added=0;let updated=0;
-    cloudData.forEach(o=>{if(!o.raqm) return; let k=normalizeKey(o.raqm,o.sana); let idx = o.id!=null && mapById[String(o.id)]!==undefined? mapById[String(o.id)] : mapByKey[k]; if(idx===undefined){ if(o._fileIndex==null){ maxFileIndex++; o._fileIndex=maxFileIndex; } if(!o._updatedAt) o._updatedAt=Date.now(); newLocal.push(o); added++; } else { let localObj=newLocal[idx]; let cloudTime=Number(o._updatedAt||0); let localTime=Number(localObj._updatedAt||0); if(cloudTime>localTime||(cloudTime>0&&localTime===0)||(cloudTime>=localTime&&JSON.stringify(o)!==JSON.stringify(localObj))){ if(localObj._fileIndex!=null) o._fileIndex=localObj._fileIndex; newLocal[idx]=o; updated++; } }});
+      cloudData.forEach(o=>{if(!o.raqm) return; let k=normalizeKey(o.raqm,o.sana); let idx = o.id!=null && mapById[String(o.id)]!==undefined? mapById[String(o.id)] : mapByKey[k]; if(idx===undefined){ if(o._fileIndex==null){ maxFileIndex++; o._fileIndex=maxFileIndex; } if(!o._updatedAt) o._updatedAt=Date.now(); newLocal.push(o); added++; } else { let localObj=newLocal[idx]; let cloudTime=Number(o._updatedAt||0); let localTime=Number(localObj._updatedAt||0); let localHasDecision=(localObj.jalsat&&localObj.jalsat.length>1)||localObj.qarar||localObj.karar||localObj.qrar||localObj.galsaQadima; if(cloudTime>localTime){ if(localObj._fileIndex!=null) o._fileIndex=localObj._fileIndex; newLocal[idx]=o; updated++; } else if(localTime===0&&localHasDecision){ localObj._updatedAt=Date.now(); } }});
     newLocal.sort((a,b)=>(a._fileIndex||0)-(b._fileIndex||0));
     await idbSet('D32_V3',JSON.stringify(newLocal));
     await idbSet('D32_FINAL',JSON.stringify(newLocal));
-        // FIX: المزامنة الذكية تنزيل بس - الرفع يبقى بزرار "رفع التعديلات فقط" لوحده، عشان ما تعملش تنزيل + رفع في نفس الوقت
-    await setLastSync();
-    document.getElementById('health').textContent='✅ تمت المزامنة - نزل '+added+' جديد / حدّث '+updated;
+    let toUpload = newLocal.filter(o=> Number(o._updatedAt||0) > lastSyncBefore);
+    if(toUpload.length>0){ let ok = await uploadToDrive(newLocal, true, {deletedIds:deletedIds}); if(ok) await setLastSync(); } else { await setLastSync(); }
+    document.getElementById('health').textContent='✅ تمت المزامنة - نزل '+added+' جديد / حدّث '+updated+' / رفع '+toUpload.length;
     updateCounts();
   }catch(e){document.getElementById('health').textContent='❌ فشل: '+e.message;}
 }
@@ -479,8 +482,8 @@ migrate().then(()=>{
   if(!navigator.onLine){
     const h=document.getElementById('health');
     if(h) h.textContent='📴 وضع Offline - شغال من الجهاز - لما النت يرجع دوس مزامنة ذكية';
-  } else {
-    setTimeout(()=>syncBidirectionalSmart(true),2500);
+    } else {
+    // مفيش مزامنة تلقائية - عشان ماتمسحش شغل لسه ماترفعش - دوس انت مزامنة ذكية بنفسك
   }
   if('serviceWorker' in navigator){
     navigator.serviceWorker.ready.then(reg => {
