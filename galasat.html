@@ -1480,19 +1480,13 @@ async function shareGalasatWhatsAppPDF(){
       if(i>0) pdf.addPage();
       pdf.addImage(imgData, 'JPEG', margin, margin, imgW, imgH);
     }
-    
     document.body.removeChild(holder);
     var blob = pdf.output('blob');
-    // اسم الملف هو اللي هيظهر - من غير رسالة فوقه
-    var dayNameFile=getDayName(lastSearchDate)||'';
-    var dairaFile=getDairaNumber()||'32';
-    var dateForFile=(lastSearchDate||'').replace(/\//g,'-');
-    // التعديل هنا: حول أي أرقام عربية ٠١٢٣ لأرقام انجليزي 0123 في اسم الملف بس - عشان ده اللي كان بيخلي الواتساب يطلعه Ø±ÙˆÙ„
-    var toEnDigits=function(s){ return String(s||'').replace(/[٠-٩]/g, function(d){ return String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)); }).replace(/[۰-۹]/g, function(d){ return String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)); }); };
-    dayNameFile = toEnDigits(dayNameFile);
-    dairaFile = toEnDigits(dairaFile);
-    dateForFile = toEnDigits(dateForFile);
-    var fileName='رول جلسة يوم '+dayNameFile+' الموافق '+dateForFile+' - الدائرة '+dairaFile+'.pdf';
+    // اسم الملف لازم يبقى انجليزي بس - الواتساب بيبوظ أي اسم ملف عربي وبيطلعه Ø±ÙˆÙ„
+    // العنوان العربي موجود جوه الـ PDF نفسه في أول كل صفحة
+    var dairaFile=String(getDairaNumber()||'32').replace(/[٠-٩]/g, function(d){ return String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)); });
+    var dateForFile=String(lastSearchDate||'').replace(/\//g,'-').replace(/[٠-٩]/g, function(d){ return String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)); });
+    var fileName='Roll-Jalsa-'+dateForFile+'-Daira-'+dairaFile+'.pdf';
     var file = new File([blob], fileName, {type:'application/pdf'});
     if(navigator.canShare && navigator.canShare({files:[file]})){
       await navigator.share({files:[file], title:''});
