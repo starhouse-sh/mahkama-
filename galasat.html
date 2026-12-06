@@ -163,6 +163,8 @@ async function loadFromDB(){
 }
 async function saveData(){
   try{
+    let _nowSave = Date.now();
+    DATA.forEach(function(_ap){ _ap._updatedAt = _nowSave; });
     let db=await openDB();
     let tx=db.transaction(['cases','ahkam','d32store'],'readwrite');
     tx.objectStore('cases').put(JSON.stringify(DATA),'D32_V3');
@@ -1489,7 +1491,7 @@ async function shareGalasatWhatsAppPDF(){
     var fileName='Roll-Jalsa-'+dateForFile+'-Daira-'+dairaFile+'.pdf';
     var file = new File([blob], fileName, {type:'application/pdf'});
     if(navigator.canShare && navigator.canShare({files:[file]})){
-      await navigator.share({files:[file], title:''});
+      await navigator.share({files:[file], title:fileName, text:fileName});
     }else{
       var url=URL.createObjectURL(blob);
       var a=document.createElement('a'); a.href=url; a.download=fileName; document.body.appendChild(a); a.click(); a.remove();
