@@ -192,21 +192,21 @@ function isHagzLilHokm(ap){
   if(comb.includes('محجوز')) return true;
   return false;
 }
-function getHagzDate(ap){return cleanDate(ap.galsaQadima||ap.galsaAsasia||ap.tar||ap.galsa||'');}
+function getHagzDate(ap){return cleanDate(ap.tarHokm||ap.tarikhHokm||ap.galsaQadima||ap.galsaAsasia||ap.tar||ap.galsa||'');}
 var TADQEEQ_LIST=[];
 function tadqeeqMahgoz(){
   if(!DATA_MOT.length){alert('المتداول فاضي - اعمل تحميل أولا');return;}
   TADQEEQ_LIST=[];
   let ahkamMap = {};
-  DATA.forEach(a=>{
-    let key = String(a.raqm).trim()+'/'+String(a.sana).trim();
+   DATA.forEach(a=>{
+    let key = String(a.raqm).trim()+'/'+String(a.sana).trim()+'|'+getHagzDate(a);
     ahkamMap[key] = true;
   });
   DATA_MOT.forEach(m=>{
     if(!isHagzLilHokm(m)) return;
     let raqm = String(m.raqm).trim();
     let sana = String(m.sana).trim();
-    let key = raqm+'/'+sana;
+    let key = raqm+'/'+sana+'|'+cleanDate(hagzDate);
     let hagzDate = getHagzDate(m);
     let qar = m.qar||m.qarar||m.mantouq||'';
     let code = m.code||m.kod||m.kodKadi||m.member||m.ramz||'';
