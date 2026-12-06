@@ -265,9 +265,19 @@ function autoTadqeeqMahgoz(){
   });
   if(!naqes.length) return;
   AUTO_TADQEEQ_RUNNING=true;
-  naqes.forEach(m=>{
+   naqes.forEach(m=>{
     let hagzD=cleanDate(getHagzDate(m));
-    DATA.push({id:Date.now()+Math.random(),raqm:m.raqm,sana:m.sana,mostanef:m.mostanef||m.most||'',most:m.most||m.mostanef||'',ded:m.ded||'',tar:hagzD,tarHokm:hagzD,tarikhHokm:hagzD,qar:m.qar||m.qarar||'',mantouq:m.qar||m.qarar||'',code:m.code||'',dammList:m.dammList||[],_seq:m._seq||1,galsaQadima:m.galsaQadima||'',galsaAsasia:m.galsaAsasia||''});
+    let codeVal=m.code||m.kod||m.kodKadi||m.member||m.ramz||'';
+    if(!codeVal){
+      for(var ci=0;ci<DATA_MOT.length;ci++){
+        var cm=DATA_MOT[ci];
+        if(String(cm.raqm).trim()===String(m.raqm).trim() && String(cm.sana).trim()===String(m.sana).trim() && cleanDate(getHagzDate(cm))===hagzD){
+          codeVal=cm.code||cm.kod||cm.kodKadi||cm.member||cm.ramz||'';
+          if(codeVal) break;
+        }
+      }
+    }
+    DATA.push({id:Date.now()+Math.random(),raqm:m.raqm,sana:m.sana,mostanef:m.mostanef||m.most||'',most:m.most||m.mostanef||'',ded:m.ded||'',tar:hagzD,tarHokm:hagzD,tarikhHokm:hagzD,qar:'',mantouq:'',qararHokm:'',code:codeVal,dammList:m.dammList||[],_seq:m._seq||1,galsaQadima:m.galsaQadima||'',galsaAsasia:m.galsaAsasia||''});
   });
 
   
@@ -327,7 +337,8 @@ function naqlMahgozLilAhkam(){
   TADQEEQ_LIST.forEach(item=>{
     let m = item.full;
     let hagzD = cleanDate(item.hagzDate||m.tarHokm||m.tarikhHokm||m.galsaQadima||m.tar||'');
-    let ahkamEntry = {id:Date.now()+Math.random(),raqm:m.raqm,sana:m.sana,mostanef:m.mostanef||m.most||'',most:m.most||m.mostanef||'',ded:m.ded||'',tar:hagzD,tarHokm:hagzD,tarikhHokm:hagzD,qar:m.qar||m.qarar||'',mantouq:m.qar||m.qarar||'',code:m.code||'',dammList:m.dammList||[],_seq:m._seq||1,galsaQadima:m.galsaQadima||'',galsaAsasia:m.galsaAsasia||''};
+      let codeVal2=m.code||m.kod||m.kodKadi||m.member||m.ramz||'';
+    let ahkamEntry = {id:Date.now()+Math.random(),raqm:m.raqm,sana:m.sana,mostanef:m.mostanef||m.most||'',most:m.most||m.mostanef||'',ded:m.ded||'',tar:hagzD,tarHokm:hagzD,tarikhHokm:hagzD,qar:'',mantouq:'',qararHokm:'',code:codeVal2,dammList:m.dammList||[],_seq:m._seq||1,galsaQadima:m.galsaQadima||'',galsaAsasia:m.galsaAsasia||''};
     DATA.push(ahkamEntry);
   });
 
