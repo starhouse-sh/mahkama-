@@ -196,17 +196,26 @@ function getHagzDate(ap){return cleanDate(ap.tarHokm||ap.tarikhHokm||ap.galsaQad
 var TADQEEQ_LIST=[];
 function tadqeeqMahgoz(){
   if(!DATA_MOT.length){alert('المتداول فاضي - اعمل تحميل أولا');return;}
+  // التاريخ اللي هنفتش عليه = تاريخ البحث في الأحكام، ولو مش باحث، خده من خانات اليوم/شهر/سنة
+  var targetDate = CURRENT_PRINT_DATE || '';
+  if(!targetDate){
+    var yy=document.getElementById('y').value.trim(),mm=document.getElementById('m').value.trim(),dd=document.getElementById('d').value.trim();
+    if(yy&&mm&&dd) targetDate=cleanDate(yy+'/'+mm+'/'+dd);
+  }
+  if(!targetDate){alert('ابحث عن تاريخ الحكم الأول، أو اكتب اليوم والشهر والسنة فوق، وبعدين دوس تدقيق');return;}
   TADQEEQ_LIST=[];
   let ahkamMap = {};
-   DATA.forEach(a=>{
+  DATA.forEach(a=>{
     let key = String(a.raqm).trim()+'/'+String(a.sana).trim()+'|'+getHagzDate(a);
     ahkamMap[key] = true;
   });
   DATA_MOT.forEach(m=>{
     if(!isHagzLilHokm(m)) return;
+    let hagzDate = getHagzDate(m);
+    // الشرط الجديد: لازم تاريخ الحجز = تاريخ الجلسة اللي بتبحث عنها بالظبط
+    if(cleanDate(hagzDate)!==targetDate) return;
     let raqm = String(m.raqm).trim();
     let sana = String(m.sana).trim();
-    let hagzDate = getHagzDate(m);
     let key = raqm+'/'+sana+'|'+cleanDate(hagzDate);
     let qar = m.qar||m.qarar||m.mantouq||'';
     let code = m.code||m.kod||m.kodKadi||m.member||m.ramz||'';
