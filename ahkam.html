@@ -206,7 +206,7 @@ function tadqeeqMahgoz(){
   TADQEEQ_LIST=[];
   let ahkamMap = {};
   DATA.forEach(a=>{
-    let key = String(a.raqm).trim()+'/'+String(a.sana).trim()+'|'+getHagzDate(a);
+    let key = String(a.raqm).trim()+'/'+String(a.sana).trim()+'|'+cleanDate(getTar(a));
     ahkamMap[key] = true;
   });
   DATA_MOT.forEach(m=>{
@@ -252,7 +252,7 @@ function autoTadqeeqMahgoz(){
   var targetDate=CURRENT_PRINT_DATE;
   let ahkamMap={};
   DATA.forEach(a=>{
-    let key=String(a.raqm).trim()+'/'+String(a.sana).trim()+'|'+getHagzDate(a);
+    let key=String(a.raqm).trim()+'/'+String(a.sana).trim()+'|'+cleanDate(getTar(a));
     ahkamMap[key]=true;
   });
   let naqes=[];
