@@ -159,7 +159,7 @@ function doSearch(){
   }
   var seen={}; var uniq=[];
   filtered.forEach(function(x){
-    var k=(x.raqm||'')+'/'+(x.sana||'');
+      var k=(x.raqm||'')+'/'+(x.sana||'')+'|'+cleanDate(getTar(x));
     if(!k||k=='/') return;
     if(!seen[k]){seen[k]=true; uniq.push(x);}
   });
