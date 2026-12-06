@@ -206,8 +206,8 @@ function tadqeeqMahgoz(){
     if(!isHagzLilHokm(m)) return;
     let raqm = String(m.raqm).trim();
     let sana = String(m.sana).trim();
-    let key = raqm+'/'+sana+'|'+cleanDate(hagzDate);
     let hagzDate = getHagzDate(m);
+    let key = raqm+'/'+sana+'|'+cleanDate(hagzDate);
     let qar = m.qar||m.qarar||m.mantouq||'';
     let code = m.code||m.kod||m.kodKadi||m.member||m.ramz||'';
     let galsaHagz = m.galsaQadima||m.galsaAsasia||m.tar||m.galsa||'';
@@ -249,7 +249,7 @@ function naqlMahgozLilAhkam(){
   if(!confirm('هتنقل '+TADQEEQ_LIST.length+' قضية محجوزة من المتداول لجدول الأحكام؟')) return;
   TADQEEQ_LIST.forEach(item=>{
     let m = item.full;
-    let ahkamEntry = {id:m.id||Date.now()+Math.random(),raqm:m.raqm,sana:m.sana,mostanef:m.mostanef||m.most||'',most:m.most||m.mostanef||'',ded:m.ded||'',tar:item.hagzDate||m.galsaQadima||m.tar||'',tarHokm:item.hagzDate||m.galsaQadima||'',qar:m.qar||m.qarar||'',mantouq:m.qar||m.qarar||'',code:m.code||'',dammList:m.dammList||[],_seq:m._seq||1,galsaQadima:m.galsaQadima||'',galsaAsasia:m.galsaAsasia||''};
+    let ahkamEntry = {id:Date.now()+Math.random(),raqm:m.raqm,sana:m.sana,mostanef:m.mostanef||m.most||'',most:m.most||m.mostanef||'',ded:m.ded||'',tar:item.hagzDate||m.galsaQadima||m.tar||'',tarHokm:item.hagzDate||m.galsaQadima||'',qar:m.qar||m.qarar||'',mantouq:m.qar||m.qarar||'',code:m.code||'',dammList:m.dammList||[],_seq:m._seq||1,galsaQadima:m.galsaQadima||'',galsaAsasia:m.galsaAsasia||''};
     DATA.push(ahkamEntry);
   });
     TADQEEQ_LIST.forEach(item=>{DATA_MOT = DATA_MOT.filter(x=>String(x.id)!==String(item.full.id));});
