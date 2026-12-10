@@ -44,8 +44,8 @@ function cleanDate(s){
   if(m[0].length==4){ye=m[0];mo=m[1];d=m[2];} else {d=m[0];mo=m[1];ye=m[2]; if(ye.length==2) ye='20'+ye;}
   return ye+'/'+String(mo).padStart(2,'0')+'/'+String(d).padStart(2,'0');
 }
-function getTar(x){return x.tarHokm||x.tarikhHokm||x.tar||x.tarikh||x.galsaQadima||'';}
-function getCode(x){return (x.code||'').toString().trim().toUpperCase()||'A';}
+function getTar(x){return x.tarHokm||x.tarikhHokm||x.tar||'';}
+function getCode(x){return (x.code||'').toString().trim().toUpperCase();}
 function toAr(n){return String(n).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);}
 function getDammListForAhkam(x){
   if(x.dammList && Array.isArray(x.dammList) && x.dammList.length>0) return x.dammList;
