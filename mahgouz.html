@@ -107,7 +107,7 @@ function handleMahgouzData(txt){
   var map={};
   for(var k=0;k<ah.length;k++){
     var x=ah[k]; if(!x||!x.raqm) continue;
-    var rk=String(x.raqm).trim()+'/'+String(x.sana).trim();
+    var rk=String(x.raqm).trim()+'/'+String(x.sana).trim()+'/'+cleanDate(x.tarikhHokm||x.tarHokm||x.tar||'');
     var curTar=cleanDate(x.tarikhHokm||x.tarHokm||x.tar||'');
     if(!map[rk]){
       map[rk]=x;
@@ -158,7 +158,7 @@ function doSearchMahgouz(){
   var map={};
   for(var j=0;j<filtered.length;j++){
     var it=filtered[j];
-    var k=(it.raqm||'')+'/'+(it.sana||'');
+    var k=(it.raqm||'')+'/'+(it.sana||'')+'/'+cleanDate(it.tarikhHokm||it.tarHokm||it.tar||'');
     var curTar=cleanDate(it.tarikhHokm||it.tarHokm||it.tar||'');
     if(!map[k]){ map[k]=it; }
     else{
@@ -197,5 +197,5 @@ function sendWhatsApp(){
   for(var ki=0;ki<keys.length;ki++){ var k=keys[ki]; var arr=LAST_CODES[k]; msg+="\nعضو "+k+" - "+toAr(arr.length)+"\n"; for(var i=0;i<arr.length;i++){ msg+=toAr(i+1)+"- "+toAr(arr[i].raqm+" / "+arr[i].sana); var dm=getDammList(arr[i]); if(dm.length){ for(var d=0;d<dm.length;d++) msg+=" + "+toAr(dm[d].raqm+" / "+dm[d].sana); } msg+="\n"; } }
   window.open('https://wa.me/?text='+encodeURIComponent(msg),'_blank');
 }
-window.onload=function(){var now=new Date();document.getElementById('m').value=now.getMonth()+1;document.getElementById('y').value=now.getFullYear();loadFromDrive(false);};
+window.onload=function(){var now=new Date();var nm=new Date(now.getFullYear(),now.getMonth()+1,1);document.getElementById('m').value=nm.getMonth()+1;document.getElementById('y').value=nm.getFullYear();loadFromDrive(false);};
 </script></body></html>
