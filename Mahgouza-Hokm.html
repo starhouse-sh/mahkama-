@@ -103,8 +103,18 @@ async function loadAll(){
     let tx=db.transaction(['cases','ahkam','d32store'],'readonly');
     let r1=tx.objectStore('ahkam').get('D32_AHKAM');
     let r2=tx.objectStore('cases').get('D32_V3');
-    let loaded1=false, loaded2=false;
-    function tryAutoSearch(){ if(loaded1 && loaded2){ doSearch(); } }
+    let r3=tx.objectStore('d32store').get('D32_AHKAM');
+    let loaded1=false, loaded2=false, loaded3=false;
+    let DATA_STORE=[];
+    function mergeExtra(arr){
+      if(!arr || !arr.length) return;
+      arr.forEach(function(item){
+        var k=String(item.raqm||'').trim()+'/'+String(item.sana||'').trim()+'|'+cleanDate(item.tarHokm||item.tarikhHokm||item.tar||'');
+        var exists=DATA.some(function(d){ return String(d.raqm||'').trim()+'/'+String(d.sana||'').trim()+'|'+cleanDate(d.tarHokm||d.tarikhHokm||d.tar||'')===k; });
+        if(!exists) DATA.push(item);
+      });
+    }
+    function tryAutoSearch(){ if(loaded1 && loaded2 && loaded3){ mergeExtra(DATA_STORE); try{ var ls=localStorage.getItem('D32_AHKAM'); if(ls){ var aLs=JSON.parse(ls); if(Array.isArray(aLs)&&Array.isArray(aLs[1])) aLs=aLs[1]; mergeExtra(aLs); } }catch(e){} doSearch(); } }
     r1.onsuccess=()=>{
       if(r1.result){
         try{
@@ -127,8 +137,19 @@ async function loadAll(){
       }
       loaded2=true; tryAutoSearch();
     };
+    r3.onsuccess=()=>{
+      if(r3.result){
+        try{
+          let a=JSON.parse(r3.result);
+          if(Array.isArray(a)&&Array.isArray(a[1])) a=a[1];
+          DATA_STORE=a;
+        }catch(e){}
+      }
+      loaded3=true; tryAutoSearch();
+    };
     r1.onerror=()=>{loaded1=true; tryAutoSearch();}
     r2.onerror=()=>{loaded2=true; tryAutoSearch();}
+    r3.onerror=()=>{loaded3=true; tryAutoSearch();}
   }catch(e){ document.getElementById('res').innerHTML='خطأ: '+e.message; }
 }
 
