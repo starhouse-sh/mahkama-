@@ -110,6 +110,35 @@ var DATA=[];
 var DATA_LOADED=false;
 var DATA_LOADING=null;
 var TEMP_HAYA = null;
+// حفظ الهيئة مربوطة بتاريخ الجلسة - في نفس d32store بدون تغيير إصدار قاعدة البيانات
+function hayaKeyForDate(dateVal){
+  var d = cleanDate(dateVal || (document.getElementById('mhDate') ? document.getElementById('mhDate').value : '') || '');
+  if(!d) return null;
+  return 'D'+getCurrentDairaNum()+'_HAYA_'+d.replace(/\//g,'-');
+}
+async function saveHayaToDB(hayaObj){
+  var key = hayaKeyForDate(hayaObj._date);
+  if(!key) return;
+  try{
+    let db = await openDB();
+    let tx = db.transaction('d32store','readwrite');
+    tx.objectStore('d32store').put(JSON.stringify(hayaObj), key);
+    await new Promise(function(res,rej){ tx.oncomplete=function(){res();}; tx.onerror=function(){rej(tx.error);}; });
+  }catch(e){}
+}
+async function loadHayaFromDB(dateVal){
+  var key = hayaKeyForDate(dateVal);
+  if(!key) return null;
+  try{
+    let db = await openDB();
+    let tx = db.transaction('d32store','readonly');
+    let rq = tx.objectStore('d32store').get(key);
+    let val = await new Promise(function(res){ rq.onsuccess=function(){res(rq.result);}; rq.onerror=function(){res(null);}; });
+    if(!val) return null;
+    if(typeof val === 'string'){ try{ return JSON.parse(val); }catch(e){ return null; } }
+    return val;
+  }catch(e){ return null; }
+}
 async function loadData(){if(DATA_LOADED){document.getElementById('cnt').textContent=DATA.length;return;}if(DATA_LOADING)return DATA_LOADING;DATA_LOADING=(async function(){let db=await openDB();let tx=db.transaction('cases','readonly');let rq=tx.objectStore('cases').get('D'+getCurrentDairaNum()+'_V3');return new Promise(res=>{rq.onsuccess=()=>{if(rq.result){try{let a=JSON.parse(rq.result); if(Array.isArray(a[1])) a=a[1]; DATA=a.map((x,i)=>{
 if(x._fileIndex==null) x._fileIndex=i;
 if(x._manualOrder==null && x._sessionOrder!=null) x._manualOrder=x._sessionOrder;
@@ -180,6 +209,17 @@ function normalizeDairaInfo(s, dairaNum){
 }
 async function getDaira(){
   if(TEMP_HAYA) return TEMP_HAYA;
+  // لو فيه هيئة محفوظة لنفس تاريخ الجلسة المعروض، هي اللي تتقدم
+  try{
+    var curDateVal = document.getElementById('mhDate') ? document.getElementById('mhDate').value : '';
+    if(curDateVal){
+      var savedHaya = await loadHayaFromDB(curDateVal);
+      if(savedHaya && savedHaya.list && savedHaya.list.length){
+        TEMP_HAYA = savedHaya;
+        return TEMP_HAYA;
+      }
+    }
+  }catch(e){}
   if(DAIRA_CACHE) return DAIRA_CACHE;
   var dairaNum = getCurrentDairaNum();
   var keys = ['D'+dairaNum+'_DAIRA_INFO','D'+dairaNum+'_DAIRA_CONFIG'];
@@ -418,6 +458,17 @@ async function printAllMahader(){
   },300);
 }
 async function openHayaModal(){
+  // لو فيه هيئة محفوظة للتاريخ ده، افتح بيها، غير كده افتح بالعامة
+  try{
+    var curDateVal2 = document.getElementById('mhDate') ? document.getElementById('mhDate').value : '';
+    if(curDateVal2){
+      var saved2 = await loadHayaFromDB(curDateVal2);
+      if(saved2){
+        TEMP_HAYA = saved2;
+        DAIRA_CACHE = null;
+      }
+    }
+  }catch(e){}
   let cur=await getDaira();
   document.getElementById('h_j1').value=cur.j1||'';
   document.getElementById('h_j2').value=cur.j2||'';
@@ -459,6 +510,8 @@ async function saveHaya(){
     neyaba: document.getElementById('h_neyaba').value.trim(),
     amin: document.getElementById('h_amin').value.trim()
   };
+  // حفظ في قاعدة البيانات مربوط بتاريخ الجلسة - بدون تغيير إصدار قاعدة البيانات
+  try{ await saveHayaToDB(TEMP_HAYA); }catch(e){}
   closeHayaModal();
   renderMahdar();
 }
