@@ -54,22 +54,24 @@ th{background:#e8e8e8}
 const DB_NAME='D32_DB';
 function openDB(){return new Promise((res,rej)=>{let r=indexedDB.open(DB_NAME,2);r.onupgradeneeded=e=>{let db=e.target.result;if(!db.objectStoreNames.contains('cases'))db.createObjectStore('cases');if(!db.objectStoreNames.contains('ahkam'))db.createObjectStore('ahkam');if(!db.objectStoreNames.contains('d32store'))db.createObjectStore('d32store');};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);});}
 async function getMot(){
-  let db=await openDB();
-  let tx=db.transaction('cases','readonly');
-  let rq=tx.objectStore('cases').get('D32_V3');
-  return new Promise(r=>{
-    rq.onsuccess=()=>{
-      if(rq.result){
-        try{
-          let a=JSON.parse(rq.result);
-          if(Array.isArray(a[1])) a=a[1];
-          r({data:[STRIPPED]
-          return;
-        }catch(e){}
+  var db = await openDB();
+  var tx = db.transaction('cases','readonly');
+  var rq = tx.objectStore('cases').get('D32_V3');
+  return new Promise(function(resolve){
+    rq.onsuccess = function(){
+      try{
+        var raw = rq.result;
+        if(!raw){ resolve({data:[STRIPPED] return; }
+        var a = JSON.parse(raw);
+        if(Array.isArray(a[1])) a = a[1];
+        resolve({data:[STRIPPED]
+      }catch(e){
+        resolve({data:[STRIPPED]
       }
-      r({data:[STRIPPED]
     };
-    rq.onerror=()=>r({data:[STRIPPED]
+    rq.onerror = function(){
+      resolve({data:[STRIPPED]
+    };
   });
 }
 async function getAhkam(){
