@@ -157,11 +157,17 @@ function doSearch(){
     document.getElementById('res').innerHTML='<div style="color:red;text-align:center;padding:20px">❌ لا يوجد في D32_AHKAM لشهر '+mVal+'/'+yVal+'<br>إجمالي: '+DATA.length+'<br><button onclick="showAllMonths()">اعرض الشهور</button></div>';
     return;
   }
-  var seen={}; var uniq=[];
+   var seen={}; var uniq=[];
   filtered.forEach(function(x){
       var k=(x.raqm||'')+'/'+(x.sana||'')+'|'+cleanDate(getTar(x));
     if(!k||k=='/') return;
-    if(!seen[k]){seen[k]=true; uniq.push(x);}
+    if(!seen[k]){seen[k]=x; uniq.push(x);}
+    else{
+      var old2=seen[k];
+      if(!String(old2.code||'').trim()&&String(x.code||'').trim()){
+        var idx2=uniq.indexOf(old2); if(idx2>=0) uniq=x; seen[k]=x;
+      }
+    }
   });
   var codes={};
   uniq.forEach(function(x){
