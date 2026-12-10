@@ -380,8 +380,14 @@ function searchAhkam(){
   function makeKey(raqm,sana,most,ded){return String(raqm).trim()+'|'+String(sana).trim()+'|'+String(most).trim()+'|'+String(ded).trim();}
   DATA.forEach(function(x){
     if(datesEqual(getTar(x),target)){
-        var k=String(x.id)+'|'+getTar(x);
-      if(!seenMap[k]){seenMap[k]=true; results.push(x);}
+      var k=String(getRaqm(x)).trim()+'|'+String(getSana(x)).trim()+'|'+cleanDate(getTar(x));
+      if(!seenMap[k]){seenMap[k]=x; results.push(x);}
+      else{
+        var old=seenMap[k];
+        if(!String(getQar(old)||'').trim()&&String(getQar(x)||'').trim()){
+          var idx=results.indexOf(old); if(idx>=0) results[idx]=x; seenMap[k]=x;
+        }
+      }
     }
   });
   results.sort(function(a,b){
