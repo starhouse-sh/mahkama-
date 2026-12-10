@@ -225,15 +225,24 @@ async function calc(){
   }
 
   // المحجوز للحكم فقط: أي منضم / زوجي يتحسب 2 حتى لو الضم في نفس الجلسة
+    // المحجوز للحكم: 1 + عدد المنضم كله - لو اتنين منضمين يبقى 3
   function zawgyCountForMahgoz(ap, dateStr){
     try{
+      var list = ap.dammList || ap.damm || null;
+      if(list && Array.isArray(list) && list.length>0) return 1 + list.length;
+      if(typeof list==='string' && list.trim()!=='') return 2;
       if(ap.dammTo || ap.damTo || ap.mondamList || ap.estenafatMondama){
         var f1=['dammTo','damTo','mondamList','estenafatMondama'];
-        for(var i1=0;i1<f1.length;i1++){ if(ap[f1[i1]] && String(ap[f1[i1]]).trim()!=='') return 2; }
+        for(var i1=0;i1<f1.length;i1++){
+          var v=ap[f1];
+          if(v && String(v).trim()!==''){
+            if(Array.isArray(v)) return 1 + v.length;
+            return 2;
+          }
+        }
       }
-      if(ap.mondam && ((Array.isArray(ap.mondam) && ap.mondam.length>0) || (typeof ap.mondam==='string' && ap.mondam.trim()!==''))) return 2;
-      var list = ap.dammList || ap.damm || null;
-      if(list && Array.isArray(list) && list.length>0) return 2;
+      if(ap.mondam && Array.isArray(ap.mondam) && ap.mondam.length>0) return 1 + ap.mondam.length;
+      if(ap.mondam && typeof ap.mondam==='string' && ap.mondam.trim()!=='') return 2;
     }catch(e){}
     return zawgyCountNormal(ap);
   }
