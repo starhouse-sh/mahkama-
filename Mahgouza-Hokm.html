@@ -155,15 +155,24 @@ function autoTadqeeqForMonth(y,m){
   if(!DATA_MOT || !DATA_MOT.length) return false;
   var added=false;
   DATA_MOT.forEach(function(c){
-    var th = cleanDate(c.tarikhHokm||c.tarHokm||'');
+    var th = '';
+    if(c.jalsat && c.jalsat.length){
+      for(var ji=0; ji<c.jalsat.length; ji++){
+        var jj=c.jalsat[ji];
+        if(jj.qarar==='حجز للحكم'){
+          var cand=cleanDate(jj.ta2gil||jj.tarikh||'');
+          if(cand){ th=cand; break; }
+        }
+      }
+    }
+    if(!th) th = cleanDate(c.tarikhHokm||c.tarHokm||c.tar||'');
     if(!th) return;
     var pp=th.split('/'); var yy=parseInt(pp[0]), mm=parseInt(pp[1]);
     if(yy!==y || mm!==m) return;
     var isHagz = (c.qarar==='حجز للحكم' || c.qar==='حجز للحكم');
     if(!isHagz){
-      // لو القرار مش في الحقل الرئيسي، دور في الجلسات
       if(c.jalsat && c.jalsat.length){
-        isHagz = c.jalsat.some(function(j){ return j.qarar==='حجز للحكم' && cleanDate(j.ta2gil||j.tarikh||'')===th; });
+        isHagz = c.jalsat.some(function(j){ return j.qarar==='حجز للحكم'; });
       }
     }
     if(!isHagz) return;
