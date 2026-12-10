@@ -32,9 +32,6 @@ th{background:#e8e8e8}
   .controls, #info{display:none !important}
   .page{margin:0 auto !important;box-shadow:none !important;page-break-after:always !important;page-break-inside:avoid !important;overflow:visible !important;border:1.5px solid #000 !important;box-sizing:border-box}
   .p1{page:p1Page !important;width:190mm !important;min-height:260mm !important;max-height:none !important;padding:4mm !important}
-  .p1 div[style*="display:flex;gap:90px"]{gap:12mm !important;margin-top:12mm !important;min-height:auto !important}
-  .p1 div[style*="width:52%"]{width:58% !important}
-  .p1 div[style*="width:35%"]{width:38% !important}
   .p2{page:p2Page !important;width:270mm !important;min-height:170mm !important;max-width:270mm !important;padding:4mm !important;overflow:visible !important}
   .p3{page:p3Page !important;width:270mm !important;min-height:170mm !important;max-width:270mm !important;padding:4mm !important;overflow:visible !important}
   .p2 table, .p3 table{font-size:14px !important;table-layout:auto !important;width:100% !important}
@@ -61,8 +58,8 @@ async function getMot(){
   let tx=db.transaction('cases','readonly');
   let rq=tx.objectStore('cases').get('D32_V3');
   return new Promise(r=>{
-    rq.onsuccess=()=>{if(rq.result){try{let a=JSON.parse(rq.result); if(Array.isArray(a[1])) a=a[1]; r({data:a,data2:a}); return;}catch(e){}} r({data:[],data2:[]});};
-    rq.onerror=()=>r({data:[],data2:[]});
+    rq.onsuccess=()=>{if(rq.result){try{let a=JSON.parse(rq.result); if(Array.isArray(a[1])) a=a[1]; r({data:a,[STRIPPED] return;}catch(e){}} r({data:[],[STRIPPED]
+    rq.onerror=()=>r({data:[],[STRIPPED]
   });
 }
 async function getAhkam(){
@@ -73,6 +70,34 @@ async function getAhkam(){
     rq.onsuccess=()=>{if(rq.result){try{let a=JSON.parse(rq.result); if(Array.isArray(a[1])) a=a[1]; r(a); return;}catch(e){}} r([]);};
     rq.onerror=()=>r([]);
   });
+}
+/* ===== الهيئة المؤقتة - قراءة فقط من d32store - بدون تغيير إصدار DB ===== */
+function hayaKeyForDate(dateVal, dairaNum){
+  var cd = cleanDate(dateVal||'');
+  if(!cd) return '';
+  var parts = cd.split('/');
+  var iso = parts[0]+'-'+parts[1]+'-'+parts[2];
+  return 'D'+(dairaNum||'32')+'_HAYA_'+iso;
+}
+async function loadHayaFromDB(dateVal, dairaNum){
+  try{
+    var key = hayaKeyForDate(dateVal, dairaNum);
+    if(!key) return null;
+    var db = await openDB();
+    var tx = db.transaction('d32store','readonly');
+    var val = await new Promise(function(res){ var rq=tx.objectStore('d32store').get(key); rq.onsuccess=function(){res(rq.result);}; rq.onerror=function(){res(null);}; });
+    if(!val) return null;
+    if(typeof val==='string'){ try{ return JSON.parse(val); }catch(e){ return null; } }
+    return val;
+  }catch(e){ return null; }
+}
+function attendanceFromHaya(haya){
+  if(!haya) return '';
+  var codes=['A','B','C','D','E','F','G'];
+  var fields=[haya.j1,haya.j2,haya.j3,haya.j4,haya.j5,haya.j6,haya.j7];
+  var out=[];
+  for(var i=0;i<7;i++){ var v=(fields[i]||'').toString().trim(); if(v!=='') out.push(codes[i]); }
+  return out.join(' · ');
 }
 async function getDairaInfoFull(){
   var info={daira:'32', week:'الأسبوع الأول', judges:[], members:[], aminSir:''};
@@ -355,13 +380,13 @@ async function calc(){
         var dNorm = cleanDate(dateStr||'');
         if(ap.dammTo || ap.damTo || ap.mondamList || ap.estenafatMondama){
           var f1=['dammTo','damTo','mondamList','estenafatMondama'];
-          for(var i1=0;i1<f1.length;i1++){ if(ap[f1[i1]] && String(ap[f1[i1]]).trim()!=='') return 1; }
+          for(var i1=0;i1<f1.length;i1++){ if(ap[f1] && String(ap[f1]).trim()!=='') return 1; }
         }
         if(ap.mondam && ((Array.isArray(ap.mondam) && ap.mondam.length>0) || (typeof ap.mondam==='string' && ap.mondam.trim()!==''))) return 1;
         var list = ap.dammList || ap.damm || null;
         if(list && Array.isArray(list) && list.length>0){
           var hasSameDate=false, hasSabiq=false;
-          for(var i2=0;i2<list.length;i2++){ var e=list[i2]; var dd = e && (e.dammDate||e.tarikh||e.date||''); var ddN = dd ? cleanDate(String(dd)) : ''; if(ddN && dNorm && ddN===dNorm) hasSameDate=true; else hasSabiq=true; }
+          for(var i2=0;i2<list.length;i2++){ var e=list; var dd = e && (e.dammDate||e.tarikh||e.date||''); var ddN = dd ? cleanDate(String(dd)) : ''; if(ddN && dNorm && ddN===dNorm) hasSameDate=true; else hasSabiq=true; }
           if(hasSameDate) return 1; if(hasSabiq) return 2;
         }
       }catch(e){}
@@ -643,11 +668,41 @@ function getCasesForDateFuture(DATA, targetStr){
   if(!dairaNum) dairaNum='32';
   var aminName = (daira.aminSir||'').trim();
   try{ var infoEl=document.getElementById('info'); if(infoEl){ infoEl.innerText=''; infoEl.style.display='none'; } }catch(e){}
+
+  /* ===== الورقة الأولى الجديدة - مع الهيئة ===== */
+  var hayaMap = {};
+  for(var hi=0; hi<sortedDates.length; hi++){
+    var hDate = sortedDates[hi];
+    var hObj = await loadHayaFromDB(hDate, dairaNum);
+    hayaMap[hDate] = attendanceFromHaya(hObj);
+  }
+  var todayD = new Date();
+  var todayStr = todayD.getDate()+'/'+(todayD.getMonth()+1)+'/'+todayD.getFullYear();
+  var yearText = toAr(ySel);
+  if(mSel>=10){ yearText = toAr(ySel)+' / '+toAr(ySel+1); }
   var html='';
-  html+='<div class="page p1"><div class="small" style="display:flex;justify-content:space-between"><div>وزارة العدل<br>محكمة استئناف القاهرة<br>إدارة الإحصاء القضائي</div></div><div style="text-align:center;font-weight:bold;font-size:18px">بيان إحصائي</div><div style="text-align:center;font-weight:bold;font-size:18px">من الدائرة '+toAr(dairaNum)+' عن شهر '+monthName+' '+toAr(mSel)+' سنة '+toAr(ySel)+'</div><div style="display:flex;gap:90px;margin-top:50px;min-height:500px;flex-wrap:nowrap;justify-content:space-between;box-sizing:border-box"><div style="width:52%;min-width:0;border:2px solid #000;box-sizing:border-box"><div style="text-align:center;font-weight:bold;padding:6px;font-size:18px;height:60px;display:flex;align-items:center;justify-content:center">توزيع الأحكام التي صدرت في بحر الشهر حسب المحاكم الابتدائية</div><table><tr style="height:60px"><th style="width:120px"></th><th style="width:60px">تأييد</th><th style="width:60px">تعديل</th><th style="width:60px">إلغاء</th></tr><tr style="height:60px"><td style="text-align:right">1- مصر................</td><td style="width:60px">'+toArDisplay(taeid_fixed)+'</td><td style="width:60px">'+toArDisplay(taedil)+'</td><td style="width:60px">'+toArDisplay(elghaa)+'</td></tr><tr style="height:60px"><td style="text-align:right">2- الجيزة................</td><td colspan="3"></td></tr><tr style="height:60px"><td style="text-align:right">المجموع................</td><td colspan="3" style="text-align:center;font-size:14px;font-weight:bold">'+toArDisplay(qat3y)+'</td></tr></table></div><div style="width:35%;min-width:0;border:2px solid #000;box-sizing:border-box"><table><tr style="height:60px"><th colspan="2">بيان بجلسات الشهر</th></tr><tr style="height:60px"><th style="width:50%">تاريخ الجلسة</th><th style="width:50%">جملة قضايا الجلسة</th></tr>';
-  sortedDates.forEach(function(d){ html+='<tr style="height:60px"><td>'+toAr(d)+'</td><td>'+toArDisplay(perDateCount[d])+'</td></tr>'; });
-  for(var i=sortedDates.length;i<6;i++) html+='<tr style="height:60px"><td></td><td>&nbsp;</td></tr>';
-  html+='<tr style="background:#eee;height:60px"><td>جملة الجلسات</td><td>'+toArDisplay(totalJalasat)+'</td></tr></table></div></div><div class="footer"><div>تحريرا في &nbsp;&nbsp; / &nbsp;&nbsp; / '+toAr(ySel)+'</div><div>أمين السر / '+(aminName? aminName : '')+'</div></div></div>';
+  html+='<div class="page p1" style="font-family:Arial;font-weight:bold">';
+  html+='<div style="text-align:right;font-size:18px;line-height:1.6">وزارة العدل<br>محكمة استئناف القاهرة<br>إدارة الإحصاء القضائي</div>';
+  html+='<div style="text-align:center;font-size:22px;margin-top:6px"><u>بيان إحصائي</u></div>';
+  html+='<div style="text-align:center;font-size:22px"><u>من الدائرة '+toAr(dairaNum)+' عن شهر '+monthName+' '+toAr(mSel)+' سنة '+yearText+'</u></div>';
+  html+='<div style="text-align:center;font-size:18px;margin-top:20px">الأسبوع / '+weekClean+'</div>';
+  html+='<div style="display:flex;gap:40px;margin-top:10px;align-items:stretch;justify-content:center">';
+  // يمين - توزيع الأحكام
+  html+='<div style="border:2px solid #000;box-sizing:border-box;width:300px"><div style="text-align:center;font-size:22px;padding:8px;line-height:1.4">توزيع<br>الأحكام التي<br>صدرت في بحر الشهر<br>حسب المحاكم<br>الابتدائية</div><table style="width:100%"><tr><th style="width:135px"></th><th style="width:55px">تأييد</th><th style="width:55px">تعديل</th><th style="width:55px">إلغاء</th></tr>';
+  html+='<tr><td style="text-align:right">1- مصر................</td><td>'+toArDisplay(taeid_fixed)+'</td><td>'+toArDisplay(taedil)+'</td><td>'+toArDisplay(elghaa)+'</td></tr>';
+  html+='<tr><td style="text-align:right">2- الجيزة................</td><td></td><td></td><td></td></tr>';
+  html+='<tr><td style="text-align:right">المجموع................</td><td colspan="3" style="text-align:center">'+toArDisplay(qat3y)+'</td></tr>';
+  html+='</table></div>';
+  // شمال - بيان الجلسات
+  html+='<div style="border:2px solid #000;box-sizing:border-box;flex:1"><div style="text-align:center;font-size:22px;padding:8px">بيان بجلسات الشهر</div><table style="width:100%"><tr><th style="width:120px">تاريخ الجلسة</th><th style="width:120px">جملة قضايا الجلسة</th><th>حضور الأعضاء</th></tr>';
+  sortedDates.forEach(function(d){ html+='<tr><td>'+toAr(d)+'</td><td>'+toArDisplay(perDateCount[d])+'</td><td>'+(hayaMap[d]||'&nbsp;')+'</td></tr>'; });
+  for(var i2=sortedDates.length;i2<9;i2++) html+='<tr><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td></tr>';
+  html+='<tr style="background:#eee"><td>جملة الجلسات</td><td style="font-size:22px">'+toArDisplay(totalJalasat)+'</td><td></td></tr></table></div>';
+  html+='</div>';
+  html+='<div class="footer" style="margin-top:20px"><div>تحريرا في '+toAr(todayStr)+'</div><div style="margin-left:180px">أمين السر / '+(aminName? aminName : '')+'</div></div>';
+  html+='</div>';
+
+  /* ===== الورقة الثانية - كما هي في القديم ===== */
   var judgesHtml='';
   var judgeList = (daira.judges && daira.judges.length>0) ? daira.judges : [];
   judgesHtml+='<div style="width:360px">';
