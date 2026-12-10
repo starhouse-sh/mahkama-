@@ -798,15 +798,15 @@ function getCasesForDateFuture(DATA, targetStr){
     +'<div style="text-align:center;margin-top:14px">'
     +'<div style="font-weight:bold;font-size:19px;text-decoration:underline;font-family:Rail,Cairo,Arial">بيان إحصائي بالجلسات</div>'
     +'</div>'
-    +'<div style="margin-top:10px;font-weight:bold;font-size:16px;display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap;direction:rtl;text-align:center;font-family:Rail,Cairo,Arial">'
+    +'<div style="margin-top:10px;font-weight:bold;font-size:20px;display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap;direction:rtl;text-align:center;font-family:Rail,Cairo,Arial">'
     +'<span>من الدائرة</span><span style="border:2px solid #000;min-width:36px;display:inline-block;text-align:center;padding:2px 8px;background:#fff">'+toAr(dairaNum)+'</span>'
     +'<span>عن شهر</span><span style="border:2px solid #000;min-width:36px;display:inline-block;text-align:center;padding:2px 8px;background:#fff">'+toAr(mSel)+'</span>'
     +'<span>سنة</span><span>'+yearDisplay+'</span>'
     +'</div>'
-    +'<div style="display:flex;gap:10px;margin-top:22px;justify-content:space-between;flex-wrap:nowrap;align-items:flex-start;direction:rtl">'
+    +'<div style="display:flex;gap:10px;margin-top:22px;justify-content:space-between;flex-wrap:nowrap;align-items:stretch;direction:rtl;border-top:2px solid #000;border-bottom:2px solid #000;padding:10px 0">'
     +'<div style="width:48%;border:2px solid #000;box-sizing:border-box">'
     +'<div style="text-align:center;font-weight:bold;padding:8px;border-bottom:2px solid #000;font-size:23px;line-height:1.6;font-family:Rail,Cairo,Arial">توزيع الأحكام<br>التي صدرت في بحر الشهر حسب المحاكم<br>الابتدائية</div>'
-    +'<table><tr><th>الأعضاء</th><th>قطعي</th><th>تمهيدي</th><th>اعادة مرافعة</th><th>مد الاجل</th></tr>';
+    +'<table style="table-layout:fixed"><tr><th style="width:20%">الأعضاء</th><th style="width:20%">قطعي</th><th style="width:20%">تمهيدي</th><th style="width:20%">اعادة مرافعة</th><th style="width:20%">مد الاجل</th></tr>';
   codes.forEach(function(cd){
     html+='<tr><td>'+cd+'</td><td>'+toArDisplay(members[cd].qat)+'</td><td>'+toArDisplay(members[cd].tam)+'</td><td>'+toArDisplay(members[cd].eada)+'</td><td>'+toArDisplay(members[cd].mad)+'</td></tr>';
   });
@@ -817,13 +817,12 @@ function getCasesForDateFuture(DATA, targetStr){
 
   html+='<div style="width:48%;border:2px solid #000;box-sizing:border-box">'
     +'<div style="text-align:center;font-weight:bold;padding:8px;border-bottom:2px solid #000;font-size:23px;font-family:Rail,Cairo,Arial">بيان بجلسات الشهر</div>'
-    +'<table><tr><th>تاريخ الجلسة</th><th>حضور الأعضاء<br>A,B,C,D,E,F</th><th>جملة قضايا الجلسة</th><th>محجوز للحكم</th></tr>';
-   sortedDates.forEach(function(d){
-    var hadirStr = hayaMap[d] || '';
-    html+='<tr><td>'+toAr(d)+'</td><td>'+(hadirStr? hadirStr : '&nbsp;')+'</td><td>'+toArDisplay(perDateCount[d])+'</td><td>'+toArDisplay(perDateMahgoz[d]||0)+'</td></tr>';
+    +'<table style="table-layout:fixed"><tr><th style="width:33.33%">تاريخ الجلسة</th><th style="width:33.33%">جملة قضايا الجلسة</th><th style="width:33.33%">محجوز للحكم</th></tr>';
+  sortedDates.forEach(function(d){
+    html+='<tr><td>'+toAr(d)+'</td><td>'+toArDisplay(perDateCount[d])+'</td><td>'+toArDisplay(perDateMahgoz[d]||0)+'</td></tr>';
   });
-  for(var i=sortedDates.length;i<6;i++){ html+='<tr><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td></tr>'; }
-  html+='<tr style="background:#eee"><td colspan="2" style="font-size:16px;font-weight:bold">جملة<br>الجلسات</td><td colspan="2" style="text-align:center;font-size:16px">'+toArDisplay(totalJalasat)+'</td></tr>';
+  for(var i=sortedDates.length;i<8;i++){ html+='<tr><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td></tr>'; }
+  html+='<tr style="background:#eee"><td style="font-size:22px;font-weight:bold;height:92px;padding:12px 4px">جملة<br>الجلسات</td><td colspan="2" style="text-align:center;font-size:22px;height:92px">'+toArDisplay(totalJalasat)+'</td></tr>';
   html+='</table></div>';
   html+='</div>';
   html+='<div class="footer" style="margin-top:18px;direction:rtl;display:flex;justify-content:space-between"><div>تحريرا في '+todayStr+'</div><div style="margin-left:80px">أمين السر / '+(aminName? aminName : '')+'</div></div>';
