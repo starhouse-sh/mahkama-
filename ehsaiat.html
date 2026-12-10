@@ -61,16 +61,19 @@ async function getMot(){
     rq.onsuccess = function(){
       try{
         var raw = rq.result;
-        if(!raw){ resolve({data:[STRIPPED] return; }
+        if(!raw){
+          resolve({data: Array()});
+          return;
+        }
         var a = JSON.parse(raw);
         if(Array.isArray(a[1])) a = a[1];
-        resolve({data:[STRIPPED]
+        resolve({data: a});
       }catch(e){
-        resolve({data:[STRIPPED]
+        resolve({data: Array()});
       }
     };
     rq.onerror = function(){
-      resolve({data:[STRIPPED]
+      resolve({data: Array()});
     };
   });
 }
