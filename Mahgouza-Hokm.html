@@ -87,6 +87,16 @@ function getRaqmDisplayHtml(x){
   return html;
 }
 
+function saveDb(key, arr){
+  return openDB().then(function(db){
+    return new Promise(function(res,rej){
+      var tx=db.transaction(['ahkam'],'readwrite');
+      tx.objectStore('ahkam').put(JSON.stringify(arr), key);
+      tx.oncomplete=function(){res(true);};
+      tx.onerror=function(){rej(tx.error);};
+    });
+  });
+}
 async function loadAll(){
   try{
     let db=await openDB();
@@ -141,10 +151,50 @@ function showAllMonths(){
   document.getElementById('res').innerHTML=html;
 }
 
+function autoTadqeeqForMonth(y,m){
+  if(!DATA_MOT || !DATA_MOT.length) return false;
+  var added=false;
+  DATA_MOT.forEach(function(c){
+    var th = cleanDate(c.tarikhHokm||c.tarHokm||'');
+    if(!th) return;
+    var pp=th.split('/'); var yy=parseInt(pp[0]), mm=parseInt(pp[1]);
+    if(yy!==y || mm!==m) return;
+    var isHagz = (c.qarar==='حجز للحكم' || c.qar==='حجز للحكم');
+    if(!isHagz){
+      // لو القرار مش في الحقل الرئيسي، دور في الجلسات
+      if(c.jalsat && c.jalsat.length){
+        isHagz = c.jalsat.some(function(j){ return j.qarar==='حجز للحكم' && cleanDate(j.ta2gil||j.tarikh||'')===th; });
+      }
+    }
+    if(!isHagz) return;
+    var key = String(c.raqm||'').trim()+'/'+String(c.sana||'').trim()+'|'+th;
+    var exists = DATA.some(function(a){
+      return String(a.raqm||'').trim()+'/'+String(a.sana||'').trim()+'|'+cleanDate(getTar(a))===key;
+    });
+    if(exists) return;
+    // نفس اللي بيعمله الأحكام: ضيفها من المتداول من غير ما تمسح حاجة
+    DATA.push({
+      id: Date.now()+Math.random(),
+      raqm: c.raqm, sana: c.sana,
+      mostanef: c.mostanef||c.most||'',
+      ded: c.ded||'',
+      code: c.code||'',
+      tar: th, tarHokm: th, tarikhHokm: th,
+      qar: '', qarar: '', mantouq: '',
+      dammList: c.dammList||[]
+    });
+    added=true;
+  });
+  if(added){
+    try{ saveDb('D32_AHKAM', DATA); }catch(e){}
+  }
+  return added;
+}
 function doSearch(){
   var mVal=parseInt(document.getElementById('m').value);
   var yVal=parseInt(document.getElementById('y').value);
   if(!mVal||!yVal){ document.getElementById('res').innerHTML='ادخل شهر وسنة'; return; }
+  autoTadqeeqForMonth(yVal,mVal);
   var all=DATA;
   var filtered=[];
   all.forEach(function(x){
@@ -178,7 +228,7 @@ function doSearch(){
   var displayCodes=Object.keys(codes).sort();
   var defaults=['A','B','C','D','E','F','G'];
   defaults.forEach(function(d){ if(displayCodes.indexOf(d)==-1) displayCodes.push(d); });
-  displayCodes=displayCodes.filter((v,i,a)=>a.indexOf(v)===i).sort().slice(0,7);
+  displayCodes=displayCodes.filter((v,i,a)=>a.indexOf(v)===i).sort();
   while(displayCodes.length<7){
     for(var i=0;i<defaults.length;i++){ if(displayCodes.indexOf(defaults[i])==-1){ displayCodes.push(defaults[i]); break; } }
     if(displayCodes.length>=7) break;
