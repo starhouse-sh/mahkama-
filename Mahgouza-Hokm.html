@@ -220,11 +220,50 @@ function autoTadqeeqForMonth(y,m){
   }
   return added;
 }
+function showDebug(y,m){
+  var missing=[];
+  var hagzCount=0;
+  DATA_MOT.forEach(function(c){
+    var cands=[];
+    if(c.jalsat && c.jalsat.length){
+      c.jalsat.forEach(function(j){
+        if(j.qarar==='حجز للحكم'){
+          if(j.ta2gil) cands.push(cleanDate(j.ta2gil));
+          if(j.tarikh) cands.push(cleanDate(j.tarikh));
+        }
+      });
+    }
+    if(c.tarikhHokm) cands.push(cleanDate(c.tarikhHokm));
+    if(c.tarHokm) cands.push(cleanDate(c.tarHokm));
+    if(c.tar) cands.push(cleanDate(c.tar));
+    var inMonth=false;
+    cands.forEach(function(th){
+      if(!th) return;
+      var pp=th.split('/'); if(parseInt(pp[0])===y && parseInt(pp[1])===m) inMonth=true;
+    });
+    if(!inMonth) return;
+    hagzCount++;
+    var found=false;
+    for(var i=0;i<DATA.length;i++){
+      var a=DATA[i];
+      if(String(a.raqm||'').trim()===String(c.raqm||'').trim() && String(a.sana||'').trim()===String(c.sana||'').trim()){
+        var thA=cleanDate(a.tarHokm||a.tarikhHokm||a.tar||'');
+        if(thA){ var pp=thA.split('/'); if(parseInt(pp[0])===y && parseInt(pp[1])===m){ found=true; break; } }
+      }
+    }
+    if(!found) missing.push((c.raqm||'')+' / '+(c.sana||'')+' - كود:'+(c.code||'؟')+' - المتداول');
+  });
+  var html='أحكام بعد الدمج: '+DATA.length+' | متداول حجز في '+m+'/'+y+': '+hagzCount+' | ناقص من الأحكام: '+missing.length;
+  if(missing.length) html+='<br>الناقص: '+missing.join(' ، ');
+  else html+='<br>مفيش ناقص من المتداول، يبقى الناقص في الأحكام نفسها مش في المتداول';
+  document.getElementById('info').innerHTML=html;
+}
 function doSearch(){
   var mVal=parseInt(document.getElementById('m').value);
   var yVal=parseInt(document.getElementById('y').value);
   if(!mVal||!yVal){ document.getElementById('res').innerHTML='ادخل شهر وسنة'; return; }
   autoTadqeeqForMonth(yVal,mVal);
+  showDebug(yVal,mVal);
   var all=DATA;
   var filtered=[];
   all.forEach(function(x){
