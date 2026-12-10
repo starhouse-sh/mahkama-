@@ -790,21 +790,22 @@ function getCasesForDateFuture(DATA, targetStr){
   var todayStr = toAr(todayObj.getDate())+' / '+toAr(todayObj.getMonth()+1)+' / '+toAr(todayObj.getFullYear());
 
   var html='';
+  html+='<style>.p1 table th,.p1 table td{font-size:18px !important;padding:12px 4px !important;height:46px !important}</style>';
   html+='<div class="page p1">'
-    +'<div style="text-align:right;line-height:1.8;font-weight:bold;font-size:14px;font-family:Rail,Cairo,Arial">'
-    +'وزارة العدل<br>محكمة استئناف القاهرة<br>ادارة الاحصاء والتقارير والنشر الالكتروني<br>مأمورية/ القاهرة الجديدة<br>الأسبوع / '+weekClean
+    +'<div style="text-align:right;line-height:1.8;font-weight:bold;font-size:20px;font-family:Rail,Cairo,Arial">'
+    +'<div style="text-decoration:underline">وزارة العدل</div><div style="text-decoration:underline">محكمة استئناف القاهرة</div><div style="text-decoration:underline">ادارة الاحصاء والتقارير والنشر الالكتروني</div><div>مأمورية/ القاهرة الجديدة</div><div style="margin-top:30px">الأسبوع / '+weekClean+'</div>'
     +'</div>'
     +'<div style="text-align:center;margin-top:14px">'
     +'<div style="font-weight:bold;font-size:19px;text-decoration:underline;font-family:Rail,Cairo,Arial">بيان إحصائي بالجلسات</div>'
     +'</div>'
-    +'<div style="margin-top:10px;font-weight:bold;font-size:16px;display:flex;justify-content:flex-start;align-items:center;gap:8px;flex-wrap:wrap;direction:rtl;text-align:right;font-family:Rail,Cairo,Arial">'
+    +'<div style="margin-top:10px;font-weight:bold;font-size:16px;display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap;direction:rtl;text-align:center;font-family:Rail,Cairo,Arial">'
     +'<span>من الدائرة</span><span style="border:2px solid #000;min-width:36px;display:inline-block;text-align:center;padding:2px 8px;background:#fff">'+toAr(dairaNum)+'</span>'
     +'<span>عن شهر</span><span style="border:2px solid #000;min-width:36px;display:inline-block;text-align:center;padding:2px 8px;background:#fff">'+toAr(mSel)+'</span>'
     +'<span>سنة</span><span>'+yearDisplay+'</span>'
     +'</div>'
     +'<div style="display:flex;gap:10px;margin-top:22px;justify-content:space-between;flex-wrap:nowrap;align-items:flex-start;direction:rtl">'
     +'<div style="width:48%;border:2px solid #000;box-sizing:border-box">'
-    +'<div style="text-align:center;font-weight:bold;padding:8px;border-bottom:2px solid #000;font-size:13px;line-height:1.4;font-family:Rail,Cairo,Arial">توزيع الأحكام التي صدرت في بحر الشهر حسب المحاكم الابتدائية</div>'
+    +'<div style="text-align:center;font-weight:bold;padding:8px;border-bottom:2px solid #000;font-size:23px;line-height:1.6;font-family:Rail,Cairo,Arial">توزيع الأحكام<br>التي صدرت في بحر الشهر حسب المحاكم<br>الابتدائية</div>'
     +'<table><tr><th>الأعضاء</th><th>قطعي</th><th>تمهيدي</th><th>اعادة مرافعة</th><th>مد الاجل</th></tr>';
   codes.forEach(function(cd){
     html+='<tr><td>'+cd+'</td><td>'+toArDisplay(members[cd].qat)+'</td><td>'+toArDisplay(members[cd].tam)+'</td><td>'+toArDisplay(members[cd].eada)+'</td><td>'+toArDisplay(members[cd].mad)+'</td></tr>';
@@ -815,7 +816,7 @@ function getCasesForDateFuture(DATA, targetStr){
   html+='</table></div>';
 
   html+='<div style="width:48%;border:2px solid #000;box-sizing:border-box">'
-    +'<div style="text-align:center;font-weight:bold;padding:8px;border-bottom:2px solid #000;font-size:13px;font-family:Rail,Cairo,Arial">بيان بجلسات الشهر</div>'
+    +'<div style="text-align:center;font-weight:bold;padding:8px;border-bottom:2px solid #000;font-size:23px;font-family:Rail,Cairo,Arial">بيان بجلسات الشهر</div>'
     +'<table><tr><th>تاريخ الجلسة</th><th>حضور الأعضاء<br>A,B,C,D,E,F</th><th>جملة قضايا الجلسة</th><th>محجوز للحكم</th></tr>';
    sortedDates.forEach(function(d){
     var hadirStr = hayaMap[d] || '';
