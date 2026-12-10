@@ -1,6 +1,4 @@
 <html dir="rtl" lang="ar"><head>
-<script src="daira-core.js"></script>
-<link rel="manifest" href="manifest.json">
 <meta charset="utf-8"><title>د32 - D32_DB فقط - ORIGINAL</title>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;700&display=swap');
@@ -32,6 +30,9 @@ th{background:#e8e8e8}
   .controls, #info{display:none !important}
   .page{margin:0 auto !important;box-shadow:none !important;page-break-after:always !important;page-break-inside:avoid !important;overflow:visible !important;border:1.5px solid #000 !important;box-sizing:border-box}
   .p1{page:p1Page !important;width:190mm !important;min-height:260mm !important;max-height:none !important;padding:4mm !important}
+  .p1 div[style*="display:flex;gap:90px"]{gap:12mm !important;margin-top:12mm !important;min-height:auto !important}
+  .p1 div[style*="width:52%"]{width:58% !important}
+  .p1 div[style*="width:35%"]{width:38% !important}
   .p2{page:p2Page !important;width:270mm !important;min-height:170mm !important;max-width:270mm !important;padding:4mm !important;overflow:visible !important}
   .p3{page:p3Page !important;width:270mm !important;min-height:170mm !important;max-width:270mm !important;padding:4mm !important;overflow:visible !important}
   .p2 table, .p3 table{font-size:14px !important;table-layout:auto !important;width:100% !important}
@@ -47,34 +48,19 @@ th{background:#e8e8e8}
 السنة <input id="y" type="number" value="2026" style="width:80px">
 <button class="btn gold" onclick="calc()">📊 حساب D32_DB</button>
 <button class="btn white" onclick="window.print()">🖨 طباعة</button>
-<span id="info" style="display:none !important; color:#ffeb3b; margin-right:10px">دائرة 32 - مقدم:0 = مؤجل:0 + محجوز:0 + شطب:0 + وقف:0 - متداول مستقبلي:0 - قضاة:7 - اليوم:١١/٨/٢٠٢٦ - عينات مستقبلية:</span>
+<span id="info" style="color:#ffeb3b; margin-right:10px">دائرة 32 - مقدم:0 = مؤجل:0 + محجوز:0 + شطب:0 + وقف:0 - متداول مستقبلي:0 - قضاة:7 - اليوم:١١/٨/٢٠٢٦ - عينات مستقبلية:</span>
 </div>
 <div id="out"></div>
 <script>
 const DB_NAME='D32_DB';
 function openDB(){return new Promise((res,rej)=>{let r=indexedDB.open(DB_NAME,2);r.onupgradeneeded=e=>{let db=e.target.result;if(!db.objectStoreNames.contains('cases'))db.createObjectStore('cases');if(!db.objectStoreNames.contains('ahkam'))db.createObjectStore('ahkam');if(!db.objectStoreNames.contains('d32store'))db.createObjectStore('d32store');};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);});}
 async function getMot(){
-  var db = await openDB();
-  var tx = db.transaction('cases','readonly');
-  var rq = tx.objectStore('cases').get('D32_V3');
-  return new Promise(function(resolve){
-    rq.onsuccess = function(){
-      try{
-        var raw = rq.result;
-        if(!raw){
-          resolve({data: Array()});
-          return;
-        }
-        var a = JSON.parse(raw);
-        if(Array.isArray(a[1])) a = a[1];
-        resolve({data: a});
-      }catch(e){
-        resolve({data: Array()});
-      }
-    };
-    rq.onerror = function(){
-      resolve({data: Array()});
-    };
+  let db=await openDB();
+  let tx=db.transaction('cases','readonly');
+  let rq=tx.objectStore('cases').get('D32_V3');
+  return new Promise(r=>{
+    rq.onsuccess=()=>{if(rq.result){try{let a=JSON.parse(rq.result); if(Array.isArray(a[1])) a=a[1]; r({data:a,data2:a}); return;}catch(e){}} r({data:[],data2:[]});};
+    rq.onerror=()=>r({data:[],data2:[]});
   });
 }
 async function getAhkam(){
@@ -85,34 +71,6 @@ async function getAhkam(){
     rq.onsuccess=()=>{if(rq.result){try{let a=JSON.parse(rq.result); if(Array.isArray(a[1])) a=a[1]; r(a); return;}catch(e){}} r([]);};
     rq.onerror=()=>r([]);
   });
-}
-/* ===== الهيئة المؤقتة - قراءة فقط من d32store - بدون تغيير إصدار DB ===== */
-function hayaKeyForDate(dateVal, dairaNum){
-  var cd = cleanDate(dateVal||'');
-  if(!cd) return '';
-  var parts = cd.split('/');
-  var iso = parts[0]+'-'+parts[1]+'-'+parts[2];
-  return 'D'+(dairaNum||'32')+'_HAYA_'+iso;
-}
-async function loadHayaFromDB(dateVal, dairaNum){
-  try{
-    var key = hayaKeyForDate(dateVal, dairaNum);
-    if(!key) return null;
-    var db = await openDB();
-    var tx = db.transaction('d32store','readonly');
-    var val = await new Promise(function(res){ var rq=tx.objectStore('d32store').get(key); rq.onsuccess=function(){res(rq.result);}; rq.onerror=function(){res(null);}; });
-    if(!val) return null;
-    if(typeof val==='string'){ try{ return JSON.parse(val); }catch(e){ return null; } }
-    return val;
-  }catch(e){ return null; }
-}
-function attendanceFromHaya(haya){
-  if(!haya) return '';
-  var codes=['A','B','C','D','E','F','G'];
-  var fields=[haya.j1,haya.j2,haya.j3,haya.j4,haya.j5,haya.j6,haya.j7];
-  var out=[];
-  for(var i=0;i<7;i++){ var v=(fields[i]||'').toString().trim(); if(v!=='') out.push(codes[i]); }
-  return out.join(' · ');
 }
 async function getDairaInfoFull(){
   var info={daira:'32', week:'الأسبوع الأول', judges:[], members:[], aminSir:''};
@@ -173,6 +131,7 @@ async function getDairaInfoFull(){
   }catch(e){}
   return info;
 }
+
 function toAr(n){
   if(n===null||n===undefined||n==='') return '';
   return String(n).replace(/[0-9]/g, d=>'٠١٢٣٤٥٦٧٨٩'[d]);
@@ -226,6 +185,36 @@ function parseDate(s){
   if(p[2]>1000) return {y:p[2],m:p[1],d:p[0],day:p[0], str:p[2]+'/'+String(p[1]).padStart(2,'0')+'/'+String(p[0]).padStart(2,'0')};
   return null;
 }
+
+function zawgyMapAhkam(h){
+  if(h.dammList && h.dammList.length>0) return 2;
+  if(h.damm && h.damm.length>0) return 2;
+  if(h.mondam && ((Array.isArray(h.mondam) && h.mondam.length>0) || (typeof h.mondam==='string' && h.mondam.trim()!=''))) return 2;
+  if(h.dammTo || h.damTo || h.mondamList || h.estenafatMondama) {
+    var fields=['dammTo','damTo','mondamList','estenafatMondama','mondamat','mondamElaRaqm','raqmMondamEla'];
+    for(var i=0;i<fields.length;i++){
+      var f=fields[i];
+      if(h[f] && ((Array.isArray(h[f]) && h[f].length>0) || (typeof h[f]==='string' && h[f].trim()!='') || (typeof h[f]==='number' && h[f]>0))) return 2;
+    }
+  }
+  var z = h.zawgy;
+  if(z===undefined || z===null || z==='') z = h.zawgyFardy;
+  if(z===undefined || z===null || z==='') z = h['زوجي'];
+  if(z===undefined || z===null || z==='') z = h['زوجى'];
+  if(z===undefined || z===null || String(z).trim()==='') return 1;
+  if(z===0 || z==='0') return 0;
+  var zs = toEnNum(String(z)).trim();
+  if(zs==='2') return 2;
+  if(zs==='1') return 1;
+  var nz = parseInt(zs);
+  if(nz===2) return 2;
+  if(nz===1) return 1;
+  return 1;
+}
+function zawgyCountForAhkam(h){
+  return zawgyMapAhkam(h);
+}
+
 function zawgyCountOne(ap){ return 1; }
 function contains(h,s){ if(!h) return false; h=String(h); for(var i=0;i<s.length;i++) if(h.includes(s[i])) return true; return false; }
 function normalizeMahkama(name){
@@ -289,10 +278,12 @@ function getAllSessionDates(ap){
 }
 function getAhkamDate(h){ return h.tarHokm||h.tarikhHokm||h.tarikh||''; }
 function getAhkamNo3(h){ return h.mantouq||h.qar||h.no3Hokm||h.no3||''; }
+
 async function calc(){
   var mSel=parseInt(document.getElementById('m').value), ySel=parseInt(document.getElementById('y').value);
   var res=await getMot(); var motRaw=res.data; var ahkam=await getAhkam(), daira=await getDairaInfoFull();
   var isSame=(d)=>d&&d.m===mSel&&d.y===ySel;
+
   var mot = (function(){
     var seenId={}; var out=[];
     motRaw.forEach(function(ap){
@@ -305,6 +296,7 @@ async function calc(){
     });
     return out;
   })();
+
   var groupedAll={};
   motRaw.forEach(function(ap){
     var key=(ap.raqm||'')+'_'+(ap.sana||ap['سنة الاستئناف']||'');
@@ -316,6 +308,7 @@ async function calc(){
     var best=getBestRecord(recs);
     if(best) motBest.push(best);
   });
+
   var motUnique = mot;
   var ahkamUnique = (function(){
     var seenA={}; var out=[];
@@ -337,44 +330,42 @@ async function calc(){
     });
     return out;
   })();
+
+
   var dateMap={};
-  function isMahgozForP1(ap, dateStr){
+
+  function isMahgozForP1(ap){
     try{
-      var target = dateStr ? cleanDate(dateStr) : '';
-      function txtOf(j){
-        if(!j) return '';
-        return (j.qarar||'')+' '+(j.sababTa2gil||'')+' '+(j.halat||'')+' '+(ap.qararHokm||'')+' '+(ap.qarar||'');
-      }
-      function isMahgozTxt(txt){
-        if(!txt) return false;
-        if(txt.indexOf('إعادة للمرافعة')>=0 || txt.indexOf('اعادة للمرافعة')>=0 || txt.indexOf('اعاده للمرافعة')>=0) return false;
-        return txt.indexOf('حجز للحكم')>=0 || txt.indexOf('محجوز للحكم')>=0 || (txt.indexOf('حجز')>=0 && txt.indexOf('للحكم')>=0);
-      }
-      if(ap.jalsat && ap.jalsat.length>0 && target){
-        for(var _i=0; _i<ap.jalsat.length; _i++){
-          var _jd = parseDate(ap.jalsat[_i].tarikh||'');
-          if(_jd && _jd.str===target) return false;
+      var txt='';
+      if(ap.jalsat && ap.jalsat.length>0){
+        for(var _i=ap.jalsat.length-1; _i>=0; _i--){
+          var _j=ap.jalsat[_i];
+          var _c=( _j.qarar||'' )+' '+( _j.sababTa2gil||'' )+' '+( _j.halat||'' )+' '+(ap.qararHokm||'')+' '+(ap.qarar||'');
+          if(_c.trim()){
+            txt=_c;
+            break;
+          }
         }
-        for(var _k=0; _k<ap.jalsat.length; _k++){
-          var _jj=ap.jalsat[_k];
-          var _t2d = parseDate(_jj.ta2gil||'');
-          if(_t2d && _t2d.str===target && isMahgozTxt(txtOf(_jj))) return true;
+        if(!txt){
+          var lj=ap.jalsat[ap.jalsat.length-1];
+          txt=(lj.qarar||'')+' '+(lj.sababTa2gil||'')+' '+(lj.halat||'')+' '+(ap.qarar||'')+' '+(ap.qararHokm||'');
         }
-        return false;
+      }else{
+        txt=(ap.qarar||'')+' '+(ap.qararHokm||'')+' '+(ap.sababTa2gil||'')+' '+(ap.halat||'');
       }
-      var _basic = cleanDate(ap.galsaAsasia || ap.galsaAsasiya || ap['الجلسة الاساسية'] || ap.galsa || '');
-      if(_basic===target) return false;
-      return false;
+      if(txt.indexOf('إعادة للمرافعة')>=0 || txt.indexOf('اعادة للمرافعة')>=0 || txt.indexOf('اعاده للمرافعة')>=0) return false;
+      if(txt.indexOf('حجز للحكم')>=0 || txt.indexOf('محجوز للحكم')>=0 || txt.indexOf('حجز')>=0 && txt.indexOf('للحكم')>=0) return true;
     }catch(e){}
     return false;
   }
+
   var dateMapInner={};
   motUnique.forEach(function(ap){
+    if(isMahgozForP1(ap)) return;
     var allDates=getAllSessionDates(ap);
     if(!allDates.length) return;
     allDates.forEach(function(d){
       if(!isSame(d)) return;
-      if(isMahgozForP1(ap, d.str)) return;
       var key=d.str;
       if(!dateMapInner[key]) dateMapInner[key]=new Map();
       var raqm=String(ap.raqm||ap.id||'').trim();
@@ -389,34 +380,46 @@ async function calc(){
   Object.keys(dateMapInner).forEach(function(k){
     dateMap[k]=Array.from(dateMapInner[k].values());
   });
+
   var sortedDates=Object.keys(dateMap).sort(function(a,b){ var da=parseDate(a), db=parseDate(b); return (da.y*10000+da.m*100+da.d)-(db.y*10000+db.m*100+db.d); });
-    function zawgyCountForP1(ap, dateStr){
-      try{
-        var dNorm = cleanDate(dateStr||'');
-        if(ap.dammTo || ap.damTo || ap.mondamList || ap.estenafatMondama){
-          var f1=['dammTo','damTo','mondamList','estenafatMondama'];
-          for(var i1=0;i1<f1.length;i1++){ if(ap[f1] && String(ap[f1]).trim()!=='') return 1; }
-        }
-        if(ap.mondam && ((Array.isArray(ap.mondam) && ap.mondam.length>0) || (typeof ap.mondam==='string' && ap.mondam.trim()!==''))) return 1;
-        var list = ap.dammList || ap.damm || null;
-        if(list && Array.isArray(list) && list.length>0){
-          var hasSameDate=false, hasSabiq=false;
-          for(var i2=0;i2<list.length;i2++){ var e=list; var dd = e && (e.dammDate||e.tarikh||e.date||''); var ddN = dd ? cleanDate(String(dd)) : ''; if(ddN && dNorm && ddN===dNorm) hasSameDate=true; else hasSabiq=true; }
-          if(hasSameDate) return 1; if(hasSabiq) return 2;
-        }
-      }catch(e){}
-      return zawgyCountNormal(ap);
-    }
     var perDateCount={}, totalJalasat=0;
-  sortedDates.forEach(function(k){ var s1=0; dateMap[k].forEach(function(ap){ s1+=zawgyCountForP1(ap, k); }); perDateCount[k]=s1; totalJalasat+=s1; });
+  sortedDates.forEach(function(k){
+    var s1=0;
+    dateMap[k].forEach(function(ap){ s1+=zawgyCountNormal(ap); });
+    perDateCount[k]=s1;
+    totalJalasat+=s1;
+  });
+
   var taeid=0, taedil=0, elghaa=0;
-  ahkamUnique.forEach(function(h){ var d=parseDate(getAhkamDate(h)); if(!isSame(d)) return; var no3=getAhkamNo3(h).toString(); var cnt=zawgyCountNormal(h); if(contains(no3,['تأييد','تاييد'])) taeid+=cnt; else if(contains(no3,['تعديل'])) taedil+=cnt; else if(contains(no3,['إلغاء','الغاء'])) elghaa+=cnt; });
+  ahkamUnique.forEach(function(h){ var d=parseDate(getAhkamDate(h)); if(!isSame(d)) return; var no3=getAhkamNo3(h).toString(); var cnt=zawgyCountForAhkam(h); if(contains(no3,['تأييد','تاييد'])) taeid+=cnt; else if(contains(no3,['تعديل'])) taedil+=cnt; else if(contains(no3,['إلغاء','الغاء'])) elghaa+=cnt; });
+
   var qat3y=taeid+taedil+elghaa;
-  var tam_akhra=0, tam_khobra=0; ahkamUnique.forEach(function(h){ var d=parseDate(getAhkamDate(h)); if(!isSame(d)) return; var no3=getAhkamNo3(h).toString(); if(contains(no3,['تحقيق','استجواب'])) tam_akhra+=zawgyCountNormal(h); if(contains(no3,['خبير','خبراء','طب شرعي'])) tam_khobra+=zawgyCountNormal(h); });
-  var codes=['A','B','C','D','E','F','G']; var members={}; codes.forEach(c=>members[c]={qat:0,tam:0,mad:0});
-  var zawgyMapAhkam={}; motUnique.forEach(function(ap){ var kZ=toEnNum(String(ap.raqm||'').trim())+'_'+toEnNum(String(ap.sana||ap['سنة الاستئناف']||'').trim()); if(kZ && kZ!=='_') zawgyMapAhkam[kZ]=zawgyCountNormal(ap); });
-  function zawgyCountForAhkam(h){ var kH=toEnNum(String(h.raqm||h.raqmEst||h.raqmQadya||h['رقم الاستئناف']||'').trim())+'_'+toEnNum(String(h.sana||h['سنة الاستئناف']||h.sanaEst||'').trim()); if(zawgyMapAhkam[kH]!==undefined) return zawgyMapAhkam[kH]; return zawgyCountNormal(h); }
-  ahkamUnique.forEach(function(h){ var d=parseDate(getAhkamDate(h)); if(!isSame(d)) return; var code=(h.code||h.qadyCode||'').toString().trim().toUpperCase().replace(/[^A-G]/g,''); if(!code){ var m=(h.code||'').toString().toUpperCase().match(/[A-G]/); if(m) code=m[0]; } if(!codes.includes(code)) return; var no3=getAhkamNo3(h).toString(); if(contains(no3,['مد أجل','مد اجل'])) members[code].mad+=zawgyCountForAhkam(h); var isT=contains(no3,['تحقيق','استجواب','خبير','خبراء','طب شرعي','للتقرير','ندب']); var isQ=contains(no3,['تأييد','تاييد','تعديل','إلغاء','الغاء','رفض','قبول','عدم جواز','سقوط','انقضاء','ترك','شطب','وقف','عدم اختصاص','اختصاص','بطلان','انعدام','صورية']); if(isT) members[code].tam+=zawgyCountNormal(h); else if(isQ) members[code].qat+=zawgyCountNormal(h); else if(no3.trim()!==''&&!contains(no3,['تأجيل','للإعلان','للاعلان','للمستندات','للمذكرات','للمفردات','لإعادة','لاعادة','للمد'])) members[code].qat+=zawgyCountNormal(h); });
+
+  var tam_akhra=0, tam_khobra=0; ahkamUnique.forEach(function(h){ var d=parseDate(getAhkamDate(h)); if(!isSame(d)) return; var no3=getAhkamNo3(h).toString(); if(contains(no3,['تحقيق','استجواب'])) tam_akhra+=zawgyCountForAhkam(h); if(contains(no3,['خبير','خبراء','طب شرعي'])) tam_khobra+=zawgyCountForAhkam(h); });
+
+  var codes=['A','B','C','D','E','F','G']; var members={}; codes.forEach(c=>members[c]={qat:0,tam:0,eada:0,mad:0});
+  ahkamUnique.forEach(function(h){
+    var d=parseDate(getAhkamDate(h)); if(!isSame(d)) return;
+    var code=(h.code||h.qadyCode||'').toString().trim().toUpperCase().replace(/[^A-G]/g,'');
+    if(!code){ var m=(h.code||'').toString().toUpperCase().match(/[A-G]/); if(m) code=m[0]; }
+    if(!codes.includes(code)) return;
+    var no3=getAhkamNo3(h).toString();
+    var cnt=zawgyCountForAhkam(h);
+    if(contains(no3,['إعادة للمرافعة','اعادة للمرافعة','اعاده للمرافعة'])){
+      members[code].eada+=cnt;
+      return;
+    }
+    if(contains(no3,['مد أجل','مد اجل'])){
+      members[code].mad+=cnt;
+      return;
+    }
+    var isT=contains(no3,['تحقيق','استجواب','خبير','خبراء','طب شرعي','للتقرير','ندب']);
+    var isQ=contains(no3,['تأييد','تاييد','تعديل','إلغاء','الغاء','رفض','قبول','عدم جواز','سقوط','انقضاء','ترك','شطب','وقف','عدم اختصاص','اختصاص','بطلان','انعدام','صورية']);
+    if(isT) members[code].tam+=cnt;
+    else if(isQ) members[code].qat+=cnt;
+    else if(no3.trim()!==''&&!contains(no3,['تأجيل','للإعلان','للاعلان','للمستندات','للمذكرات','للمفردات','لإعادة','لاعادة','للمد'])) members[code].qat+=cnt;
+  });
+
   var totalQatMembers = codes.reduce((s,c)=>s+members[c].qat,0);
   var totalQatTrue = totalQatMembers > 0 ? totalQatMembers : qat3y;
   qat3y = totalQatTrue;
@@ -425,7 +428,9 @@ async function calc(){
   if(totalQatMembers===0){
     taeid_fixed = taeid;
   }
-  var eada=0, mad=0; ahkamUnique.forEach(function(h){ var d=parseDate(getAhkamDate(h)); if(!isSame(d)) return; var no3=getAhkamNo3(h).toString(); if(contains(no3,['إعادة للمرافعة','اعادة للمرافعة'])) eada+=zawgyCountNormal(h); if(contains(no3,['مد أجل','مد اجل'])) mad+=zawgyCountForAhkam(h); });
+
+  var eada=0, mad=0; ahkamUnique.forEach(function(h){ var d=parseDate(getAhkamDate(h)); if(!isSame(d)) return; var no3=getAhkamNo3(h).toString(); if(contains(no3,['إعادة للمرافعة','اعادة للمرافعة'])) eada+=zawgyCountForAhkam(h); if(contains(no3,['مد أجل','مد اجل'])) mad+=zawgyCountForAhkam(h); });
+
   var shatb=0, ehala=0, mahgoz=0, waqf=0;
   var t2={khobra:0, shar3y:0, mofradat:0, mozakerat:0, mostanadat:0, e3lan:0, eada_e3lan:0, tahqiq:0, rad:0, damm:0, asbab:0, egmaly:0};
   (function(){
@@ -456,21 +461,22 @@ async function calc(){
     });
     t2.tahqiq=tahqiqCount;
   })();
+
   var moqadamFinal = totalJalasat;
-  var gadid=0;
-  try{(function(){
-    var mapGadid={};
-    mot.forEach(function(ap){
-      var rawAsasia = ap.galsaAsasia || ap.galsaAsasiya || ap['الجلسة الاساسية'] || ap['الجلسة الأساسية'] || ap.galsa || '';
-      var d = parseDate(rawAsasia); if(!d || !isSame(d)) return;
-      var sab = (ap.galsaSabiqa || ap['الجلسة السابقة'] || ap.galsaSabiqaText || ap.sabiqa || ap.sabika || '');
-      if(!sab || String(sab).trim()===''){ if(ap.jalsat && ap.jalsat.length){ for(var jj=0;jj<ap.jalsat.length;jj++){ var j=ap.jalsat[jj]; var dj=parseDate(j.tarikh||''); if(!dj) continue; if(dj.y===d.y && dj.m===d.m && dj.d===d.d){ if(j.galsaSabiqa) sab=j.galsaSabiqa; else if(j.sabiqa) sab=j.sabiqa; break; } } } }
-      if(!sab) return; var sabStr=String(sab).trim(); if(sabStr.indexOf('تجديد')>=0 || sabStr.indexOf('مجدد')>=0) return;
-      var sabNorm=sabStr.replace(/ة/g,'ه').replace(/ى/g,'ي');
-      if(sabNorm.indexOf('جديده')>=0 || sabStr.indexOf('جديدة')>=0 || sabStr.indexOf('جديده')>=0){ var raqm=String(ap.raqm||ap.id||'').trim(); var sana=String(ap.sana||ap['سنة الاستئناف']||'').trim(); var key=toEnNum(raqm)+'_'+toEnNum(sana); if(!key || key=='_') key=String(ap.id||''); if(!mapGadid[key]) mapGadid[key]=ap; }
-    });
-    Object.keys(mapGadid).forEach(function(k){ var ap=mapGadid[k]; var rawAsasia = ap.galsaAsasia || ap.galsaAsasiya || ap['الجلسة الاساسية'] || ''; gadid+=zawgyCountForP1(ap, rawAsasia); });
-  })();}catch(e){}
+
+  var gadid=0; var seenGadid={};
+  motUnique.forEach(function(ap){
+    var d=getAsasiaDate(ap);
+    if(!d||!isSame(d)) return;
+    if(seenGadid[ap.id]) return;
+    var sabRaw=getSabiqaText(ap).toString().trim();
+    var sabNorm=sabRaw.replace(/ة/g,'ه').replace(/ى/g,'ي');
+    if(sabNorm.indexOf('جديده')>=0 || sabRaw.indexOf('جديدة')>=0 || sabRaw.indexOf('جديده')>=0){
+      gadid+=zawgyCountNormal(ap);
+      seenGadid[ap.id]=true;
+    }
+  });
+
   motUnique.forEach(function(ap){
     if(!ap.jalsat) return;
     ap.jalsat.forEach(function(j){
@@ -502,57 +508,85 @@ async function calc(){
       if(contains(combined,['للإعلان','للاعلان']) && !contains(combined,['إعادة','اعادة','إعاده','اعاده','أعادة'])){ t2.e3lan+=cntNorm; isCounted=true; }
       if(contains(combined,['تحقيق'])){ isCounted=true; }
       if(contains(combined,['رد و مخاصمة','رد ومخاصمة','مخاصمة'])){ t2.rad+=cntNorm; isCounted=true; }
-      if(combined.includes('ضم ملف') || combined.includes('لضم ملف') || combined.includes('ضم الملف')){ if(!combined.includes('ضم للاستئناف') && !combined.includes('ضم لاستئناف') && !combined.includes('ضم الاستئناف')){ isCounted=true; } } else if(combined.includes('ضم')){ if(combined.includes('للاستئناف') || combined.includes('لاستئناف') || combined.includes('الاستئناف')){ isCounted=true; } }
+      if(combined.includes('ضم')){ t2.damm+=cntNorm; isCounted=true; }
       if(!isCounted && combined.trim()!==''){ t2.asbab+=cntNorm; }
     });
   });
-  try{(function(){
-    t2.eada_e3lan = 0; var mapEada={};
-    function normAr(s){ if(!s) return ''; s=String(s); s=s.replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/[أإآ]/g,'ا').replace(/ـ/g,'').replace(/\s+/g,' ').trim().toLowerCase(); return s; }
-    mot.forEach(function(ap){
-      var rawAsasia = ap.galsaAsasia || ap.galsaAsasiya || ap['الجلسة الاساسية'] || ap['الجلسة الأساسية'] || ap.galsa || '';
-      var d = parseDate(rawAsasia); if(!d || !isSame(d)) return;
-      var sababText='';
-      if(ap.jalsat && ap.jalsat.length){ for(var jj=0;jj<ap.jalsat.length;jj++){ var j=ap.jalsat[jj]; var dj=parseDate(j.tarikh||''); if(!dj) continue; if(dj.y===d.y && dj.m===d.m && dj.d===d.d){ sababText=(j.sababTa2gil||j.sabab||'').toString(); break; } } }
-      if(!sababText){ sababText=(ap.sababTa2gil||ap.sabab||'').toString(); }
-      if(!sababText) return; var norm=normAr(sababText); if(!(norm.indexOf('اعاد')>=0 && norm.indexOf('اعلان')>=0)) return; if(norm.indexOf('اصل الصحيفه')>=0 && norm.indexOf('اعاد')===-1) return;
-      var raqm=String(ap.raqm||ap.id||'').trim(); var sana=String(ap.sana||ap['سنة الاستئناف']||'').trim(); var key=toEnNum(raqm)+'_'+toEnNum(sana); if(!key || key=='_') key=String(ap.id||''); if(!mapEada[key]) mapEada[key]=ap;
+
+  (function(){
+    t2.eada_e3lan = 0;
+    var seenEada={};
+    function normAr(s){
+      if(!s) return '';
+      s=String(s);
+      s=s.replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/[أإآ]/g,'ا').replace(/ـ/g,'').replace(/\s+/g,' ').trim().toLowerCase();
+      return s;
+    }
+    var variants=[
+      'اعاده اعلان','اعادة اعلان','إعادة إعلان','لإعادة الإعلان','لاعادة الاعلان','إعادة الاعلان','اعادة الاعلان',
+      'اعاده إعلان','أعاده اعلان','أعادة أعلان','أعادة إعلان','اعاده أعلان','لاعاده اعلان','لإعاده الإعلان','لأعادة الاعلان'
+    ];
+    var normVariants=variants.map(v=>normAr(v));
+    motUnique.forEach(function(ap){
+      var dAsasia = getAsasiaDate(ap);
+      if(!dAsasia) return;
+      if(!(dAsasia.m===mSel && dAsasia.y===ySel)) return;
+      var uniqKeyE=(ap.raqm||'')+'_'+(ap.sana||'');
+      if(seenEada[uniqKeyE]) return;
+      var lastText='';
+      if(ap.jalsat && ap.jalsat.length>0){
+        for(var ii=ap.jalsat.length-1; ii>=0; ii--){
+          var jj=ap.jalsat[ii];
+          var txt=(jj.sababTa2gil||jj.qarar||'').toString().trim();
+          if(txt){ lastText=txt; break; }
+        }
+      }else{
+        lastText=(ap.sababTa2gil||ap.qarar||'').toString();
+      }
+      var normLast=normAr(lastText);
+      var isEada=false;
+      for(var vi=0; vi<normVariants.length; vi++){
+        if(normLast.indexOf(normVariants[vi])>=0){ isEada=true; break; }
+      }
+      if(!isEada){
+        if(normLast.indexOf('اعلان')>=0 && normLast.indexOf('اعاد')>=0) isEada=true;
+      }
+      if(isEada){
+        if(normLast.indexOf('اعاد')===-1) isEada=false;
+      }
+      if(isEada){
+        seenEada[uniqKeyE]=true;
+        t2.eada_e3lan+=zawgyCountNormal(ap);
+      }
     });
-    var cntEada=0; Object.keys(mapEada).forEach(function(k){ var ap=mapEada[k]; var rawAsasia = ap.galsaAsasia || ap.galsaAsasiya || ap['الجلسة الاساسية'] || ''; cntEada+=zawgyCountForP1(ap, rawAsasia); }); t2.eada_e3lan=cntEada;
-  })();}catch(e){}
-  try{(function(){
-    var mapDamm={};
-    mot.forEach(function(ap){
-      var rawAsasia = ap.galsaAsasia || ap.galsaAsasiya || ap['الجلسة الاساسية'] || ap['الجلسة الأساسية'] || ap.galsa || '';
-      var d = parseDate(rawAsasia); if(!d || !isSame(d)) return;
-      var qararText='';
-      if(ap.jalsat && ap.jalsat.length){ for(var jj=0;jj<ap.jalsat.length;jj++){ var j=ap.jalsat[jj]; var dj=parseDate(j.tarikh||''); if(!dj) continue; if(dj.y===d.y && dj.m===d.m && dj.d===d.d){ qararText=(j.qarar||'')+' '+(j.sababTa2gil||'')+' '+(j.halat||''); break; } } }
-      if(!qararText){ qararText=(ap.qarar||'')+' '+(ap.sababTa2gil||'')+' '+(ap.halat||'')+' '+(ap.qararHokm||''); }
-      var qLow=qararText.toString();
-      if(!(qLow.indexOf('ضم ملف')>=0 || qLow.indexOf('لضم ملف')>=0 || qLow.indexOf('ضم الملف')>=0)) return;
-      if(qLow.indexOf('ضم للاستئناف')>=0 || qLow.indexOf('ضم لاستئناف')>=0 || qLow.indexOf('ضم الاستئناف')>=0) return;
-      if(qLow.indexOf('للاستئناف')>=0 && qLow.indexOf('ضم')>=0) { if(qLow.indexOf('لآخر')>=0 || qLow.indexOf('لاخر')>=0 || qLow.indexOf('رقم')>=0) return; }
-      var raqm=String(ap.raqm||ap.id||'').trim(); var sana=String(ap.sana||ap['سنة الاستئناف']||'').trim(); var key=toEnNum(raqm)+'_'+toEnNum(sana); if(!key || key=='_') key=String(ap.id||''); if(!mapDamm[key]) mapDamm[key]=ap;
-    });
-    var cntDamm=0; Object.keys(mapDamm).forEach(function(k){ var ap=mapDamm[k]; var rawAsasia = ap.galsaAsasia || ap.galsaAsasiya || ap['الجلسة الاساسية'] || ''; cntDamm+=zawgyCountForP1(ap, rawAsasia); }); t2.damm=cntDamm;
-  })();}catch(e){}
+  })();
+
   var mofradatGroups = {};
   var mofradatDebugList = [];
-  try{mot.forEach(function(ap){
-    var rawAsasia = ap.galsaAsasia || ap.galsaAsasiya || ap['الجلسة الاساسية'] || ap['الجلسة الأساسية'] || ap.galsa || '';
-    var d = parseDate(rawAsasia); if(!d || !isSame(d)) return;
+  motUnique.forEach(function(ap){
+    var dAsasiaMof = getAsasiaDate(ap);
+    if(!dAsasiaMof) return;
+    if(!isSame(dAsasiaMof)) return;
     var mofRaw = String(ap.mofradat||ap.mof||'').trim();
-    if(!(mofRaw.indexOf('لم ترد')>=0 || mofRaw.indexOf('لم يرد')>=0)) return;
-    var sababText='';
-    if(ap.jalsat && ap.jalsat.length){ for(var jj=0;jj<ap.jalsat.length;jj++){ var j=ap.jalsat[jj]; var dj=parseDate(j.tarikh||''); if(!dj) continue; if(dj.y===d.y && dj.m===d.m && dj.d===d.d){ sababText=(j.sababTa2gil||j.sabab||'')+' '+(j.qarar||''); break; } } }
-    if(!sababText){ sababText=(ap.sababTa2gil||ap.sabab||ap.qarar||'').toString(); }
-    if(sababText.indexOf('مفردات')===-1) return;
+    if(mofRaw==='وردت' || mofRaw==='ورد') return;
+    var sababTa2gilTextMof = '';
+    if(ap.jalsat && Array.isArray(ap.jalsat) && ap.jalsat.length>0){
+      var lastJmof = ap.jalsat[ap.jalsat.length-1];
+      sababTa2gilTextMof = (lastJmof.sababTa2gil||lastJmof.sabab||'').toString();
+    }else{
+      sababTa2gilTextMof = (ap.sababTa2gil||ap.sabab||'').toString();
+    }
+    if(sababTa2gilTextMof.indexOf('مفردات')===-1) return;
     var gazKeyMof = getGazKeyNormalized(ap.raqmAwal, ap.sanaAwal, ap.mahkamaAwal||ap.mahkama);
     if(!gazKeyMof) gazKeyMof = 'NO_GAZ_'+toEnNum(ap.raqm)+'/'+toEnNum(ap.sana);
-    if(!mofradatGroups[gazKeyMof]){ mofradatGroups[gazKeyMof]=[]; mofradatDebugList.push(ap.raqm+'/'+ap.sana+' -> '+gazKeyMof); }
+    if(!mofradatGroups[gazKeyMof]){
+      mofradatGroups[gazKeyMof]=[];
+      mofradatDebugList.push(ap.raqm+'/'+ap.sana+' -> '+gazKeyMof);
+    }
     mofradatGroups[gazKeyMof].push(ap);
   });
-  (function(){ var cntMof=0; Object.keys(mofradatGroups).forEach(function(gk){ var list=mofradatGroups[gk]; if(!list || !list.length) return; var ap=list[0]; var rawAsasia = ap.galsaAsasia || ap.galsaAsasiya || ap['الجلسة الاساسية'] || ''; cntMof+=zawgyCountForP1(ap, rawAsasia); }); t2.mofradat=cntMof; })();}catch(e){}
+  t2.mofradat = Object.keys(mofradatGroups).length;
+
   var mahgozNew=0;
   var seenMahgoz={};
   motBest.forEach(function(ap){
@@ -578,6 +612,7 @@ async function calc(){
     mahgozNew+=zawgyCountNormal(ap);
   });
   mahgoz=mahgozNew;
+
   var shatbNew=0;
   var seenShatb={};
   motUnique.forEach(function(ap){
@@ -599,6 +634,7 @@ async function calc(){
     shatbNew+=zawgyCountOne(ap);
   });
   shatb=shatbNew;
+
   var egmalyCalc = moqadamFinal - (mahgoz + shatb + ehala + waqf);
   if(egmalyCalc < 0) egmalyCalc = 0;
   var sumT2WithoutAsbab = t2.khobra + t2.shar3y + t2.mofradat + t2.mozakerat + t2.mostanadat + t2.e3lan + t2.eada_e3lan + t2.tahqiq + t2.rad + t2.damm;
@@ -606,6 +642,7 @@ async function calc(){
   if(asbabNeeded < 0) asbabNeeded = 0;
   t2.asbab = asbabNeeded;
   t2.egmaly = sumT2WithoutAsbab + t2.asbab;
+
 function datesEqual(a,b){a=cleanDate(a);b=cleanDate(b);if(!a||!b)return false;var pa=a.split('/').map(Number),pb=b.split('/').map(Number);return pa[0]==pb[0]&&pa[1]==pb[1]&&pa[2]==pb[2];}
 function getCasesForDateFuture(DATA, targetStr){
   var t=parseDateStr(targetStr); if(!t) return [];
@@ -631,14 +668,18 @@ function getCasesForDateFuture(DATA, targetStr){
   var futureDatesSet={};
   var motadawalFuture=0; var motadawalFutureCases=0; var futureSamples=[];
   var allMapFuture={};
+  function isGedidaText(txt){
+    if(!txt) return false;
+    txt = String(txt);
+    var cleaned = txt.replace(/تجديد/g,'').replace(/مجدد/g,'').replace(/التجديد/g,'');
+    return cleaned.indexOf('جديد')>=0;
+  }
   function isGedidaCase(ap){
-    var txt = (ap.galsaSabiqa||ap['الجلسة السابقة']||ap.galsaSabiqaText||ap.sabiqa||ap.sabika||'').toString();
-    if(txt.indexOf('جديد')>=0) return true;
+    if(isGedidaText(ap.galsaSabiqa||ap['الجلسة السابقة']||ap.galsaSabiqaText||ap.sabiqa||ap.sabika||'')) return true;
     if(ap.jalsat && ap.jalsat.length){
       for(var _gi=0; _gi<ap.jalsat.length; _gi++){
         var _gj=ap.jalsat[_gi];
-        var _gs = (_gj.galsaSabiqa||_gj.sabiqa||'').toString();
-        if(_gs.indexOf('جديد')>=0) return true;
+        if(isGedidaText(_gj.galsaSabiqa||_gj.sabiqa||'')) return true;
       }
     }
     return false;
@@ -674,6 +715,7 @@ function getCasesForDateFuture(DATA, targetStr){
     }
   });
   var futureDatesList=Object.keys(futureDatesSet).sort();
+
   var monthNames=['','يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
   var monthName = monthNames[mSel] || mSel;
   var weekRaw = (daira.week||'').toString().trim();
@@ -682,42 +724,86 @@ function getCasesForDateFuture(DATA, targetStr){
   var dairaNum = (daira.daira||'32').toString().replace(/أحوال/g,'').replace(/[^0-9]/g,'').trim();
   if(!dairaNum) dairaNum='32';
   var aminName = (daira.aminSir||'').trim();
-  try{ var infoEl=document.getElementById('info'); if(infoEl){ infoEl.innerText=''; infoEl.style.display='none'; } }catch(e){}
 
-  /* ===== الورقة الأولى الجديدة - مع الهيئة ===== */
-  var hayaMap = {};
-  for(var hi=0; hi<sortedDates.length; hi++){
-    var hDate = sortedDates[hi];
-    var hObj = await loadHayaFromDB(hDate, dairaNum);
-    hayaMap[hDate] = attendanceFromHaya(hObj);
-  }
-  var todayD = new Date();
-  var todayStr = todayD.getDate()+'/'+(todayD.getMonth()+1)+'/'+todayD.getFullYear();
-  var yearText = toAr(ySel);
-  if(mSel>=10){ yearText = toAr(ySel)+' / '+toAr(ySel+1); }
+  document.getElementById('info').innerText='دائرة '+toAr(dairaNum)+' - مقدم:'+toAr(moqadamFinal)+' = مؤجل:'+toAr(t2.egmaly)+' + محجوز:'+toAr(mahgoz)+' + شطب:'+toAr(shatb)+' + وقف:'+toAr(waqf)+' - متداول مستقبلي:'+toAr(motadawalFuture)+' ('+toAr(motadawalFutureCases)+' قضية) - قضاة:'+toAr(daira.judges.length)+' - اليوم:'+todayObj.toLocaleDateString('ar-EG')+' - عينات مستقبلية:'+futureSamples.join(' | ');
+
+  var perDateMahgoz={};
+  motBest.forEach(function(ap){
+    var d=getAsasiaDateFixed(ap);
+    if(!d||!isSame(d)) return;
+    var combinedMah='';
+    if(ap.jalsat && ap.jalsat.length>0){
+      var lastJMah=ap.jalsat[ap.jalsat.length-1];
+      for(var i=ap.jalsat.length-1;i>=0;i--){
+        var jj=ap.jalsat[i];
+        if(((jj.qarar||'').indexOf('حجز')>=0)||((ap.qararHokm||'').indexOf('حجز')>=0)){ lastJMah=jj; break; }
+      }
+      combinedMah=(lastJMah.qarar||'')+' '+(lastJMah.sababTa2gil||'')+' '+(ap.qararHokm||'')+' '+(lastJMah.halat||'');
+    }else{
+      combinedMah=(ap.qarar||'')+' '+(ap.qararHokm||'')+' '+(ap.sababTa2gil||'')+' '+(ap.halat||'');
+    }
+    if(combinedMah.indexOf('إعادة للمرافعة')>=0 || combinedMah.indexOf('اعادة للمرافعة')>=0 || combinedMah.indexOf('اعاده للمرافعة')>=0) return;
+    if(!(combinedMah.indexOf('حجز للحكم')>=0 || combinedMah.indexOf('محجوز للحكم')>=0)) return;
+    var k=d.str;
+    if(!perDateMahgoz[k]) perDateMahgoz[k]=0;
+    perDateMahgoz[k]+=zawgyCountNormal(ap);
+  });
+
+  var yearDisplay = toAr(ySel);
+  if(mSel>=10){ yearDisplay = toAr(ySel)+' ، '+toAr(ySel+1); }
+  var todayStr = toAr(todayObj.getDate())+' / '+toAr(todayObj.getMonth()+1)+' / '+toAr(todayObj.getFullYear());
+
   var html='';
-  html+='<div class="page p1" style="font-family:Arial;font-weight:bold">';
-  html+='<div style="text-align:right;font-size:18px;line-height:1.6">وزارة العدل<br>محكمة استئناف القاهرة<br>إدارة الإحصاء القضائي</div>';
-  html+='<div style="text-align:center;font-size:22px;margin-top:6px"><u>بيان إحصائي</u></div>';
-  html+='<div style="text-align:center;font-size:22px"><u>من الدائرة '+toAr(dairaNum)+' عن شهر '+monthName+' '+toAr(mSel)+' سنة '+yearText+'</u></div>';
-  html+='<div style="text-align:center;font-size:18px;margin-top:20px">الأسبوع / '+weekClean+'</div>';
-  html+='<div style="display:flex;gap:40px;margin-top:10px;align-items:stretch;justify-content:center">';
-  // يمين - توزيع الأحكام
-  html+='<div style="border:2px solid #000;box-sizing:border-box;width:300px"><div style="text-align:center;font-size:22px;padding:8px;line-height:1.4">توزيع<br>الأحكام التي<br>صدرت في بحر الشهر<br>حسب المحاكم<br>الابتدائية</div><table style="width:100%"><tr><th style="width:135px"></th><th style="width:55px">تأييد</th><th style="width:55px">تعديل</th><th style="width:55px">إلغاء</th></tr>';
-  html+='<tr><td style="text-align:right">1- مصر................</td><td>'+toArDisplay(taeid_fixed)+'</td><td>'+toArDisplay(taedil)+'</td><td>'+toArDisplay(elghaa)+'</td></tr>';
-  html+='<tr><td style="text-align:right">2- الجيزة................</td><td></td><td></td><td></td></tr>';
-  html+='<tr><td style="text-align:right">المجموع................</td><td colspan="3" style="text-align:center">'+toArDisplay(qat3y)+'</td></tr>';
+  html+='<div class="page p1">'
+    +'<div style="text-align:right;line-height:1.8;font-weight:bold;font-size:14px;font-family:Rail,Cairo,Arial">'
+    +'وزارة العدل<br>محكمة استئناف القاهرة<br>ادارة الاحصاء والتقارير والنشر الالكتروني<br>مأمورية/ القاهرة الجديدة<br>الأسبوع / '+weekClean
+    +'</div>'
+    +'<div style="text-align:center;margin-top:14px">'
+    +'<div style="font-weight:bold;font-size:19px;text-decoration:underline;font-family:Rail,Cairo,Arial">بيان إحصائي بالجلسات</div>'
+    +'</div>'
+    +'<div style="margin-top:10px;font-weight:bold;font-size:16px;display:flex;justify-content:flex-start;align-items:center;gap:8px;flex-wrap:wrap;direction:rtl;text-align:right;font-family:Rail,Cairo,Arial">'
+    +'<span>من الدائرة</span><span style="border:2px solid #000;min-width:36px;display:inline-block;text-align:center;padding:2px 8px;background:#fff">'+toAr(dairaNum)+'</span>'
+    +'<span>عن شهر</span><span style="border:2px solid #000;min-width:36px;display:inline-block;text-align:center;padding:2px 8px;background:#fff">'+toAr(mSel)+'</span>'
+    +'<span>سنة</span><span>'+yearDisplay+'</span>'
+    +'</div>'
+    +'<div style="display:flex;gap:10px;margin-top:22px;justify-content:space-between;flex-wrap:nowrap;align-items:flex-start;direction:rtl">'
+    +'<div style="width:48%;border:2px solid #000;box-sizing:border-box">'
+    +'<div style="text-align:center;font-weight:bold;padding:8px;border-bottom:2px solid #000;font-size:13px;line-height:1.4;font-family:Rail,Cairo,Arial">توزيع الأحكام التي صدرت في بحر الشهر حسب المحاكم الابتدائية</div>'
+    +'<table><tr><th>الأعضاء</th><th>قطعي</th><th>تمهيدي</th><th>اعادة مرافعة</th><th>مد الاجل</th></tr>';
+  codes.forEach(function(cd){
+    html+='<tr><td>'+cd+'</td><td>'+toArDisplay(members[cd].qat)+'</td><td>'+toArDisplay(members[cd].tam)+'</td><td>'+toArDisplay(members[cd].eada)+'</td><td>'+toArDisplay(members[cd].mad)+'</td></tr>';
+  });
+  var totalTam = tam_akhra + tam_khobra;
+  html+='<tr style="background:#e8e8e8"><td>الإجمالي</td><td>'+toArDisplay(qat3y)+'</td><td>'+toArDisplay(totalTam)+'</td><td>'+toArDisplay(eada)+'</td><td>'+toArDisplay(mad)+'</td></tr>';
+  html+='<tr style="background:#e8e8e8"><td>المجموع</td><td>'+toArDisplay(qat3y)+'</td><td>'+toArDisplay(totalTam)+'</td><td>'+toArDisplay(eada)+'</td><td>'+toArDisplay(mad)+'</td></tr>';
   html+='</table></div>';
-  // شمال - بيان الجلسات
-  html+='<div style="border:2px solid #000;box-sizing:border-box;flex:1"><div style="text-align:center;font-size:22px;padding:8px">بيان بجلسات الشهر</div><table style="width:100%"><tr><th style="width:120px">تاريخ الجلسة</th><th style="width:120px">جملة قضايا الجلسة</th><th>حضور الأعضاء</th></tr>';
-  sortedDates.forEach(function(d){ html+='<tr><td>'+toAr(d)+'</td><td>'+toArDisplay(perDateCount[d])+'</td><td>'+(hayaMap[d]||'&nbsp;')+'</td></tr>'; });
-  for(var i2=sortedDates.length;i2<9;i2++) html+='<tr><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td></tr>';
-  html+='<tr style="background:#eee"><td>جملة الجلسات</td><td style="font-size:22px">'+toArDisplay(totalJalasat)+'</td><td></td></tr></table></div>';
+
+  html+='<div style="width:48%;border:2px solid #000;box-sizing:border-box">'
+    +'<div style="text-align:center;font-weight:bold;padding:8px;border-bottom:2px solid #000;font-size:13px;font-family:Rail,Cairo,Arial">بيان بجلسات الشهر</div>'
+    +'<table><tr><th>تاريخ الجلسة</th><th>حضور الأعضاء<br>A,B,C,D,E,F</th><th>جملة قضايا الجلسة</th><th>محجوز للحكم</th></tr>';
+  sortedDates.forEach(function(d){
+    var dObj=parseDate(d);
+    var hadirSet={}; var hadirList=[];
+    ahkamUnique.forEach(function(h){
+      var dh=parseDate(getAhkamDate(h));
+      if(!dh||!dObj) return;
+      if(dh.str!==d && !(dh.y===dObj.y && dh.m===dObj.m && dh.d===dObj.d)) return;
+      var codeH=(h.code||h.qadyCode||'').toString().trim().toUpperCase().replace(/[^A-G]/g,'');
+      if(!codeH){ var mm=(h.code||'').toString().toUpperCase().match(/[A-G]/); if(mm) codeH=mm[0]; }
+      if(!codeH) return;
+      if(!hadirSet[codeH]){ hadirSet[codeH]=true; hadirList.push(codeH); }
+    });
+    hadirList.sort();
+    var hadirStr=hadirList.join('،');
+    html+='<tr><td>'+toAr(d)+'</td><td>'+(hadirStr? hadirStr : '&nbsp;')+'</td><td>'+toArDisplay(perDateCount[d])+'</td><td>'+toArDisplay(perDateMahgoz[d]||0)+'</td></tr>';
+  });
+  for(var i=sortedDates.length;i<6;i++){ html+='<tr><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td></tr>'; }
+  html+='<tr style="background:#eee"><td colspan="2" style="font-size:16px;font-weight:bold">جملة<br>الجلسات</td><td colspan="2" style="text-align:center;font-size:16px">'+toArDisplay(totalJalasat)+'</td></tr>';
+  html+='</table></div>';
   html+='</div>';
-  html+='<div class="footer" style="margin-top:20px"><div>تحريرا في '+toAr(todayStr)+'</div><div style="margin-left:180px">أمين السر / '+(aminName? aminName : '')+'</div></div>';
+  html+='<div class="footer" style="margin-top:18px;direction:rtl;display:flex;justify-content:space-between"><div>تحريرا في '+todayStr+'</div><div style="margin-left:80px">أمين السر / '+(aminName? aminName : '')+'</div></div>';
   html+='</div>';
 
-  /* ===== الورقة الثانية - كما هي في القديم ===== */
   var judgesHtml='';
   var judgeList = (daira.judges && daira.judges.length>0) ? daira.judges : [];
   judgesHtml+='<div style="width:360px">';
@@ -727,6 +813,7 @@ function getCasesForDateFuture(DATA, targetStr){
     judgesHtml+='<div style="display:flex;align-items:center;gap:0;margin-bottom:10px;white-space:nowrap;line-height:1.2"><span style="width:120px;flex-shrink:0;text-align:right;font-weight:bold;font-size:14px;font-family:Rail,Cairo,Arial">السيد المستشار /</span><span style="flex:1;min-width:170px;font-weight:bold;font-size:14px;font-family:Rail,Cairo,Arial;text-align:right;direction:rtl">'+displayName+'</span></div>';
   }
   judgesHtml+='</div>';
+
   var topBoxesHtml = ''
     + '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:flex-start;margin-top:12px;font-size:14px">'
     + '<span style="font-weight:bold;font-size:14px">إجمالي المتداول /</span>'
@@ -742,10 +829,12 @@ function getCasesForDateFuture(DATA, targetStr){
     + '<span>=</span>'
     + '<span class="box-val-noborder" style="min-width:40px">&nbsp;</span>'
     + '</div>';
+
   html+='<div class="page p2"><div style="display:flex;justify-content:space-between;border-bottom:2px solid #000;padding:6px" class="small"><div style="text-align:right">محكمة استئناف القاهرة<br>مأمورية القاهرة الجديدة<br>إدارة الإحصاء القضائي<br><br>شهر '+monthName+' لعام '+toAr(ySel)+'<br>الأسبوع / '+weekClean+'<br>الدائرة / '+toAr(dairaNum)+' أحوال<br>'+topBoxesHtml+'</div><div style="text-align:left">'+judgesHtml+'</div></div>';
-  html+='<table><tr class="shaded"><th colspan="3" style="border:none;background:transparent"></th><th colspan="2">مد الأجل</th><th>A</th><th style="background:#fff!important">'+toArDisplay(members.A.mad)+'</th><th>B</th><th style="background:#fff!important">'+toArDisplay(members.B.mad)+'</th><th>C</th><th style="background:#fff!important">'+toArDisplay(members.C.mad)+'</th><th>D</th><th style="background:#fff!important">'+toArDisplay(members.D.mad)+'</th><th>E</th><th style="background:#fff!important">'+toArDisplay(members.E.mad)+'</th><th>F</th><th style="background:#fff!important">'+toArDisplay(members.F.mad)+'</th><th>G</th><th style="background:#fff!important">'+toArDisplay(members.G.mad)+'</th><th colspan="6" style="border:none;background:transparent"></th></tr><tr class="shaded"><th rowspan="2">مقدم</th><th rowspan="2">جديد</th><th rowspan="2">قطعي</th><th colspan="2">تمهيدي</th><th colspan="2">الرئيس (A)</th><th colspan="2">اليمين (B)</th><th colspan="2">اليسار (C)</th><th colspan="2">الرابع (D)</th><th colspan="2">الخامس (E)</th><th colspan="2">السادس (F)</th><th colspan="2">السابع (G)</th><th rowspan="2">إعادة للمرافعة</th><th rowspan="2">مد أجل</th><th rowspan="2">شطب</th><th rowspan="2">إحالة</th><th rowspan="2">محجوز للحكم</th><th rowspan="2">وقف</th></tr><tr class="shaded"><th>أخرى</th><th>خبراء</th><th>ق</th><th>ت</th><th>ق</th><th>ت</th><th>ق</th><th>ت</th><th>ق</th><th>ت</th><th>ق</th><th>ت</th><th>ق</th><th>ت</th><th>ق</th><th>ت</th></tr>';
+  html+='<table><tr class="shaded"><th rowspan="2">مقدم</th><th rowspan="2">جديد</th><th rowspan="2">قطعي</th><th colspan="2">تمهيدي</th><th colspan="2">الرئيس (A)</th><th colspan="2">اليمين (B)</th><th colspan="2">اليسار (C)</th><th colspan="2">الرابع (D)</th><th colspan="2">الخامس (E)</th><th colspan="2">السادس (F)</th><th colspan="2">السابع (G)</th><th rowspan="2">إعادة للمرافعة</th><th rowspan="2">مد أجل</th><th rowspan="2">شطب</th><th rowspan="2">إحالة</th><th rowspan="2">محجوز للحكم</th><th rowspan="2">وقف</th></tr><tr class="shaded"><th>أخرى</th><th>خبراء</th><th>ق</th><th>ت</th><th>ق</th><th>ت</th><th>ق</th><th>ت</th><th>ق</th><th>ت</th><th>ق</th><th>ت</th><th>ق</th><th>ت</th><th>ق</th><th>ت</th></tr>';
   html+='<tr><td>'+toArDisplay(moqadamFinal)+'</td><td>'+toArDisplay(gadid)+'</td><td>'+toArDisplay(qat3y)+'</td><td>'+toArDisplay(tam_akhra)+'</td><td>'+toArDisplay(tam_khobra)+'</td><td>'+toArDisplay(members.A.qat)+'</td><td>'+toArDisplay(members.A.tam)+'</td><td>'+toArDisplay(members.B.qat)+'</td><td>'+toArDisplay(members.B.tam)+'</td><td>'+toArDisplay(members.C.qat)+'</td><td>'+toArDisplay(members.C.tam)+'</td><td>'+toArDisplay(members.D.qat)+'</td><td>'+toArDisplay(members.D.tam)+'</td><td>'+toArDisplay(members.E.qat)+'</td><td>'+toArDisplay(members.E.tam)+'</td><td>'+toArDisplay(members.F.qat)+'</td><td>'+toArDisplay(members.F.tam)+'</td><td>'+toArDisplay(members.G.qat)+'</td><td>'+toArDisplay(members.G.tam)+'</td><td>'+toArDisplay(eada)+'</td><td>'+toArDisplay(mad)+'</td><td>'+toArDisplay(shatb)+'</td><td>'+toArDisplay(ehala)+'</td><td>'+toArDisplay(mahgoz)+'</td><td>'+toArDisplay(waqf)+'</td></tr>';
   html+='</table><div style="border:2px solid #000;margin-top:8px"><table><tr class="shaded"><th colspan="2">تقرير</th><th rowspan="2">مفردات</th><th rowspan="2">مذكرات</th><th rowspan="2">مستندات</th><th rowspan="2">اعلان</th><th rowspan="2">إعادة إعلان</th><th rowspan="2">تحقيق</th><th rowspan="2">رد و مخاصمة</th><th rowspan="2">ضم ملف</th><th rowspan="2">أسباب أخرى</th><th rowspan="2">اجمالي المؤجل</th></tr><tr class="shaded"><th>خبراء</th><th>طلب شرعي</th></tr><tr><td>'+toArDisplay(t2.khobra)+'</td><td>'+toArDisplay(t2.shar3y)+'</td><td>'+toArDisplay(t2.mofradat)+'</td><td>'+toArDisplay(t2.mozakerat)+'</td><td>'+toArDisplay(t2.mostanadat)+'</td><td>'+toArDisplay(t2.e3lan)+'</td><td>'+toArDisplay(t2.eada_e3lan)+'</td><td>'+toArDisplay(t2.tahqiq)+'</td><td>'+toArDisplay(t2.rad)+'</td><td>'+toArDisplay(t2.damm)+'</td><td>'+toArDisplay(t2.asbab)+'</td><td>'+toArDisplay(t2.egmaly)+'</td></tr></table></div><div class="footer"><div>٢<br>أمين السر / '+(aminName? aminName : '')+'<br>التاريخ: &nbsp;&nbsp; / &nbsp;&nbsp; / '+toAr(ySel)+'</div></div></div>';
+
   function getSabiqaText(ap){
     var cand=[ap.galsaSabiqa, ap['الجلسة السابقة'], ap.galsaSabiqaText, ap.sabiqa, ap['الجلسه السابقه'], ap.sabika, ap.sabikaText];
     var txt='';
@@ -758,23 +847,33 @@ function getCasesForDateFuture(DATA, targetStr){
     return txt;
   }
   var mnDawa2er=0, mo3agalWaqf=0, mogadadShatb=0;
-  try{(function(){
-    var mapDawa2er={}, mapMo3agal={}, mapMogadad={};
-    mot.forEach(function(ap){
-      var rawAsasia = ap.galsaAsasia || ap.galsaAsasiya || ap['الجلسة الاساسية'] || ap['الجلسة الأساسية'] || ap.galsa || '';
-      var d = parseDate(rawAsasia); if(!d || !isSame(d)) return;
-      var sabiqa = (ap.galsaSabiqa || ap['الجلسة السابقة'] || ap.galsaSabiqaText || ap.sabiqa || ap.sabika || '');
-      if(!sabiqa || String(sabiqa).trim()===''){ if(ap.jalsat && ap.jalsat.length){ for(var jj=0;jj<ap.jalsat.length;jj++){ var j=ap.jalsat[jj]; var dj=parseDate(j.tarikh||''); if(!dj) continue; if(dj.y===d.y && dj.m===d.m && dj.d===d.d){ if(j.galsaSabiqa) sabiqa=j.galsaSabiqa; else if(j.sabiqa) sabiqa=j.sabiqa; break; } } } }
-      if(!sabiqa) return; var sabiqaLower=sabiqa.toString();
-      var raqm=String(ap.raqm||ap.id||'').trim(); var sana=String(ap.sana||ap['سنة الاستئناف']||'').trim(); var key=toEnNum(raqm)+'_'+toEnNum(sana); if(!key || key=='_') key=String(ap.id||'');
-      if(sabiqaLower.indexOf('محال')>=0 && sabiqaLower.indexOf('دائرة')>=0){ if(sabiqaLower.indexOf('محالة من دائرة')>=0 || sabiqaLower.indexOf('محال من دائرة')>=0 || sabiqaLower.indexOf('محالة من دوائر')>=0 || (sabiqaLower.indexOf('محال')>=0 && sabiqaLower.indexOf('أخرى')>=0)){ if(!mapDawa2er[key]) mapDawa2er[key]=ap; return; } }
-      if(sabiqaLower.indexOf('تعجيل')>=0 && (sabiqaLower.indexOf('الوقف')>=0 || sabiqaLower.indexOf('الانقطاع')>=0)){ if(!mapMo3agal[key]) mapMo3agal[key]=ap; return; }
-      if((sabiqaLower.indexOf('تجديد')>=0 && sabiqaLower.indexOf('الشطب')>=0) || (sabiqaLower.indexOf('مجدد')>=0 && sabiqaLower.indexOf('الشطب')>=0) || sabiqaLower.indexOf('التجديد من الشطب')>=0){ if(!mapMogadad[key]) mapMogadad[key]=ap; return; }
-    });
-    Object.keys(mapDawa2er).forEach(function(k){ var ap=mapDawa2er[k]; var rawAsasia = ap.galsaAsasia || ap.galsaAsasiya || ap['الجلسة الاساسية'] || ''; mnDawa2er+=zawgyCountForP1(ap, rawAsasia); });
-    Object.keys(mapMo3agal).forEach(function(k){ var ap=mapMo3agal[k]; var rawAsasia = ap.galsaAsasia || ap.galsaAsasiya || ap['الجلسة الاساسية'] || ''; mo3agalWaqf+=zawgyCountForP1(ap, rawAsasia); });
-    Object.keys(mapMogadad).forEach(function(k){ var ap=mapMogadad[k]; var rawAsasia = ap.galsaAsasia || ap.galsaAsasiya || ap['الجلسة الاساسية'] || ''; mogadadShatb+=zawgyCountForP1(ap, rawAsasia); });
-  })();}catch(e){}
+  var seenWared={};
+  motUnique.forEach(function(ap){
+    var dAsasia=getAsasiaDate(ap);
+    if(!dAsasia) return;
+    if(!isSame(dAsasia)) return;
+    if(seenWared[ap.id]) return;
+    var sabiqa=getSabiqaText(ap);
+    var sabiqaLower=sabiqa.toString();
+    if(sabiqaLower.indexOf('محال')>=0 && sabiqaLower.indexOf('دائرة')>=0){
+      if(sabiqaLower.indexOf('محالة من دائرة')>=0 || sabiqaLower.indexOf('محال من دائرة')>=0 || sabiqaLower.indexOf('محالة من دوائر')>=0 || (sabiqaLower.indexOf('محال')>=0 && sabiqaLower.indexOf('أخرى')>=0)){
+        mnDawa2er+=zawgyCountNormal(ap);
+        seenWared[ap.id]=true;
+        return;
+      }
+    }
+    if(sabiqaLower.indexOf('تعجيل')>=0 && sabiqaLower.indexOf('الوقف')>=0){
+      mo3agalWaqf+=zawgyCountNormal(ap);
+      seenWared[ap.id]=true;
+      return;
+    }
+    if((sabiqaLower.indexOf('تجديد')>=0 && sabiqaLower.indexOf('الشطب')>=0) || (sabiqaLower.indexOf('مجدد')>=0 && sabiqaLower.indexOf('الشطب')>=0) || sabiqaLower.indexOf('التجديد من الشطب')>=0){
+      mogadadShatb+=zawgyCountNormal(ap);
+      seenWared[ap.id]=true;
+      return;
+    }
+  });
+
   var tamEgmalyP3 = (tam_akhra + tam_khobra);
   var tahqiqP3 = t2.tahqiq;
   html+='<div class="page p3">'
@@ -796,6 +895,7 @@ function getCasesForDateFuture(DATA, targetStr){
   'تحريرا في &nbsp;&nbsp;&nbsp;&nbsp; / &nbsp;&nbsp;&nbsp;&nbsp; / '+toAr(ySel)+''+
   '</div>'
   +'<div class="footer"><div></div><div>٣</div></div></div>';
+
   document.getElementById('out').innerHTML=html;
 }
 (function(){
@@ -805,9 +905,8 @@ function getCasesForDateFuture(DATA, targetStr){
   if(mEl) mEl.value = now.getMonth()+1;
   if(yEl) yEl.value = now.getFullYear();
 })();
-try{ calc().catch(function(e){ console.error(e); var el=document.getElementById('out'); if(el && !el.innerHTML){ el.innerHTML='<div style="color:red;text-align:center;padding:20px">حصل خطأ في الحساب: '+(e && e.message ? e.message : e)+'</div>'; } }); }catch(e){ console.error(e); }
+calc();
 window.onbeforeprint=function(){window._oldTitle=document.title;document.title=' ';};
 window.onafterprint=function(){if(window._oldTitle) document.title=window._oldTitle;};
-window.addEventListener('error', function(ev){ try{ var el=document.getElementById('out'); if(el && !el.innerHTML){ el.innerHTML='<div style="color:red;text-align:center;padding:20px">حصل خطأ: '+(ev.message||'error')+'</div>'; } }catch(e){} });
 </script>
 </body></html>
