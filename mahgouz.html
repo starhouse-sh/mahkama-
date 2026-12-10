@@ -2,7 +2,6 @@
 <html lang="ar" dir="rtl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>المحجوز - د32 - أحكام فقط</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <style>
 *{box-sizing:border-box;font-family:Tahoma}body{background:#d0d8e2;padding:4px;margin:0;direction:rtl}
 header{background:#0f1f3a;color:#ffd966;padding:10px;border-radius:8px;text-align:center;font-weight:900;font-size:18px;position:sticky;top:0;z-index:20}
@@ -262,25 +261,39 @@ async function sendWhatsApp(){
   var mVal=document.getElementById('m').value, yVal=document.getElementById('y').value;
   var el=document.getElementById('res');
   if(!el){alert('ابحث أولا');return;}
-  try{ document.getElementById('info').textContent='⏳ جاري تجهيز الجدول...'; }catch(e){}
-  var canvas=await html2canvas(el,{scale:2,backgroundColor:'#ffffff',useCORS:true});
-  var imgData=canvas.toDataURL('image/png');
-  var pdf=new jspdf.jsPDF('l','mm','a4');
-  var pw=pdf.internal.pageSize.getWidth(), ph=pdf.internal.pageSize.getHeight();
-  var ratio=Math.min(pw/canvas.width*25.4/2, ph/canvas.height*25.4/2);
-  var w=canvas.width*ratio/25.4*10, h=canvas.height*ratio/25.4*10;
-  if(w>pw) w=pw; if(h>ph) h=ph;
-  pdf.addImage(imgData,'PNG',(pw-w)/2,10,w,h);
-  var blob=pdf.output('blob');
-  var fileName='Mahgouz-'+yVal+'-'+mVal+'.pdf';
-  var file=new File([blob],fileName,{type:'application/pdf'});
-  if(navigator.share && navigator.canShare && navigator.canShare({files:[file]})){
-    try{ await navigator.share({files:[file],title:'المحجوز '+mVal+' / '+yVal}); }catch(e){}
-  } else {
-    var a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=fileName; a.click();
-    alert('اتحمل PDF بالجدول زي ما هو، ابعته واتساب من الاستوديو / الملفات');
+  var totalFiles=0, totalMonzam=0;
+  var keys=Object.keys(LAST_CODES);
+  for(var ki=0;ki<keys.length;ki++){ var arr=LAST_CODES[keys[ki]]; totalFiles+=arr.length; for(var ii=0;ii<arr.length;ii++){ totalMonzam+=getDammList(arr[ii]).length; } }
+  var totalAppeals=totalFiles+totalMonzam;
+  try{ document.getElementById('info').textContent='⏳ جاري تجهيز الصورة...'; }catch(e){}
+  var wrap=document.createElement('div');
+  wrap.style.cssText='background:#ffffff;padding:12px;direction:rtl;font-family:Tahoma;width:1000px;';
+  var head=document.createElement('div');
+  head.style.cssText='background:#0f1f3a;color:#ffd966;text-align:center;padding:14px;border-radius:10px;margin-bottom:10px;';
+  head.innerHTML='<div style="font-size:26px;font-weight:900">⚖ أحكام شهر '+toAr(mVal)+' لسنة '+toAr(yVal)+'</div><div style="font-size:20px;font-weight:900;margin-top:8px;color:#ffffff">عدد '+toAr(totalFiles)+' ملف - عدد '+toAr(totalAppeals)+' استئناف</div>';
+  wrap.appendChild(head);
+  var clone=el.cloneNode(true);
+  clone.style.cssText='background:#ffffff;padding:8px;border-radius:10px;';
+  wrap.appendChild(clone);
+  wrap.style.position='fixed'; wrap.style.left='-9999px'; wrap.style.top='0';
+  document.body.appendChild(wrap);
+  try{
+    var canvas=await html2canvas(wrap,{scale:2,backgroundColor:'#ffffff',useCORS:true});
+    document.body.removeChild(wrap);
+    var blob=await new Promise(function(res){ canvas.toBlob(res,'image/png'); });
+    var fileName='Mahgouz-'+yVal+'-'+mVal+'.png';
+    var file=new File([blob],fileName,{type:'image/png'});
+    if(navigator.share && navigator.canShare && navigator.canShare({files:[file]})){
+      try{ await navigator.share({files:[file],title:'أحكام شهر '+mVal+' لسنة '+yVal}); }catch(e){}
+    } else {
+      var a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=fileName; a.click();
+      alert('اتحملت صورة بالجدول زي ما هو، ابعتها واتساب من الاستوديو / الملفات');
+    }
+    try{ document.getElementById('info').textContent='✅ تم تجهيز الصورة'; }catch(e){}
+  }catch(e){
+    try{ document.body.removeChild(wrap); }catch(err){}
+    alert('فشل تجهيز الصورة: '+e.message);
   }
-  try{ document.getElementById('info').textContent='✅ تم تجهيز الجدول'; }catch(e){}
 }
 window.onload=function(){var now=new Date();var nm=new Date(now.getFullYear(),now.getMonth()+1,1);document.getElementById('m').value=nm.getMonth()+1;document.getElementById('y').value=nm.getFullYear();loadFromDrive(false);};
 </script></body></html>
