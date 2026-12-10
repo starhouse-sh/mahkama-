@@ -72,6 +72,36 @@ async function getAhkam(){
     rq.onerror=()=>r([]);
   });
 }
+
+/* ===== الهيئة المؤقتة - قراءة فقط من d32store - بدون تغيير إصدار DB ===== */
+function hayaKeyForDate(dateVal, dairaNum){
+  var cd = cleanDate(dateVal||'');
+  if(!cd) return '';
+  var parts = cd.split('/');
+  var iso = parts[0]+'-'+parts[1]+'-'+parts[2];
+  return 'D'+(dairaNum||'32')+'_HAYA_'+iso;
+}
+async function loadHayaFromDB(dateVal, dairaNum){
+  try{
+    var key = hayaKeyForDate(dateVal, dairaNum);
+    if(!key) return null;
+    var db = await openDB();
+    var tx = db.transaction('d32store','readonly');
+    var val = await new Promise(function(res){ var rq=tx.objectStore('d32store').get(key); rq.onsuccess=function(){res(rq.result);}; rq.onerror=function(){res(null);}; });
+    if(!val) return null;
+    if(typeof val==='string'){ try{ return JSON.parse(val); }catch(e){ return null; } }
+    return val;
+  }catch(e){ return null; }
+}
+function attendanceFromHaya(haya){
+  if(!haya) return '';
+  var codes = ['A','B','C','D','E','F','G'];
+  var fields = [haya.j1,haya.j2,haya.j3,haya.j4,haya.j5,haya.j6,haya.j7];
+  var out = Array();
+  for(var i=0;i<7;i++){ var v=(fields[i]||'').toString().trim(); if(v!=='') out.push(codes[i]); }
+  return out.join(' · ');
+}
+
 async function getDairaInfoFull(){
   var info={daira:'32', week:'الأسبوع الأول', judges:[], members:[], aminSir:''};
   try{
@@ -749,6 +779,12 @@ function getCasesForDateFuture(DATA, targetStr){
     perDateMahgoz[k]+=zawgyCountNormal(ap);
   });
 
+    var hayaMap = {};
+  for(var hi=0; hi<sortedDates.length; hi++){
+    var hDate = sortedDates[hi];
+    var hObj = await loadHayaFromDB(hDate, dairaNum);
+    hayaMap[hDate] = attendanceFromHaya(hObj);
+  }
   var yearDisplay = toAr(ySel);
   if(mSel>=10){ yearDisplay = toAr(ySel)+' ، '+toAr(ySel+1); }
   var todayStr = toAr(todayObj.getDate())+' / '+toAr(todayObj.getMonth()+1)+' / '+toAr(todayObj.getFullYear());
@@ -781,20 +817,8 @@ function getCasesForDateFuture(DATA, targetStr){
   html+='<div style="width:48%;border:2px solid #000;box-sizing:border-box">'
     +'<div style="text-align:center;font-weight:bold;padding:8px;border-bottom:2px solid #000;font-size:13px;font-family:Rail,Cairo,Arial">بيان بجلسات الشهر</div>'
     +'<table><tr><th>تاريخ الجلسة</th><th>حضور الأعضاء<br>A,B,C,D,E,F</th><th>جملة قضايا الجلسة</th><th>محجوز للحكم</th></tr>';
-  sortedDates.forEach(function(d){
-    var dObj=parseDate(d);
-    var hadirSet={}; var hadirList=[];
-    ahkamUnique.forEach(function(h){
-      var dh=parseDate(getAhkamDate(h));
-      if(!dh||!dObj) return;
-      if(dh.str!==d && !(dh.y===dObj.y && dh.m===dObj.m && dh.d===dObj.d)) return;
-      var codeH=(h.code||h.qadyCode||'').toString().trim().toUpperCase().replace(/[^A-G]/g,'');
-      if(!codeH){ var mm=(h.code||'').toString().toUpperCase().match(/[A-G]/); if(mm) codeH=mm[0]; }
-      if(!codeH) return;
-      if(!hadirSet[codeH]){ hadirSet[codeH]=true; hadirList.push(codeH); }
-    });
-    hadirList.sort();
-    var hadirStr=hadirList.join('،');
+   sortedDates.forEach(function(d){
+    var hadirStr = hayaMap[d] || '';
     html+='<tr><td>'+toAr(d)+'</td><td>'+(hadirStr? hadirStr : '&nbsp;')+'</td><td>'+toArDisplay(perDateCount[d])+'</td><td>'+toArDisplay(perDateMahgoz[d]||0)+'</td></tr>';
   });
   for(var i=sortedDates.length;i<6;i++){ html+='<tr><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td></tr>'; }
