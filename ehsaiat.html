@@ -811,8 +811,8 @@ function getCasesForDateFuture(DATA, targetStr){
     html+='<tr><td>'+cd+'</td><td>'+toArDisplay(members[cd].qat)+'</td><td>'+toArDisplay(members[cd].tam)+'</td><td>'+toArDisplay(members[cd].eada)+'</td><td>'+toArDisplay(members[cd].mad)+'</td></tr>';
   });
   var totalTam = tam_akhra + tam_khobra;
-  html+='<tr style="background:#e8e8e8"><td>الإجمالي</td><td>'+toArDisplay(qat3y)+'</td><td>'+toArDisplay(totalTam)+'</td><td>'+toArDisplay(eada)+'</td><td>'+toArDisplay(mad)+'</td></tr>';
-  html+='<tr style="background:#e8e8e8"><td>المجموع</td><td>'+toArDisplay(qat3y)+'</td><td>'+toArDisplay(totalTam)+'</td><td>'+toArDisplay(eada)+'</td><td>'+toArDisplay(mad)+'</td></tr>';
+  html+='<tr><td>الإجمالي</td><td>'+toArDisplay(qat3y)+'</td><td>'+toArDisplay(totalTam)+'</td><td>'+toArDisplay(eada)+'</td><td>'+toArDisplay(mad)+'</td></tr>';
+  html+='<tr><td>المجموع</td><td colspan="4" style="text-align:center">'+toArDisplay(qat3y + totalTam + eada + mad)+'</td></tr>';
   html+='</table></div>';
 
   html+='<div style="width:48%;border:2px solid #000;box-sizing:border-box">'
@@ -822,7 +822,7 @@ function getCasesForDateFuture(DATA, targetStr){
     html+='<tr><td>'+toAr(d)+'</td><td>'+toArDisplay(perDateCount[d])+'</td><td>'+toArDisplay(perDateMahgoz[d]||0)+'</td></tr>';
   });
   for(var i=sortedDates.length;i<8;i++){ html+='<tr><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td></tr>'; }
-  html+='<tr style="background:#eee"><td style="font-size:22px;font-weight:bold;height:92px;padding:12px 4px">جملة<br>الجلسات</td><td colspan="2" style="text-align:center;font-size:22px;height:92px">'+toArDisplay(totalJalasat)+'</td></tr>';
+  html+='<tr><td style="font-size:26px;font-weight:bold;height:92px;padding:12px 4px">جملة<br>الجلسات</td><td colspan="2" style="text-align:center;font-size:26px;height:92px">'+toArDisplay(totalJalasat)+'</td></tr>';
   html+='</table></div>';
   html+='</div>';
   html+='<div class="footer" style="margin-top:18px;direction:rtl;display:flex;justify-content:space-between"><div>تحريرا في '+todayStr+'</div><div style="margin-left:80px">أمين السر / '+(aminName? aminName : '')+'</div></div>';
