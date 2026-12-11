@@ -558,7 +558,9 @@ async function calc(){
       if(contains(combined,['للإعلان','للاعلان']) && !contains(combined,['إعادة','اعادة','إعاده','اعاده','أعادة'])){ t2.e3lan+=cntNorm; isCounted=true; }
       if(contains(combined,['تحقيق'])){ isCounted=true; }
       if(contains(combined,['رد و مخاصمة','رد ومخاصمة','مخاصمة'])){ t2.rad+=cntNorm; isCounted=true; }
-      if(combined.includes('ضم')){ t2.damm+=cntNorm; isCounted=true; }
+      // ضم ملف = ضم ملف / ضم استئناف / ضم قضية فقط.
+      // لضم المفردات / ضم المفردات مش ضم ملف، دي بتتعد في أسباب أخرى.
+      if(combined.includes('ضم') && !combined.includes('مفردات') && (combined.includes('ملف') || combined.includes('استئناف') || combined.includes('قضية'))){ t2.damm+=cntNorm; isCounted=true; }
       if(!isCounted && combined.trim()!==''){ t2.asbab+=cntNorm; }
     });
   });
@@ -642,11 +644,7 @@ async function calc(){
   });
   t2.mofradat = Object.keys(mofradatGroups).length;
   window._MOF_DEBUG = mofradatDebug;
-  // ===== المحجوز للحكم: من المتداول فقط =====
-  // القضية تتعد لو فيها جلسة سابقة تاريخها في الشهر والسنة المختارين
-  // وقرار الجلسة دي حجز للحكم. والمنضم / الزوجي يتعد 2.
-  // المنضم ممكن يكون متسجل في سجل المتداول أو في سجل الأحكام أو
-  // في قضية تانية بتشاور على القضية دي بـ dammTo، فبنجمع التلاتة.
+  // ===== المحجوز للحكم: من المتداول فقط - زي ما هو 61 =====
   (function(){
     function recKey(r){ return toEnNum(r.raqm||'')+'_'+toEnNum(r.sana||r['سنة الاستئناف']||''); }
     function hasDammList(rec){
