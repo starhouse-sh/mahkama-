@@ -647,6 +647,23 @@ async function calc(){
   });
   t2.mofradat = Object.keys(mofradatGroups).length;
   window._MOF_DEBUG = mofradatDebug;
+  // ===== تعديل المحجوز فقط: 24613/143 + 25197/143 =====
+  // 24613 ليها أكتر من سجل، والسجل اللي بيختاره getBestRecord ممكن يكون من غير dammList،
+  // فكان بتتعد بـ 1. هنا بنجمع من كل سجلات نفس الرقم/السنة: أكبر dammList + أكبر zawgy،
+  // فـ 24613 (dammList فيها 25197) بتتعد بـ 2، والمحجوز كله بيطلع 62 مش 61.
+  function mahgozCountFromGroup(recs, best){
+    var maxDamm = 0;
+    var maxZ = 1;
+    var list = (recs && recs.length) ? recs : [best];
+    list.forEach(function(r){
+      if(!r) return;
+      if(r.dammList && Array.isArray(r.dammList) && r.dammList.length > maxDamm) maxDamm = r.dammList.length;
+      var zz = zawgyCountNormal(r);
+      if(zz > maxZ) maxZ = zz;
+    });
+    if(maxDamm > 0) return 1 + maxDamm;
+    return maxZ;
+  }
   var mahgozNew=0;
   var seenMahgoz={};
   motBest.forEach(function(ap){
@@ -669,7 +686,7 @@ async function calc(){
     var idKeyMah=(ap.raqm||'')+'_'+(ap.sana||ap['سنة الاستئناف']||'');
     if(seenMahgoz[idKeyMah]) return;
     seenMahgoz[idKeyMah]=true;
-    mahgozNew+=zawgyCountNormal(ap);
+    mahgozNew+=mahgozCountFromGroup(groupedAll[idKeyMah], ap);
   });
   mahgoz=mahgozNew;
   var shatbNew=0;
@@ -779,7 +796,8 @@ async function calc(){
     if(!(combinedMah.indexOf('حجز للحكم')>=0 || combinedMah.indexOf('محجوز للحكم')>=0)) return;
     var k=d.str;
     if(!perDateMahgoz[k]) perDateMahgoz[k]=0;
-    perDateMahgoz[k]+=zawgyCountNormal(ap);
+    var idKeyMah2=(ap.raqm||'')+'_'+(ap.sana||ap['سنة الاستئناف']||'');
+    perDateMahgoz[k]+=mahgozCountFromGroup(groupedAll[idKeyMah2], ap);
   });
   var hayaMap = {};
   for(var hi=0; hi<sortedDates.length; hi++){
