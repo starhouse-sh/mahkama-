@@ -642,10 +642,18 @@ async function calc(){
   });
   t2.mofradat = Object.keys(mofradatGroups).length;
   window._MOF_DEBUG = mofradatDebug;
-  // ===== المحجوز: نفس منطق كود المحجوز بالظبط =====
+  // ===== المحجوز: نفس منطق كود المحجوز، بس على سجلات المحجوز فقط =====
+  // سجل الحكم بيتعد محجوز لو لسه من غير منطوق (mantouq/qar فاضيين) أو قراره حجز،
+  // مش أي حكم قطعي أو تمهيدي. والمطابقة بتاريخ الحكم بس، مش أي تاريخ في السجل.
   var DATA_MAHGOUZ = (function(){
     var list = [];
-    ahkamUnique.forEach(function(h){ if(h && h.raqm) list.push(h); });
+    ahkamUnique.forEach(function(h){
+      if(!h || !h.raqm) return;
+      var no3 = String(getAhkamNo3(h)||h.qarar||'').trim();
+      var isMahgozAhkam = (no3 === '') || (no3.indexOf('حجز')>-1) || (no3.indexOf('محجوز')>-1);
+      if(!isMahgozAhkam) return;
+      list.push(h);
+    });
     motUnique.forEach(function(c){
       if(!c || !c.raqm) return;
       var jalsat = c.jalsat || [];
@@ -666,21 +674,9 @@ async function calc(){
   })();
   function normalizeRaqmMah(s){ return toEnNum(s).trim(); }
   function mahgouzKeyMah(x){ return String(x.raqm||'').trim()+'/'+String(x.sana||'').trim()+'/'+cleanDate(x.tarikhHokm||x.tarHokm||x.tar||''); }
-  function getAllDatesMah(x){
-    var arr=[]; var fields=['tarikhHokm','tarHokm','tarHokmAwal','tar','galsa','galsaAsasia'];
-    for(var i=0;i<fields.length;i++){ if(x[fields[i]]) arr.push(x[fields[i]]); }
-    if(x.jalsat){ for(var j=0;j<x.jalsat.length;j++){ if(x.jalsat[j].tarikh) arr.push(x.jalsat[j].tarikh); if(x.jalsat[j].tar) arr.push(x.jalsat[j].tar); } }
-    return arr;
-  }
-  function matchesMonthYearMah(x,mVal,yVal){
-    var dates=getAllDatesMah(x);
-    for(var i=0;i<dates.length;i++){
-      var txt=String(dates[i]);
-      var found=txt.match(/\d{1,4}[\/\-\.\s]+\d{1,2}[\/\-\.\s]+\d{1,4}/g);
-      if(found){ for(var f=0;f<found.length;f++){ var c=cleanDate(found[f]); if(!c) continue; var p=c.split('/'); if(parseInt(p[1])==mVal && parseInt(p[0])==yVal) return true; } }
-      var c2=cleanDate(txt); if(c2){ var p2=c2.split('/'); if(parseInt(p2[1])==mVal && parseInt(p2[0])==yVal) return true; }
-    }
-    return false;
+  function mahgouzMonthMatch(x,mVal,yVal){
+    var d = parseDate(cleanDate(x.tarikhHokm||x.tarHokm||x.tar||''));
+    return d && d.m===mVal && d.y===yVal;
   }
   function getExplicitDammListMah(x){
     var list=[]; var seen={};
@@ -722,7 +718,7 @@ async function calc(){
   }
   (function(){
     var filteredMah=[];
-    for(var i=0;i<DATA_MAHGOUZ.length;i++){ if(matchesMonthYearMah(DATA_MAHGOUZ[i], mSel, ySel)) filteredMah.push(DATA_MAHGOUZ[i]); }
+    for(var i=0;i<DATA_MAHGOUZ.length;i++){ if(mahgouzMonthMatch(DATA_MAHGOUZ[i], mSel, ySel)) filteredMah.push(DATA_MAHGOUZ[i]); }
     var mapMah={};
     for(var j=0;j<filteredMah.length;j++){
       var it=filteredMah[j];
