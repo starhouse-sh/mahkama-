@@ -609,22 +609,23 @@ async function calc(){
       }
     });
   })();
-  // ===== تعديل المفردات فقط - القاعدة الجديدة =====
-  // تتحسب لما: الجلسة السابقة فيها الشهر والسنة اللي بنعمل لهم الاحصائية
-  // وسبب التأجيل = مفردات
+  // ===== تعديل المفردات فقط - القاعدة الصارمة =====
+  // الشرطين مع بعض على نفس الجلسة السابقة:
+  // 1) الجلسة السابقة فيها الشهر والسنة المطلوبين
+  // 2) سبب التأجيل بتاع الجلسة السابقة دي = مفردات
+  // مفيش عد على تاريخ الجلسة نفسها ولا على أي مفردات في أي جلسة تانية
   var mofradatGroups = {};
   motUnique.forEach(function(ap){
     var mofRaw = String(ap.mofradat||ap.mof||'').trim();
     if(mofRaw==='وردت' || mofRaw==='ورد') return;
     var foundMofradat = false;
-    // 1) الجلسة السابقة على مستوى القضية
+    // الجلسة السابقة على مستوى القضية + سببها
     var sabiqaFields = [ap.galsaSabiqa, ap['الجلسة السابقة'], ap.galsaSabiqaText, ap.sabiqa, ap['الجلسه السابقه'], ap.sabika, ap.sabikaText, ap.galsaSabiqaDate];
     for(var sf = 0; sf < sabiqaFields.length; sf++){
       var sv = sabiqaFields[sf];
       if(!sv) continue;
       var dS = parseDate(sv);
-      if(!dS && String(sv).indexOf('/')>=0){
-        // ممكن تكون نص زي "جلسة 6/12/2026" - parseDate بيقطع أول تاريخ
+      if(!dS){
         var mm = String(sv).match(/\d{1,2}\/\d{1,2}\/\d{4}/);
         if(mm) dS = parseDate(mm[0]);
       }
@@ -633,13 +634,13 @@ async function calc(){
         if(sabAp.indexOf('مفردات')!==-1){ foundMofradat = true; break; }
       }
     }
-    // 2) الجلسة السابقة جوه كل جلسة في jalsat
+    // الجلسة السابقة جوه كل جلسة + سبب نفس الجلسة دي
     if(!foundMofradat && ap.jalsat && Array.isArray(ap.jalsat) && ap.jalsat.length>0){
       for(var jm = 0; jm < ap.jalsat.length; jm++){
         var jjM = ap.jalsat[jm];
         if(!jjM) continue;
-        var sabJ = jjM.sababTa2gil || jjM.sabab || jjM.qarar || '';
-        if(String(sabJ).indexOf('مفردات')===-1) continue;
+        var sabJ = String(jjM.sababTa2gil || jjM.sabab || jjM.qarar || '');
+        if(sabJ.indexOf('مفردات')===-1) continue;
         var sabiqaJFields = [jjM.galsaSabiqa, jjM['الجلسة السابقة'], jjM.galsaSabiqaText, jjM.sabiqa, jjM['الجلسه السابقه'], jjM.sabika, jjM.sabikaText, jjM.galsaSabiqaDate, jjM.tarikhSabiqa];
         for(var sj = 0; sj < sabiqaJFields.length; sj++){
           var svJ = sabiqaJFields[sj];
@@ -652,11 +653,6 @@ async function calc(){
           if(dSJ && isSame(dSJ)){ foundMofradat = true; break; }
         }
         if(foundMofradat) break;
-        // احتياطي: لو الجلسة نفسها تاريخها في الشهر المطلوب وسببها مفردات،
-        // والجلسة السابقة مش متسجلة منفصلة، بنعتبر تاريخ الجلسة هو السابقة
-        // ده بيغطي الحالة اللي الجلسة السابقة = تاريخ الجلسة اللي اتأجلت منها
-        var dTar = parseDate(jjM.tarikh || '');
-        if(dTar && isSame(dTar)){ foundMofradat = true; break; }
       }
     }
     if(!foundMofradat) return;
