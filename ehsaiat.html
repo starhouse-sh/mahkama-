@@ -609,17 +609,15 @@ async function calc(){
       }
     });
   })();
-  // ===== تعديل المفردات فقط - القاعدة الصارمة =====
-  // الشرطين مع بعض على نفس الجلسة السابقة:
-  // 1) الجلسة السابقة فيها الشهر والسنة المطلوبين
-  // 2) سبب التأجيل بتاع الجلسة السابقة دي = مفردات
-  // مفيش عد على تاريخ الجلسة نفسها ولا على أي مفردات في أي جلسة تانية
+  // ===== تعديل المفردات فقط - القاعدة الصارمة + تشخيص =====
   var mofradatGroups = {};
+  var mofradatDebug = [];
   motUnique.forEach(function(ap){
     var mofRaw = String(ap.mofradat||ap.mof||'').trim();
     if(mofRaw==='وردت' || mofRaw==='ورد') return;
     var foundMofradat = false;
-    // الجلسة السابقة على مستوى القضية + سببها
+    var foundVia = '';
+    var foundSabiqa = '';
     var sabiqaFields = [ap.galsaSabiqa, ap['الجلسة السابقة'], ap.galsaSabiqaText, ap.sabiqa, ap['الجلسه السابقه'], ap.sabika, ap.sabikaText, ap.galsaSabiqaDate];
     for(var sf = 0; sf < sabiqaFields.length; sf++){
       var sv = sabiqaFields[sf];
@@ -631,10 +629,9 @@ async function calc(){
       }
       if(dS && isSame(dS)){
         var sabAp = String(ap.sababTa2gil||ap.sabab||ap.qarar||'');
-        if(sabAp.indexOf('مفردات')!==-1){ foundMofradat = true; break; }
+        if(sabAp.indexOf('مفردات')!==-1){ foundMofradat = true; foundVia='ap-level'; foundSabiqa=String(sv); break; }
       }
     }
-    // الجلسة السابقة جوه كل جلسة + سبب نفس الجلسة دي
     if(!foundMofradat && ap.jalsat && Array.isArray(ap.jalsat) && ap.jalsat.length>0){
       for(var jm = 0; jm < ap.jalsat.length; jm++){
         var jjM = ap.jalsat[jm];
@@ -650,7 +647,7 @@ async function calc(){
             var mmJ = String(svJ).match(/\d{1,2}\/\d{1,2}\/\d{4}/);
             if(mmJ) dSJ = parseDate(mmJ[0]);
           }
-          if(dSJ && isSame(dSJ)){ foundMofradat = true; break; }
+          if(dSJ && isSame(dSJ)){ foundMofradat = true; foundVia='jalsa['+jm+']'; foundSabiqa=String(svJ); break; }
         }
         if(foundMofradat) break;
       }
@@ -662,8 +659,10 @@ async function calc(){
       mofradatGroups[gazKeyMof]=[];
     }
     mofradatGroups[gazKeyMof].push(ap);
+    mofradatDebug.push((ap.raqm||'')+'/'+(ap.sana||'')+' | جزئي:'+(ap.raqmAwal||'')+'/'+(ap.sanaAwal||'')+' | via:'+foundVia+' | سابقة:'+foundSabiqa+' | سبب:'+String(ap.sababTa2gil||''));
   });
   t2.mofradat = Object.keys(mofradatGroups).length;
+  window._MOF_DEBUG = mofradatDebug;
   var mahgozNew=0;
   var seenMahgoz={};
   motBest.forEach(function(ap){
@@ -776,7 +775,7 @@ async function calc(){
   var dairaNum = (daira.daira||'32').toString().replace(/أحوال/g,'').replace(/[^0-9]/g,'').trim();
   if(!dairaNum) dairaNum='32';
   var aminName = (daira.aminSir||'').trim();
-  document.getElementById('info').innerText='دائرة '+toAr(dairaNum)+' - مقدم:'+toAr(moqadamFinal)+' = مؤجل:'+toAr(t2.egmaly)+' + محجوز:'+toAr(mahgoz)+' + شطب:'+toAr(shatb)+' + وقف:'+toAr(waqf)+' - متداول مستقبلي:'+toAr(motadawalFuture)+' ('+toAr(motadawalFutureCases)+' قضية) - قضاة:'+toAr(daira.judges.length)+' - اليوم:'+todayObj.toLocaleDateString('ar-EG')+' - عينات مستقبلية:'+futureSamples.join(' | ');
+  document.getElementById('info').innerText='دائرة '+toAr(dairaNum)+' - مقدم:'+toAr(moqadamFinal)+' = مؤجل:'+toAr(t2.egmaly)+' + محجوز:'+toAr(mahgoz)+' + شطب:'+toAr(shatb)+' + وقف:'+toAr(waqf)+' - متداول مستقبلي:'+toAr(motadawalFuture)+' ('+toAr(motadawalFutureCases)+' قضية) - قضاة:'+toAr(daira.judges.length)+' - اليوم:'+todayObj.toLocaleDateString('ar-EG')+' - عينات مستقبلية:'+futureSamples.join(' | ')+' || مفردات:['+mofradatDebug.join(' ### ')+']';
   var perDateMahgoz={};
   motBest.forEach(function(ap){
     var d=getAsasiaDateFixed(ap);
