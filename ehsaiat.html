@@ -24,6 +24,8 @@ th{background:#e8e8e8}
 .box-val-noborder{border:none;background:transparent;min-width:28px;padding:3px 8px;text-align:center;display:inline-block;font-weight:bold;font-size:14px;font-family:'Rail','Cairo',Arial,Tahoma,sans-serif}
 .brk{font-size:160px;line-height:1;color:#000;font-weight:100;display:inline-block;transform:translateY(-10px)}
 .p2info td{font-size:22px !important;line-height:1.3 !important;height:auto !important}
+.p3 table th,.p3 table td{font-size:17px !important;padding:6px 4px !important;height:28px !important}
+.p3 .footer{font-size:17px !important}
 @media print{
   @page{size:A4;margin:8mm}
   @page p1Page{size:A4 portrait;margin:10mm 8mm 8mm 8mm}
@@ -38,12 +40,16 @@ th{background:#e8e8e8}
   .p1 div[style*="width:35%"]{width:38% !important}
   .p2{page:p2Page !important;width:270mm !important;min-height:170mm !important;max-width:270mm !important;padding:4mm !important;overflow:visible !important}
   .p3{page:p3Page !important;width:270mm !important;min-height:170mm !important;max-width:270mm !important;padding:4mm !important;overflow:visible !important}
-  .p2 table, .p3 table{font-size:14px !important;table-layout:auto !important;width:100% !important}
-  .p2 th, .p2 td, .p3 th, .p3 td{font-size:14px !important;padding:4px !important;white-space:normal !important}
-  .p2 .small, .p3 .small{font-size:18px !important}
+  .p2 table{font-size:14px !important;table-layout:auto !important;width:100% !important}
+  .p3 table{font-size:17px !important;table-layout:auto !important;width:100% !important}
+  .p2 th, .p2 td{font-size:14px !important;padding:4px !important;white-space:normal !important}
+  .p3 th, .p3 td{font-size:17px !important;padding:6px 4px !important;white-space:normal !important}
+  .p2 .small{font-size:18px !important}
+  .p3 .small{font-size:21px !important}
   .p2 table.p2info{font-size:22px !important}
   .p2 table.p2info td{font-size:22px !important;padding:8px !important}
-  .p2 .footer, .p3 .footer{margin-top:6mm !important;font-size:14px !important}
+  .p2 .footer{margin-top:6mm !important;font-size:14px !important}
+  .p3 .footer{margin-top:6mm !important;font-size:17px !important}
   table{page-break-inside:auto}
   tr{page-break-inside:avoid}
 }
@@ -906,22 +912,22 @@ html+='</div></div>';
   var yearDisplayP3 = toAr(ySel);
   if(mSel>=10){ yearDisplayP3 = toAr(ySel)+' ، '+toAr(ySel+1); }
   html+='<div class="page p3">'
-  +'<div style="text-align:right;line-height:1.8;font-weight:bold;font-size:22px;font-family:Rail,Cairo,Arial">'
+  +'<div style="text-align:right;line-height:1.8;font-weight:bold;font-size:25px;font-family:Rail,Cairo,Arial">'
   +'<div>وزارة العدل</div><div>محكمة استئناف القاهرة</div><div>ادارة الاحصاء والتقارير والنشر الالكتروني</div><div>مأمورية / القاهرة الجديدة</div><div>الأسبوع / '+weekClean+'</div>'
   +'</div>'
-  +'<div style="text-align:center;margin-top:22px;font-weight:bold;font-size:20px;line-height:2;font-family:Rail,Cairo,Arial">'
+  +'<div style="text-align:center;margin-top:22px;font-weight:bold;font-size:23px;line-height:2;font-family:Rail,Cairo,Arial">'
   +'<div><span style="text-decoration:underline">احصائية القضايا المدنية والتجارية والضرائب والأحوال الشخصية عن شهر</span> <span style="border:2px solid #000;min-width:110px;display:inline-block;text-align:center;padding:2px 8px;background:#fff">'+toAr(mSel)+'</span> <span>سنة / '+yearDisplayP3+'</span></div>'
   +'<div style="margin-top:14px">من الدائرة <span style="border:2px solid #000;min-width:110px;display:inline-block;text-align:center;padding:2px 8px;background:#fff">'+toAr(dairaNum)+'</span></div>'
   +'</div>'
-  +'<table style="margin-top:60px"><tr class="shaded"><th rowspan="2">المحاكم الابتدائية</th><th colspan="4">القضايا الواردة في بحر الشهر</th><th colspan="6">التي حكم فيها في بحر الشهر</th><th rowspan="2">احكام تمهيدية وفرعية</th><th rowspan="2">عدد القضايا المقدمة للجلسات بالمنضم</th><th colspan="2">القضايا الباقية حتى آخر الشهر</th></tr><tr class="shaded"><th>جديد من الجدول</th><th>من الدوائر</th><th>معجل من الوقف والانقطاع</th><th>مجدد من الشطب</th><th>حكم قطعى</th><th>حكم بالإيقاف والانقطاع</th><th>حكم بالشطب</th><th>حكم بالإحالة إلى دوائر أخرى</th><th>الإحالة إلى محاكم أخرى</th><th>صلح</th><th>تحقيق</th><th>محجوز للحكم</th></tr>'
+  +'<table style="margin-top:60px"><tr class="shaded"><th rowspan="2">المحاكم الابتدائية</th><th colspan="4">القضايا الواردة في بحر الشهر</th><th colspan="6">التي حكم فيها في بحر الشهر</th><th rowspan="2">احكام تمهيدية وفرعية</th><th rowspan="2">عدد القضايا المقدمة للجلسات بالمنضم</th><th colspan="2">القضايا الباقية حتى آخر الشهر</th></tr><tr class="shaded"><th>جديد من الجدول</th><th>من الدوائر</th><th>معجل من الوقف والانقطاع</th><th>مجدد من الشطب</th><th>حكم قطعى</th><th>حكم بالإيقاف والانقطاع</th><th>قرار بالشطب</th><th>حكم بالإحالة إلى دوائر أخرى</th><th>الإحالة إلى محاكم أخرى</th><th>صلح</th><th>تحقيق</th><th>محجوز للحكم</th></tr>'
   +'<tr><td>مصر</td><td>'+toArDisplay(gadid)+'</td><td>'+toArDisplay(mnDawa2er)+'</td><td>'+toArDisplay(mo3agalWaqf)+'</td><td>'+toArDisplay(mogadadShatb)+'</td><td>'+toArDisplay(qat3y)+'</td><td>'+toArDisplay(waqf)+'</td><td>'+toArDisplay(shatb)+'</td><td>'+toArDisplay(ehala)+'</td><td></td><td></td><td>'+toArDisplay(tamEgmalyP3)+'</td><td>'+toArDisplay(moqadamFinal)+'</td><td>'+toArDisplay(tahqiqP3)+'</td><td>'+toArDisplay(mahgoz)+'</td></tr>'
   +'<tr><td>الجيزة</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>'
   +'</table>'
-  +'<div style="margin-top:25px;text-align:right;font-size:14px;line-height:2.2;font-family:Rail,Cairo,Arial">'+
-  'أمين السر / '+(aminName? aminName : '')+'<br>'+
-  '<div style="height:55px"></div>'+
-  'تحريرا في &nbsp;&nbsp;&nbsp;&nbsp; / &nbsp;&nbsp;&nbsp;&nbsp; / '+toAr(ySel)+''+
-  '</div>'
+  +'<div style="margin-top:45px;text-align:center;font-size:17px;line-height:2.2;font-family:Rail,Cairo,Arial">'
+  +'<div style="display:inline-block;transform:translateX(-80px);text-align:right;font-weight:bold">'
+  +'توقيع أمين السر / '+(aminName? aminName : '')+'<br>'
+  +'تحرير في &nbsp; / &nbsp; / '+toAr(ySel)
+  +'</div></div>'
   +'<div class="footer"><div></div><div>٣</div></div></div>';
   document.getElementById('out').innerHTML=html;
   }catch(e){
