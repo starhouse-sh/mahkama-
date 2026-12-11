@@ -60,7 +60,17 @@ async function getMot(){
   let tx=db.transaction('cases','readonly');
   let rq=tx.objectStore('cases').get('D32_V3');
   return new Promise(r=>{
-    rq.onsuccess=()=>{if(rq.result){try{let a=JSON.parse(rq.result); if(Array.isArray(a[1])) a=a[1]; r({data:[STRIPPED] return;}catch(e){}} r({data:[STRIPPED]
+    rq.onsuccess=()=>{
+      if(rq.result){
+        try{
+          let a=JSON.parse(rq.result);
+          if(Array.isArray(a[1])) a=a[1];
+          r({data:[STRIPPED]
+          return;
+        }catch(e){}
+      }
+      r({data:[STRIPPED]
+    };
     rq.onerror=()=>r({data:[STRIPPED]
   });
 }
