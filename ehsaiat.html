@@ -396,6 +396,13 @@ async function calc(){
     });
     return out;
   })();
+  // خريطة الأحكام برقم/سنة: عشان نجيب منها الـ damm حتى لو سجل القضية قديم
+  var ahkamByKey={};
+  ahkamUnique.forEach(function(h){
+    var k=(h.raqm||'')+'_'+(h.sana||h['سنة الاستئناف']||'');
+    if(!ahkamByKey[k]) ahkamByKey[k]=[];
+    ahkamByKey[k].push(h);
+  });
   var dateMap={};
   function isMahgozForP1(ap){
     try{
@@ -609,6 +616,7 @@ async function calc(){
       }
     });
   })();
+  // ===== تعديل المفردات فقط =====
   var mofradatGroups = {};
   var mofradatDebug = [];
   motUnique.forEach(function(ap){
@@ -642,45 +650,63 @@ async function calc(){
   });
   t2.mofradat = Object.keys(mofradatGroups).length;
   window._MOF_DEBUG = mofradatDebug;
-  // ===== المحجوز للحكم: من المتداول فقط =====
-  // القضية تتعد لو فيها جلسة سابقة تاريخها في الشهر والسنة المختارين
-  // وقرار الجلسة دي حجز للحكم. والمنضم / الزوجي يتعد 2.
-  // القضية بتتعد مرة واحدة بس حتى لو ليها أكتر من جلسة حجز في نفس الشهر.
-  (function(){
-    var seenMahgoz = {};
-    var totalMahgoz = 0;
-    var filesMahgoz = 0;
-    var zawgyMahgoz = 0;
-    motUnique.forEach(function(ap){
-      if(!ap || !ap.raqm) return;
-      var key = toEnNum(ap.raqm)+'_'+toEnNum(ap.sana||ap['سنة الاستئناف']||'');
-      if(seenMahgoz[key]) return;
-      var isMahgoz = false;
-      if(ap.jalsat && Array.isArray(ap.jalsat) && ap.jalsat.length>0){
-        for(var si=0; si<ap.jalsat.length; si++){
-          var jj = ap.jalsat[si];
-          if(!jj) continue;
-          var dJ = parseDate(jj.tarikh||jj.tar||'');
-          if(!dJ || !isSame(dJ)) continue;
-          var txtJ = String(jj.qarar||jj.qarr||jj.qararText||'')+' '+String(jj.sababTa2gil||jj.sabab||'')+' '+String(jj.halat||'');
-          if(txtJ.indexOf('حجز للحكم')>=0 || txtJ.indexOf('محجوز للحكم')>=0){ isMahgoz = true; break; }
-        }
-      } else {
-        // قضية من غير جلسات: نعتمد على الجلسة السابقة وقرار القضية نفسها
-        var dSabiqa = parseDate(ap.galsaSabiqa||ap['الجلسة السابقة']||ap.sabiqa||ap.galsa||ap.tar||'');
-        var txtAp = String(ap.qarar||ap.qararHokm||ap.qar||'')+' '+String(ap.sababTa2gil||'')+' '+String(ap.halat||'');
-        if(dSabiqa && isSame(dSabiqa) && (txtAp.indexOf('حجز للحكم')>=0 || txtAp.indexOf('محجوز للحكم')>=0)) isMahgoz = true;
-      }
-      if(!isMahgoz) return;
-      seenMahgoz[key] = true;
-      filesMahgoz++;
-      var cnt = zawgyCountNormal(ap);
-      totalMahgoz += cnt;
-      if(cnt === 2) zawgyMahgoz++;
+  // ===== تعديل المحجوز فقط: قضية + أحكام =====
+  // نجيب الـ damm من القضية ومن الأحكام مع بعض، ونكمّل أي قضية موجودة في الأحكام
+  // بـ galsaAslia في الشهر ده ومش موجودة في عدّ القضايا (زي 24613 لو سجلها قديم).
+  function mahgozCountFromGroup(recs, best, key){
+    var maxDamm = 0;
+    var maxZ = 1;
+    var list = (recs && recs.length) ? recs : [best];
+    list.forEach(function(r){
+      if(!r) return;
+      if(r.dammList && Array.isArray(r.dammList) && r.dammList.length > maxDamm) maxDamm = r.dammList.length;
+      var zz = zawgyCountNormal(r);
+      if(zz > maxZ) maxZ = zz;
     });
-    mahgoz = totalMahgoz;
-    window._MAHGOUZ_DEBUG = {files: filesMahgoz, zawgyCases: zawgyMahgoz, total: mahgoz};
-  })();
+    if(key && ahkamByKey[key]){
+      ahkamByKey[key].forEach(function(h){
+        if(h.dammList && Array.isArray(h.dammList) && h.dammList.length > maxDamm) maxDamm = h.dammList.length;
+        var zz2 = zawgyCountForAhkam(h);
+        if(zz2 > maxZ) maxZ = zz2;
+      });
+    }
+    if(maxDamm > 0) return 1 + maxDamm;
+    return maxZ;
+  }
+  var mahgozNew=0;
+  var seenMahgoz={};
+  motBest.forEach(function(ap){
+    var dAsasiaMah=getAsasiaDateFixed(ap);
+    if(!dAsasiaMah) return;
+    if(!isSame(dAsasiaMah)) return;
+    var combinedMah='';
+    if(ap.jalsat && ap.jalsat.length>0){
+      var lastJMah=ap.jalsat[ap.jalsat.length-1];
+      for(var i=ap.jalsat.length-1;i>=0;i--){
+        var jj=ap.jalsat[i];
+        if(((jj.qarar||'').indexOf('حجز')>=0)||((ap.qararHokm||'').indexOf('حجز')>=0)){ lastJMah=jj; break; }
+      }
+      combinedMah=(lastJMah.qarar||'')+' '+(lastJMah.sababTa2gil||'')+' '+(ap.qararHokm||'')+' '+(lastJMah.halat||'');
+    }else{
+      combinedMah=(ap.qarar||'')+' '+(ap.qararHokm||'')+' '+(ap.sababTa2gil||'')+' '+(ap.halat||'');
+    }
+    if(combinedMah.indexOf('إعادة للمرافعة')>=0 || combinedMah.indexOf('اعادة للمرافعة')>=0) return;
+    if(!(combinedMah.indexOf('حجز للحكم')>=0 || combinedMah.indexOf('محجوز للحكم')>=0)) return;
+    var idKeyMah=(ap.raqm||'')+'_'+(ap.sana||ap['سنة الاستئناف']||'');
+    if(seenMahgoz[idKeyMah]) return;
+    seenMahgoz[idKeyMah]=true;
+    mahgozNew+=mahgozCountFromGroup(groupedAll[idKeyMah], ap, idKeyMah);
+  });
+  // تكملة من الأحكام: أي حكم galsaAslia بتاعته في الشهر ده ولسه متعدّش
+  ahkamUnique.forEach(function(h){
+    var dA = parseDate(h.galsaAslia||h.galsaAsasia||'');
+    if(!dA || !isSame(dA)) return;
+    var kH=(h.raqm||'')+'_'+(h.sana||h['سنة الاستئناف']||'');
+    if(seenMahgoz[kH]) return;
+    seenMahgoz[kH]=true;
+    mahgozNew+=mahgozCountFromGroup(groupedAll[kH], null, kH);
+  });
+  mahgoz=mahgozNew;
   var shatbNew=0;
   var seenShatb={};
   motUnique.forEach(function(ap){
@@ -792,7 +818,17 @@ async function calc(){
     var idKeyMah2=(ap.raqm||'')+'_'+(ap.sana||ap['سنة الاستئناف']||'');
     if(seenPerDateMahgoz[idKeyMah2]) return;
     seenPerDateMahgoz[idKeyMah2]=true;
-    perDateMahgoz[k]+=zawgyCountNormal(ap);
+    perDateMahgoz[k]+=mahgozCountFromGroup(groupedAll[idKeyMah2], ap, idKeyMah2);
+  });
+  ahkamUnique.forEach(function(h){
+    var dA = parseDate(h.galsaAslia||h.galsaAsasia||'');
+    if(!dA || !isSame(dA)) return;
+    var kH=(h.raqm||'')+'_'+(h.sana||h['سنة الاستئناف']||'');
+    if(seenPerDateMahgoz[kH]) return;
+    seenPerDateMahgoz[kH]=true;
+    var k=dA.str;
+    if(!perDateMahgoz[k]) perDateMahgoz[k]=0;
+    perDateMahgoz[k]+=mahgozCountFromGroup(groupedAll[kH], null, kH);
   });
   var hayaMap = {};
   for(var hi=0; hi<sortedDates.length; hi++){
