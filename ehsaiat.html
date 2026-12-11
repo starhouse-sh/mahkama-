@@ -56,22 +56,30 @@ th{background:#e8e8e8}
 const DB_NAME='D32_DB';
 function openDB(){return new Promise((res,rej)=>{let r=indexedDB.open(DB_NAME,2);r.onupgradeneeded=e=>{let db=e.target.result;if(!db.objectStoreNames.contains('cases'))db.createObjectStore('cases');if(!db.objectStoreNames.contains('ahkam'))db.createObjectStore('ahkam');if(!db.objectStoreNames.contains('d32store'))db.createObjectStore('d32store');};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);});}
 async function getMot(){
-  let db=await openDB();
-  let tx=db.transaction('cases','readonly');
-  let rq=tx.objectStore('cases').get('D32_V3');
+  let db = await openDB();
+  let tx = db.transaction('cases','readonly');
+  let rq = tx.objectStore('cases').get('D32_V3');
   return new Promise(r=>{
-    rq.onsuccess=()=>{
+    rq.onsuccess = ()=>{
       if(rq.result){
         try{
-          let a=JSON.parse(rq.result);
-          if(Array.isArray(a[1])) a=a[1];
-          r({data:[STRIPPED]
+          let a = JSON.parse(rq.result);
+          if(Array.isArray(a[1])) a = a[1];
+          let pkg = {};
+          pkg.data = a;
+          r(pkg);
           return;
         }catch(e){}
       }
-      r({data:[STRIPPED]
+      let pkg2 = {};
+      pkg2.data = [];
+      r(pkg2);
     };
-    rq.onerror=()=>r({data:[STRIPPED]
+    rq.onerror = ()=>{
+      let pkg3 = {};
+      pkg3.data = [];
+      r(pkg3);
+    };
   });
 }
 async function getAhkam(){
