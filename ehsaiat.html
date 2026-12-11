@@ -347,6 +347,35 @@ function getSabiqaText(ap){
   }
   return txt;
 }
+// هل نص الجلسة السابقة فيه الشهر والسنة المختارين؟ بأي صيغة تاريخ
+function sabiqaHasMonthYear(sabiqaText, mSel, ySel){
+  var t = toEnNum(String(sabiqaText||''));
+  if(!t) return false;
+  var re1 = /(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})/g;
+  var mm;
+  while((mm=re1.exec(t))!==null){
+    var d1=parseInt(mm[1],10), d2=parseInt(mm[2],10), yy=parseInt(mm[3],10);
+    if(yy===ySel && (d1===mSel || d2===mSel)) return true;
+  }
+  var re2 = /(\d{4})[\/\-.](\d{1,2})[\/\-.](\d{1,2})/g;
+  while((mm=re2.exec(t))!==null){
+    if(parseInt(mm[1],10)===ySel && parseInt(mm[2],10)===mSel) return true;
+  }
+  var re3 = /(\d{1,2})[\/\-.](\d{4})/g;
+  while((mm=re3.exec(t))!==null){
+    if(parseInt(mm[1],10)===mSel && parseInt(mm[2],10)===ySel) return true;
+    if(parseInt(mm[2],10)===ySel && parseInt(mm[1],10)===mSel) return true;
+  }
+  var re4 = /(\d{4})[\/\-.](\d{1,2})/g;
+  while((mm=re4.exec(t))!==null){
+    if(parseInt(mm[1],10)===ySel && parseInt(mm[2],10)===mSel) return true;
+  }
+  var re5 = /(\d{4})(\d{2})(\d{2})/g;
+  while((mm=re5.exec(t))!==null){
+    if(parseInt(mm[1],10)===ySel && parseInt(mm[2],10)===mSel) return true;
+  }
+  return false;
+}
 async function calc(){
   try{
   var mSel=parseInt(document.getElementById('m').value), ySel=parseInt(document.getElementById('y').value);
@@ -558,12 +587,51 @@ async function calc(){
       if(contains(combined,['للإعلان','للاعلان']) && !contains(combined,['إعادة','اعادة','إعاده','اعاده','أعادة'])){ t2.e3lan+=cntNorm; isCounted=true; }
       if(contains(combined,['تحقيق'])){ isCounted=true; }
       if(contains(combined,['رد و مخاصمة','رد ومخاصمة','مخاصمة'])){ t2.rad+=cntNorm; isCounted=true; }
-      // ضم ملف = ضم ملف / ضم استئناف / ضم قضية فقط.
-      // لضم المفردات / ضم المفردات مش ضم ملف، دي بتتعد في أسباب أخرى.
-      if(combined.includes('ضم') && !combined.includes('مفردات') && (combined.includes('ملف') || combined.includes('استئناف') || combined.includes('قضية'))){ t2.damm+=cntNorm; isCounted=true; }
+      // ضم ملف مش بيتعد هنا خالص، بيتعد لوحده تحت من الجلسة السابقة
       if(!isCounted && combined.trim()!==''){ t2.asbab+=cntNorm; }
     });
   });
+  // ===== ضم ملف: من خانة الجلسة السابقة فقط =====
+  // الشرط: الجلسة السابقة فيها الشهر والسنة المختارين
+  // والقرار فيه "ضم" + "ملف" مع بعض في نفس القرار
+  (function(){
+    t2.damm = 0;
+    var seenDamm = {};
+    var dammDebug = [];
+    motUnique.forEach(function(ap){
+      if(!ap) return;
+      var sabiqaTxt = getSabiqaText(ap);
+      // لو الجلسة السابقة فاضية، جرب حقل الجلسة السابقة لوحده + آخر جلسة
+      if(!sabiqaTxt || !sabiqaTxt.trim()){
+        sabiqaTxt = String(ap.galsaSabiqa||ap['الجلسة السابقة']||ap.sabiqa||'');
+      }
+      if(!sabiqaHasMonthYear(sabiqaTxt, mSel, ySel)) return;
+      var keyD = toEnNum(ap.raqm||'')+'_'+toEnNum(ap.sana||ap['سنة الاستئناف']||'')+'_'+String(ap.id||'');
+      if(seenDamm[keyD]) return;
+      // القرار: كل قرارات الجلسات + قرار القضية
+      var qarars = [];
+      if(ap.jalsat && ap.jalsat.length){
+        ap.jalsat.forEach(function(jj){
+          qarars.push(String(jj.qarar||'')+' '+String(jj.sababTa2gil||jj.sabab||''));
+        });
+      }
+      qarars.push(String(ap.qarar||'')+' '+String(ap.sababTa2gil||''));
+      var hasDammMalf = false;
+      var dammTxt = '';
+      for(var di=0; di<qarars.length; di++){
+        var qd = qarars[di]||'';
+        if(qd.indexOf('ضم')>=0 && qd.indexOf('ملف')>=0){ hasDammMalf=true; dammTxt=qd; break; }
+      }
+      if(!hasDammMalf) return;
+      // مش شطب / حجز / إحالة / وقف
+      var allQ = qarars.join(' ');
+      if(allQ.indexOf('شطب')>=0 || allQ.indexOf('حجز للحكم')>=0 || allQ.indexOf('محجوز للحكم')>=0 || allQ.indexOf('إحالة')>=0 || allQ.indexOf('احالة')>=0 || allQ.indexOf('وقف')>=0) return;
+      seenDamm[keyD]=true;
+      t2.damm += zawgyCountNormal(ap);
+      dammDebug.push((ap.raqm||'')+'/'+(ap.sana||'')+' | سابقة:'+sabiqaTxt.trim()+' | قرار:'+dammTxt.trim());
+    });
+    window._DAMM_DEBUG = dammDebug;
+  })();
   (function(){
     t2.eada_e3lan = 0;
     var seenEada={};
