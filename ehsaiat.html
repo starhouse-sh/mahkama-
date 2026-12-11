@@ -23,6 +23,7 @@ th{background:#e8e8e8}
 .box-val{border:1.5px solid #000;min-width:32px;padding:3px 6px;text-align:center;display:inline-block;background:#fff;font-weight:bold}
 .box-val-noborder{border:none;background:transparent;min-width:28px;padding:3px 8px;text-align:center;display:inline-block;font-weight:bold;font-size:14px;font-family:'Rail','Cairo',Arial,Tahoma,sans-serif}
 .brk{font-size:160px;line-height:1;color:#000;font-weight:100;display:inline-block;transform:translateY(-10px)}
+.p2info td{font-size:28px !important;line-height:1.3 !important;height:auto !important}
 @media print{
   @page{size:A4;margin:8mm}
   @page p1Page{size:A4 portrait;margin:10mm 8mm 8mm 8mm}
@@ -830,10 +831,10 @@ async function calc(){
   });
   var motadawalTotalBox = motadawalNext + shatb + mahgoz;
   var p2InfoHtml = ''
-    + '<table class="p2info" style="width:100%;border-collapse:collapse;font-size:28px"><tr><td style="border:none;text-align:right">شهر /</td><td style="border:2px solid #000;min-width:130px;text-align:center;padding:8px">'+toAr(mSel)+'</td><td style="border:none;text-align:right">/ '+yearDisplayP2+'</td></tr>'
-    + '<tr><td style="border:none;text-align:right">الأسبوع /</td><td style="border:2px solid #000;min-width:130px;text-align:center;padding:8px">'+weekClean+'</td><td style="border:none"></td></tr>'
-    + '<tr><td style="border:none;text-align:right">الدائرة /</td><td style="border:2px solid #000;min-width:130px;text-align:center;padding:8px">'+toAr(dairaNum)+'</td><td style="border:none"></td></tr>'
-    + '<tr><td style="border:none;text-align:right">إجمالي المتداول /</td><td style="border:none;min-width:130px"></td><td style="border:2px solid #000;min-width:130px;text-align:center;padding:8px">'+toArDisplay(motadawalTotalBox)+'</td></tr></table>';
+    + '<table class="p2info" style="width:100%;border-collapse:collapse;font-size:28px"><tr><td style="border:none;text-align:right;font-size:28px">شهر /</td><td style="border:2px solid #000;min-width:130px;text-align:center;padding:8px;font-size:28px">'+toAr(mSel)+'</td><td style="border:none;text-align:right;font-size:28px">/ '+yearDisplayP2+'</td></tr>'
+    + '<tr><td style="border:none;text-align:right;font-size:28px">الأسبوع /</td><td style="border:2px solid #000;min-width:130px;text-align:center;padding:8px;font-size:28px">'+weekClean+'</td><td style="border:none;font-size:28px"></td></tr>'
+    + '<tr><td style="border:none;text-align:right;font-size:28px">الدائرة /</td><td style="border:2px solid #000;min-width:130px;text-align:center;padding:8px;font-size:28px">'+toAr(dairaNum)+'</td><td style="border:none;font-size:28px"></td></tr>'
+    + '<tr><td style="border:none;text-align:right;font-size:28px">إجمالي المتداول /</td><td style="border:none;min-width:130px;font-size:28px"></td><td style="border:2px solid #000;min-width:130px;text-align:center;padding:8px;font-size:28px">'+toArDisplay(motadawalTotalBox)+'</td></tr></table>';
   var BR_R='';
   var BR_L='';
 var L1='';
