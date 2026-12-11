@@ -609,48 +609,32 @@ async function calc(){
       }
     });
   })();
-  // ===== تعديل المفردات فقط - القاعدة الصارمة + تشخيص =====
+  // ===== تعديل المفردات فقط =====
+  // نعد بس سطر جلسة حقيقي: مش isMuagal، وقراره مش فاضي،
+  // تاريخه في الشهر/السنة اللي بنحسبهم، وقراره أو سببه مفردات.
+  // ده بيستبعد سطور التأجيل التلقائي اللي سببها متساب مفردات من جلسة قديمة،
+  // زي 19898 و 17291 اللي قرارهم الحقيقي كان في نوفمبر.
   var mofradatGroups = {};
   var mofradatDebug = [];
   motUnique.forEach(function(ap){
     var mofRaw = String(ap.mofradat||ap.mof||'').trim();
     if(mofRaw==='وردت' || mofRaw==='ورد') return;
+    if(!ap.jalsat || !Array.isArray(ap.jalsat) || ap.jalsat.length===0) return;
     var foundMofradat = false;
-    var foundVia = '';
-    var foundSabiqa = '';
-    var sabiqaFields = [ap.galsaSabiqa, ap['الجلسة السابقة'], ap.galsaSabiqaText, ap.sabiqa, ap['الجلسه السابقه'], ap.sabika, ap.sabikaText, ap.galsaSabiqaDate];
-    for(var sf = 0; sf < sabiqaFields.length; sf++){
-      var sv = sabiqaFields[sf];
-      if(!sv) continue;
-      var dS = parseDate(sv);
-      if(!dS){
-        var mm = String(sv).match(/\d{1,2}\/\d{1,2}\/\d{4}/);
-        if(mm) dS = parseDate(mm[0]);
-      }
-      if(dS && isSame(dS)){
-        var sabAp = String(ap.sababTa2gil||ap.sabab||ap.qarar||'');
-        if(sabAp.indexOf('مفردات')!==-1){ foundMofradat = true; foundVia='ap-level'; foundSabiqa=String(sv); break; }
-      }
-    }
-    if(!foundMofradat && ap.jalsat && Array.isArray(ap.jalsat) && ap.jalsat.length>0){
-      for(var jm = 0; jm < ap.jalsat.length; jm++){
-        var jjM = ap.jalsat[jm];
-        if(!jjM) continue;
-        var sabJ = String(jjM.sababTa2gil || jjM.sabab || jjM.qarar || '');
-        if(sabJ.indexOf('مفردات')===-1) continue;
-        var sabiqaJFields = [jjM.galsaSabiqa, jjM['الجلسة السابقة'], jjM.galsaSabiqaText, jjM.sabiqa, jjM['الجلسه السابقه'], jjM.sabika, jjM.sabikaText, jjM.galsaSabiqaDate, jjM.tarikhSabiqa];
-        for(var sj = 0; sj < sabiqaJFields.length; sj++){
-          var svJ = sabiqaJFields[sj];
-          if(!svJ) continue;
-          var dSJ = parseDate(svJ);
-          if(!dSJ){
-            var mmJ = String(svJ).match(/\d{1,2}\/\d{1,2}\/\d{4}/);
-            if(mmJ) dSJ = parseDate(mmJ[0]);
-          }
-          if(dSJ && isSame(dSJ)){ foundMofradat = true; foundVia='jalsa['+jm+']'; foundSabiqa=String(svJ); break; }
-        }
-        if(foundMofradat) break;
-      }
+    var foundInfo = '';
+    for(var jm = 0; jm < ap.jalsat.length; jm++){
+      var jjM = ap.jalsat[jm];
+      if(!jjM) continue;
+      if(jjM.isMuagal) continue;
+      var qararJ = String(jjM.qarar||'').trim();
+      if(!qararJ) continue;
+      var dJ = parseDate(jjM.tarikh||'');
+      if(!dJ || !isSame(dJ)) continue;
+      var txtJ = qararJ + ' ' + String(jjM.sababTa2gil||jjM.sabab||'');
+      if(txtJ.indexOf('مفردات')===-1) continue;
+      foundMofradat = true;
+      foundInfo = 'جلسة:' + String(jjM.tarikh||'') + ' قرار:' + qararJ;
+      break;
     }
     if(!foundMofradat) return;
     var gazKeyMof = getGazKeyNormalized(ap.raqmAwal, ap.sanaAwal, ap.mahkamaAwal||ap.mahkama);
@@ -659,7 +643,7 @@ async function calc(){
       mofradatGroups[gazKeyMof]=[];
     }
     mofradatGroups[gazKeyMof].push(ap);
-    mofradatDebug.push((ap.raqm||'')+'/'+(ap.sana||'')+' | جزئي:'+(ap.raqmAwal||'')+'/'+(ap.sanaAwal||'')+' | via:'+foundVia+' | سابقة:'+foundSabiqa+' | سبب:'+String(ap.sababTa2gil||''));
+    mofradatDebug.push((ap.raqm||'')+'/'+(ap.sana||'')+' | جزئي:'+(ap.raqmAwal||'')+'/'+(ap.sanaAwal||'')+' | '+foundInfo);
   });
   t2.mofradat = Object.keys(mofradatGroups).length;
   window._MOF_DEBUG = mofradatDebug;
@@ -815,7 +799,7 @@ async function calc(){
     +'<div style="text-align:center;margin-top:14px">'
     +'<div style="font-weight:bold;font-size:19px;text-decoration:underline;font-family:Rail,Cairo,Arial">بيان إحصائي بالجلسات</div>'
     +'</div>'
-    +'<div style="margin-top:10px;font-weight:bold;font-size:20px;display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap;direction:rtl;text-align:center;font-family:Rail,Cairo,Arial">'
+    +'<div style="margin-top:10px;font-weight:bold;font-size:20px;display:flex;justify-content:center;align-items:center;gap:8;flex-wrap:wrap;direction:rtl;text-align:center;font-family:Rail,Cairo,Arial">'
     +'<span>من الدائرة</span><span style="border:2px solid #000;min-width:36px;display:inline-block;text-align:center;padding:2px 8px;background:#fff">'+toAr(dairaNum)+'</span>'
     +'<span>عن شهر</span><span style="border:2px solid #000;min-width:36px;display:inline-block;text-align:center;padding:2px 8px;background:#fff">'+toAr(mSel)+'</span>'
     +'<span>سنة</span><span>'+yearDisplay+'</span>'
