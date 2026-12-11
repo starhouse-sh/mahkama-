@@ -609,6 +609,7 @@ async function calc(){
       }
     });
   })();
+  // ===== تعديل المفردات فقط - تجاهل السطر المؤجل الفاضي =====
   var mofradatGroups = {};
   motUnique.forEach(function(ap){
     var dAsasiaMof = getAsasiaDate(ap);
@@ -617,13 +618,37 @@ async function calc(){
     var mofRaw = String(ap.mofradat||ap.mof||'').trim();
     if(mofRaw==='وردت' || mofRaw==='ورد') return;
     var sababTa2gilTextMof = '';
+    var foundMofradat = false;
     if(ap.jalsat && Array.isArray(ap.jalsat) && ap.jalsat.length>0){
-      var lastJmof = ap.jalsat[ap.jalsat.length-1];
-      sababTa2gilTextMof = (lastJmof.sababTa2gil||lastJmof.sabab||'').toString();
+      // آخر جلسة حقيقية: تجاهل السطر المؤجل الأوتوماتيك اللي قراره فاضي
+      var lastRealJ = null;
+      for(var jm = ap.jalsat.length - 1; jm >= 0; jm--){
+        var jjM = ap.jalsat[jm];
+        if(!jjM) continue;
+        if(jjM.isMuagal && !(jjM.qarar||'').toString().trim()) continue;
+        if(!(jjM.qarar||'').toString().trim() && !(jjM.sababTa2gil||jjM.sabab||'').toString().trim()) continue;
+        lastRealJ = jjM;
+        break;
+      }
+      if(lastRealJ){
+        sababTa2gilTextMof = (lastRealJ.sababTa2gil||lastRealJ.sabab||lastRealJ.qarar||'').toString();
+        if(sababTa2gilTextMof.indexOf('مفردات')!==-1) foundMofradat = true;
+      }
+      // احتياطي: لو آخر جلسة حقيقية مفيهاش مفردات، دور في أي جلسة حقيقية
+      if(!foundMofradat){
+        for(var jm2 = 0; jm2 < ap.jalsat.length; jm2++){
+          var jjM2 = ap.jalsat;
+          if(!jjM2) continue;
+          if(jjM2.isMuagal && !(jjM2.qarar||'').toString().trim()) continue;
+          var s2M = (jjM2.sababTa2gil||jjM2.sabab||jjM2.qarar||'').toString();
+          if(s2M.indexOf('مفردات')!==-1){ foundMofradat = true; break; }
+        }
+      }
     }else{
       sababTa2gilTextMof = (ap.sababTa2gil||ap.sabab||'').toString();
+      if(sababTa2gilTextMof.indexOf('مفردات')!==-1) foundMofradat = true;
     }
-    if(sababTa2gilTextMof.indexOf('مفردات')===-1) return;
+    if(!foundMofradat) return;
     var gazKeyMof = getGazKeyNormalized(ap.raqmAwal, ap.sanaAwal, ap.mahkamaAwal||ap.mahkama);
     if(!gazKeyMof) gazKeyMof = 'NO_GAZ_'+toEnNum(ap.raqm)+'/'+toEnNum(ap.sana);
     if(!mofradatGroups[gazKeyMof]){
