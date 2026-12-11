@@ -609,11 +609,6 @@ async function calc(){
       }
     });
   })();
-  // ===== تعديل المفردات فقط =====
-  // نعد بس سطر جلسة حقيقي: مش isMuagal، وقراره مش فاضي،
-  // تاريخه في الشهر/السنة اللي بنحسبهم، وقراره أو سببه مفردات.
-  // ده بيستبعد سطور التأجيل التلقائي اللي سببها متساب مفردات من جلسة قديمة،
-  // زي 19898 و 17291 اللي قرارهم الحقيقي كان في نوفمبر.
   var mofradatGroups = {};
   var mofradatDebug = [];
   motUnique.forEach(function(ap){
@@ -647,48 +642,105 @@ async function calc(){
   });
   t2.mofradat = Object.keys(mofradatGroups).length;
   window._MOF_DEBUG = mofradatDebug;
-  // ===== تعديل المحجوز فقط: 24613/143 + 25197/143 =====
-  // 24613 ليها أكتر من سجل، والسجل اللي بيختاره getBestRecord ممكن يكون من غير dammList،
-  // فكان بتتعد بـ 1. هنا بنجمع من كل سجلات نفس الرقم/السنة: أكبر dammList + أكبر zawgy،
-  // فـ 24613 (dammList فيها 25197) بتتعد بـ 2، والمحجوز كله بيطلع 62 مش 61.
-  function mahgozCountFromGroup(recs, best){
-    var maxDamm = 0;
-    var maxZ = 1;
-    var list = (recs && recs.length) ? recs : [best];
-    list.forEach(function(r){
-      if(!r) return;
-      if(r.dammList && Array.isArray(r.dammList) && r.dammList.length > maxDamm) maxDamm = r.dammList.length;
-      var zz = zawgyCountNormal(r);
-      if(zz > maxZ) maxZ = zz;
-    });
-    if(maxDamm > 0) return 1 + maxDamm;
-    return maxZ;
-  }
-  var mahgozNew=0;
-  var seenMahgoz={};
-  motBest.forEach(function(ap){
-    var dAsasiaMah=getAsasiaDateFixed(ap);
-    if(!dAsasiaMah) return;
-    if(!isSame(dAsasiaMah)) return;
-    var combinedMah='';
-    if(ap.jalsat && ap.jalsat.length>0){
-      var lastJMah=ap.jalsat[ap.jalsat.length-1];
-      for(var i=ap.jalsat.length-1;i>=0;i--){
-        var jj=ap.jalsat[i];
-        if(((jj.qarar||'').indexOf('حجز')>=0)||((ap.qararHokm||'').indexOf('حجز')>=0)){ lastJMah=jj; break; }
+  // ===== المحجوز: نفس منطق كود المحجوز بالظبط =====
+  var DATA_MAHGOUZ = (function(){
+    var list = [];
+    ahkamUnique.forEach(function(h){ if(h && h.raqm) list.push(h); });
+    motUnique.forEach(function(c){
+      if(!c || !c.raqm) return;
+      var jalsat = c.jalsat || [];
+      for(var s=0; s<jalsat.length; s++){
+        var q = String(jalsat[s].qarar || jalsat[s].qarr || jalsat[s].qararText || '');
+        if(q.indexOf('محجوز')>-1 && q.indexOf('للحكم')>-1){
+          var d = jalsat[s].tarikh || jalsat[s].tar || c.tar || '';
+          list.push({raqm:c.raqm, sana:c.sana, tarikhHokm:cleanDate(d), tar:cleanDate(d), code:c.code || jalsat[s].code || '', jalsat:jalsat, _fromMotadawel:1});
+        }
       }
-      combinedMah=(lastJMah.qarar||'')+' '+(lastJMah.sababTa2gil||'')+' '+(ap.qararHokm||'')+' '+(lastJMah.halat||'');
-    }else{
-      combinedMah=(ap.qarar||'')+' '+(ap.qararHokm||'')+' '+(ap.sababTa2gil||'')+' '+(ap.halat||'');
+      var halat = String(c.halat || c.hala || '');
+      if(halat.indexOf('محجوز')>-1){
+        var d2 = c.tarikhHokm || c.tarHokm || c.tar || '';
+        if(d2) list.push({raqm:c.raqm, sana:c.sana, tarikhHokm:cleanDate(d2), tar:cleanDate(d2), code:c.code || '', jalsat:jalsat, _fromMotadawel:1});
+      }
+    });
+    return list;
+  })();
+  function normalizeRaqmMah(s){ return toEnNum(s).trim(); }
+  function mahgouzKeyMah(x){ return String(x.raqm||'').trim()+'/'+String(x.sana||'').trim()+'/'+cleanDate(x.tarikhHokm||x.tarHokm||x.tar||''); }
+  function getAllDatesMah(x){
+    var arr=[]; var fields=['tarikhHokm','tarHokm','tarHokmAwal','tar','galsa','galsaAsasia'];
+    for(var i=0;i<fields.length;i++){ if(x[fields[i]]) arr.push(x[fields[i]]); }
+    if(x.jalsat){ for(var j=0;j<x.jalsat.length;j++){ if(x.jalsat[j].tarikh) arr.push(x.jalsat[j].tarikh); if(x.jalsat[j].tar) arr.push(x.jalsat[j].tar); } }
+    return arr;
+  }
+  function matchesMonthYearMah(x,mVal,yVal){
+    var dates=getAllDatesMah(x);
+    for(var i=0;i<dates.length;i++){
+      var txt=String(dates[i]);
+      var found=txt.match(/\d{1,4}[\/\-\.\s]+\d{1,2}[\/\-\.\s]+\d{1,4}/g);
+      if(found){ for(var f=0;f<found.length;f++){ var c=cleanDate(found[f]); if(!c) continue; var p=c.split('/'); if(parseInt(p[1])==mVal && parseInt(p[0])==yVal) return true; } }
+      var c2=cleanDate(txt); if(c2){ var p2=c2.split('/'); if(parseInt(p2[1])==mVal && parseInt(p2[0])==yVal) return true; }
     }
-    if(combinedMah.indexOf('إعادة للمرافعة')>=0 || combinedMah.indexOf('اعادة للمرافعة')>=0) return;
-    if(!(combinedMah.indexOf('حجز للحكم')>=0 || combinedMah.indexOf('محجوز للحكم')>=0)) return;
-    var idKeyMah=(ap.raqm||'')+'_'+(ap.sana||ap['سنة الاستئناف']||'');
-    if(seenMahgoz[idKeyMah]) return;
-    seenMahgoz[idKeyMah]=true;
-    mahgozNew+=mahgozCountFromGroup(groupedAll[idKeyMah], ap);
-  });
-  mahgoz=mahgozNew;
+    return false;
+  }
+  function getExplicitDammListMah(x){
+    var list=[]; var seen={};
+    function addItem(item){
+      if(!item || !item.raqm) return;
+      var k=normalizeRaqmMah(item.raqm)+'/'+normalizeRaqmMah(item.sana);
+      if(seen[k]) return;
+      if(normalizeRaqmMah(item.raqm)===normalizeRaqmMah(x.raqm) && normalizeRaqmMah(item.sana)===normalizeRaqmMah(x.sana)) return;
+      seen[k]=true; list.push(item);
+    }
+    if(x.dammList && x.dammList.length){
+      x.dammList.forEach(function(d){ if(typeof d==='object') addItem(d); });
+    }
+    for(var i=0;i<DATA_MAHGOUZ.length;i++){
+      var y=DATA_MAHGOUZ[i]; if(!y.dammTo) continue;
+      var dammToStr=String(y.dammTo);
+      if(dammToStr.indexOf(String(x.raqm))>-1 && dammToStr.indexOf(String(x.sana))>-1) addItem(y);
+      if(typeof y.dammTo==='object'){ if(normalizeRaqmMah(y.dammTo.raqm)===normalizeRaqmMah(x.raqm) && normalizeRaqmMah(y.dammTo.sana)===normalizeRaqmMah(x.sana)) addItem(y); }
+    }
+    if(x.dammTo){
+      var parentRaqm='', parentSana='';
+      if(typeof x.dammTo==='object'){ parentRaqm=x.dammTo.raqm; parentSana=x.dammTo.sana; }
+      else { var m=String(x.dammTo).match(/\d+/g); if(m && m.length>=2){ parentRaqm=m[0]; parentSana=m[1]; } }
+      if(parentRaqm){
+        for(var j=0;j<DATA_MAHGOUZ.length;j++){ var z=DATA_MAHGOUZ[j]; if(!z.dammTo) continue; var zp=String(z.dammTo); if(zp.indexOf(parentRaqm)>-1 && zp.indexOf(parentSana)>-1) addItem(z); }
+        for(var k=0;k<DATA_MAHGOUZ.length;k++){ var p=DATA_MAHGOUZ[k]; if(normalizeRaqmMah(p.raqm)===normalizeRaqmMah(parentRaqm) && normalizeRaqmMah(p.sana)===normalizeRaqmMah(parentSana)) addItem(p); }
+      }
+    }
+    if(x.jalsat){
+      for(var s=0;s<x.jalsat.length;s++){
+        var qar=String(x.jalsat[s].qarar||x.jalsat[s].qarr||'');
+        if(qar.indexOf('ضم')>-1){
+          var nums=qar.match(/\d+\s*\/\s*\d+/g);
+          if(nums){ nums.forEach(function(n){ var parts=n.split('/'); var r=normalizeRaqmMah(parts[0]); var ss=normalizeRaqmMah(parts[1]); for(var d=0;d<DATA_MAHGOUZ.length;d++){ if(normalizeRaqmMah(DATA_MAHGOUZ[d].raqm)===r && normalizeRaqmMah(DATA_MAHGOUZ[d].sana)===ss) addItem(DATA_MAHGOUZ[d]); } }); }
+        }
+      }
+    }
+    return list;
+  }
+  (function(){
+    var filteredMah=[];
+    for(var i=0;i<DATA_MAHGOUZ.length;i++){ if(matchesMonthYearMah(DATA_MAHGOUZ[i], mSel, ySel)) filteredMah.push(DATA_MAHGOUZ[i]); }
+    var mapMah={};
+    for(var j=0;j<filteredMah.length;j++){
+      var it=filteredMah[j];
+      var k=mahgouzKeyMah(it);
+      var curTar=cleanDate(it.tarikhHokm||it.tarHokm||it.tar||'');
+      if(!mapMah[k]){ mapMah[k]=it; }
+      else{
+        var oldTar=cleanDate(mapMah[k].tarikhHokm||mapMah[k].tarHokm||mapMah[k].tar||'');
+        if(curTar > oldTar) mapMah[k]=it;
+      }
+    }
+    var uniqMah=Object.values(mapMah);
+    var totalFilesMah=uniqMah.length;
+    var totalMonzamMah=0;
+    for(var t=0;t<uniqMah.length;t++){ totalMonzamMah+= getExplicitDammListMah(uniqMah[t]).length; }
+    mahgoz = totalFilesMah + totalMonzamMah;
+    window._MAHGOUZ_DEBUG = {files: totalFilesMah, monzam: totalMonzamMah, total: mahgoz};
+  })();
   var shatbNew=0;
   var seenShatb={};
   motUnique.forEach(function(ap){
@@ -778,6 +830,7 @@ async function calc(){
   var aminName = (daira.aminSir||'').trim();
   document.getElementById('info').innerText='دائرة '+toAr(dairaNum)+' - مقدم:'+toAr(moqadamFinal)+' = مؤجل:'+toAr(t2.egmaly)+' + محجوز:'+toAr(mahgoz)+' + شطب:'+toAr(shatb)+' + وقف:'+toAr(waqf)+' - متداول مستقبلي:'+toAr(motadawalFuture)+' ('+toAr(motadawalFutureCases)+' قضية) - قضاة:'+toAr(daira.judges.length)+' - اليوم:'+todayObj.toLocaleDateString('ar-EG')+' - عينات مستقبلية:'+futureSamples.join(' | ')+' || مفردات:['+mofradatDebug.join(' ### ')+']';
   var perDateMahgoz={};
+  var seenPerDateMahgoz={};
   motBest.forEach(function(ap){
     var d=getAsasiaDateFixed(ap);
     if(!d||!isSame(d)) return;
@@ -797,7 +850,9 @@ async function calc(){
     var k=d.str;
     if(!perDateMahgoz[k]) perDateMahgoz[k]=0;
     var idKeyMah2=(ap.raqm||'')+'_'+(ap.sana||ap['سنة الاستئناف']||'');
-    perDateMahgoz[k]+=mahgozCountFromGroup(groupedAll[idKeyMah2], ap);
+    if(seenPerDateMahgoz[idKeyMah2]) return;
+    seenPerDateMahgoz[idKeyMah2]=true;
+    perDateMahgoz[k]+=zawgyCountNormal(ap);
   });
   var hayaMap = {};
   for(var hi=0; hi<sortedDates.length; hi++){
