@@ -51,10 +51,8 @@ th{background:#e8e8e8}
 <button class="btn white" onclick="window.print()">🖨 طباعة</button>
 <span id="info" style="color:#ffeb3b; margin-right:10px">دائرة 32 - مقدم:0 = مؤجل:0 + محجوز:0 + شطب:0 + وقف:0 - متداول مستقبلي:0 - قضاة:7 - اليوم:١١/٨/٢٠٢٦ - عينات مستقبلية:</span>
 </div>
-<div id="errbox" style="background:#fff3cd;color:#900;padding:10px;font-weight:bold;display:none;text-align:center"></div>
 <div id="out"></div>
 <script>
-window.onerror=function(msg,src,line,col){var b=document.getElementById('errbox'); if(b){b.style.display='block'; b.textContent='خطأ: '+msg+' - سطر '+line; } return false;};
 const DB_NAME='D32_DB';
 function openDB(){return new Promise((res,rej)=>{let r=indexedDB.open(DB_NAME,2);r.onupgradeneeded=e=>{let db=e.target.result;if(!db.objectStoreNames.contains('cases'))db.createObjectStore('cases');if(!db.objectStoreNames.contains('ahkam'))db.createObjectStore('ahkam');if(!db.objectStoreNames.contains('d32store'))db.createObjectStore('d32store');};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);});}
 async function getMot(){
@@ -62,8 +60,8 @@ async function getMot(){
   let tx=db.transaction('cases','readonly');
   let rq=tx.objectStore('cases').get('D32_V3');
   return new Promise(r=>{
-    rq.onsuccess=()=>{if(rq.result){try{let a=JSON.parse(rq.result); if(Array.isArray(a) && Array.isArray(a[1])) a=a[1]; else if(a && Array.isArray(a.data)) a=a.data; else if(a && Array.isArray(a.cases)) a=a.cases; else if(a && typeof a==='object' && !Array.isArray(a)){ var vals=Object.values(a); var found=vals.find(function(v){return Array.isArray(v);}); if(found) a=found; } if(!Array.isArray(a)) a=[]; r({data:[STRIPPED] return;}catch(e){ var eb=document.getElementById('errbox'); if(eb){eb.style.display='block'; eb.textContent='خطأ في قراءة D32_V3: '+e.message;} }} r({data:[STRIPPED]
-    rq.onerror=()=>r({data:[STRIPPED]
+    rq.onsuccess=()=>{if(rq.result){try{let a=JSON.parse(rq.result); if(Array.isArray(a[1])) a=a[1]; r({data:a,[STRIPPED] return;}catch(e){}} r({data:[],[STRIPPED]
+    rq.onerror=()=>r({data:[],[STRIPPED]
   });
 }
 async function getAhkam(){
@@ -71,7 +69,7 @@ async function getAhkam(){
   let tx=db.transaction('ahkam','readonly');
   let rq=tx.objectStore('ahkam').get('D32_AHKAM');
   return new Promise(r=>{
-    rq.onsuccess=()=>{if(rq.result){try{let a=JSON.parse(rq.result); if(Array.isArray(a) && Array.isArray(a[1])) a=a[1]; else if(a && Array.isArray(a.data)) a=a.data; else if(!Array.isArray(a)) a=[]; r(a); return;}catch(e){}} r([]);};
+    rq.onsuccess=()=>{if(rq.result){try{let a=JSON.parse(rq.result); if(Array.isArray(a[1])) a=a[1]; r(a); return;}catch(e){}} r([]);};
     rq.onerror=()=>r([]);
   });
 }
@@ -319,7 +317,7 @@ function getSabiqaText(ap){
 async function calc(){
   try{
   var mSel=parseInt(document.getElementById('m').value), ySel=parseInt(document.getElementById('y').value);
-  var res=await getMot(); var motRaw=res.data; if(!Array.isArray(motRaw)) motRaw=[]; var ahkam=await getAhkam(); if(!Array.isArray(ahkam)) ahkam=[]; var daira=await getDairaInfoFull();
+  var res=await getMot(); var motRaw=res.data; var ahkam=await getAhkam(), daira=await getDairaInfoFull();
   var isSame=(d)=>d&&d.m===mSel&&d.y===ySel;
   var mot = (function(){
     var seenId={}; var out=[];
@@ -412,7 +410,7 @@ async function calc(){
     dateMap[k]=Array.from(dateMapInner[k].values());
   });
   var sortedDates=Object.keys(dateMap).sort(function(a,b){ var da=parseDate(a), db=parseDate(b); return (da.y*10000+da.m*100+da.d)-(db.y*10000+db.m*100+db.d); });
-    var perDateCount={}, totalJalasat=0;
+  var perDateCount={}, totalJalasat=0;
   sortedDates.forEach(function(k){
     var s1=0;
     dateMap[k].forEach(function(ap){ s1+=zawgyCountNormal(ap); });
@@ -508,7 +506,6 @@ async function calc(){
       var combined=(qararRaw+' '+sababRaw+' '+halatRaw).trim();
       if(!combined) return;
       var cntNorm=zawgyCountNormal(ap);
-      var cntOne=zawgyCountOne(ap);
       if( combined.includes('شطب') && !combined.includes('مجدد من الشطب') && !combined.includes('التجديد من الشطب') ){
         return;
       }
@@ -580,7 +577,6 @@ async function calc(){
     });
   })();
   var mofradatGroups = {};
-  var mofradatDebugList = [];
   motUnique.forEach(function(ap){
     var dAsasiaMof = getAsasiaDate(ap);
     if(!dAsasiaMof) return;
@@ -599,7 +595,6 @@ async function calc(){
     if(!gazKeyMof) gazKeyMof = 'NO_GAZ_'+toEnNum(ap.raqm)+'/'+toEnNum(ap.sana);
     if(!mofradatGroups[gazKeyMof]){
       mofradatGroups[gazKeyMof]=[];
-      mofradatDebugList.push(ap.raqm+'/'+ap.sana+' -> '+gazKeyMof);
     }
     mofradatGroups[gazKeyMof].push(ap);
   });
@@ -657,27 +652,7 @@ async function calc(){
   if(asbabNeeded < 0) asbabNeeded = 0;
   t2.asbab = asbabNeeded;
   t2.egmaly = sumT2WithoutAsbab + t2.asbab;
-function datesEqual(a,b){a=cleanDate(a);b=cleanDate(b);if(!a||!b)return false;var pa=a.split('/').map(Number),pb=b.split('/').map(Number);return pa[0]==pb[0]&&pa[1]==pb[1]&&pa[2]==pb[2];}
-function getCasesForDateFuture(DATA, targetStr){
-  var t=parseDateStr(targetStr); if(!t) return [];
-  var seen={}; var baseExact=[], delayedList=[];
-  DATA.forEach(function(ap){
-    if(ap.tarikhHokm && datesEqual(ap.tarikhHokm, t.str)) return;
-    if(ap.dammTo){ if(!ap.dammDate||!datesEqual(ap.dammDate,t.str)) return; }
-    if(ap.jalsat){ ap.jalsat.forEach(function(j){ var pd=parseDateStr(j.tarikh); if(pd&&datesEqual(pd.str,t.str)){ if(j.isMahgoz) return; var k=ap.raqm+''+ap.sana+''+t.str; if(!seen[k]){ seen[k]=true; baseExact.push({ap:ap}); } } }); }
-  });
-  DATA.forEach(function(ap){
-    if(ap.tarikhHokm && datesEqual(ap.tarikhHokm, t.str)) return;
-    if(ap.dammTo){ if(!ap.dammDate||!datesEqual(ap.dammDate,t.str)) return; }
-    var b=ap.galsaAsasia||ap.galsa||''; if(b&&datesEqual(b,t.str)){ var k=ap.raqm+''+ap.sana+''+t.str; if(!seen[k]){ seen[k]=true; baseExact.push({ap:ap}); } }
-  });
-  DATA.forEach(function(ap){
-    if(ap.tarikhHokm && datesEqual(ap.tarikhHokm, t.str)) return;
-    if(ap.dammTo){ if(!ap.dammDate||!datesEqual(ap.dammDate,t.str)) return; }
-    if(ap.jalsat){ ap.jalsat.forEach(function(j){ var pdTa2gil=parseDateStr(j.ta2gil||''); var pd=parseDateStr(j.tarikh); if(pdTa2gil&&datesEqual(pdTa2gil.str,t.str)&&!(pd&&datesEqual(pd.str,t.str))){ if(j.isMahgoz) return; var k=ap.raqm+''+ap.sana+''+t.str; if(!seen[k]){ seen[k]=true; delayedList.push({ap:ap}); } } }); }
-  });
-  return [].concat(baseExact,delayedList);
-}
+  function datesEqual(a,b){a=cleanDate(a);b=cleanDate(b);if(!a||!b)return false;var pa=a.split('/').map(Number),pb=b.split('/').map(Number);return pa[0]==pb[0]&&pa[1]==pb[1]&&pa[2]==pb[2];}
   var todayObj = new Date(); todayObj.setHours(0,0,0,0);
   var futureDatesSet={};
   var motadawalFuture=0; var motadawalFutureCases=0; var futureSamples=[];
@@ -728,7 +703,6 @@ function getCasesForDateFuture(DATA, targetStr){
       }
     }
   });
-  var futureDatesList=Object.keys(futureDatesSet).sort();
   var monthNames=['','يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
   var monthName = monthNames[mSel] || mSel;
   var weekRaw = (daira.week||'').toString().trim();
@@ -759,7 +733,7 @@ function getCasesForDateFuture(DATA, targetStr){
     if(!perDateMahgoz[k]) perDateMahgoz[k]=0;
     perDateMahgoz[k]+=zawgyCountNormal(ap);
   });
-    var hayaMap = {};
+  var hayaMap = {};
   for(var hi=0; hi<sortedDates.length; hi++){
     var hDate = sortedDates[hi];
     var hObj = await loadHayaFromDB(hDate, dairaNum);
@@ -834,9 +808,9 @@ function getCasesForDateFuture(DATA, targetStr){
     + '<tr><td style="border:none;text-align:right">الأسبوع /</td><td style="border:2px solid #000;min-width:90px;text-align:center;padding:4px">'+weekClean+'</td><td style="border:none"></td></tr>'
     + '<tr><td style="border:none;text-align:right">الدائرة /</td><td style="border:2px solid #000;min-width:90px;text-align:center;padding:4px">'+toAr(dairaNum)+'</td><td style="border:none"></td></tr>'
     + '<tr><td style="border:none;text-align:right">إجمالي المتداول /</td><td colspan="2" style="border:2px solid #000;min-width:140px;text-align:center;padding:6px">'+toArDisplay(motadawalTotalBox)+'</td></tr></table>';
-  var topBoxesHtml = '';
+  var BR_R='';
+  var BR_L='';
   html+='<div class="page p2"><div style="display:flex;justify-content:space-between;border-bottom:2px solid #000;padding:6px" class="small"><div style="text-align:right;font-size:18px">محكمة استئناف القاهرة<br>إدارة الإحصاء والتقارير والنشر الإلكتروني<br>بمأمورية / القاهرة الجديدة<br><br>'+p2InfoHtml+'</div><div style="display:flex;align-items:center;gap:6px"><div style="width:22px;height:230px;border:2px solid #000;border-left:none;border-radius:0 22px 22px 0;flex-shrink:0"></div><div style="text-align:left">'+judgesHtml+'</div><div style="width:22px;height:230px;border:2px solid #000;border-right:none;border-radius:22px 0 0 22px;flex-shrink:0"></div></div></div>';
-  html+=[STRIPPED 207 bytes];
   html+='<table><tr><th colspan="3" style="border:none;background:transparent"></th><th colspan="2">مد الأجل</th><th>A</th><th style="background:#fff!important">'+toArDisplay(members.A.mad)+'</th><th>B</th><th style="background:#fff!important">'+toArDisplay(members.B.mad)+'</th><th>C</th><th style="background:#fff!important">'+toArDisplay(members.C.mad)+'</th><th>D</th><th style="background:#fff!important">'+toArDisplay(members.D.mad)+'</th><th>E</th><th style="background:#fff!important">'+toArDisplay(members.E.mad)+'</th><th>F</th><th style="background:#fff!important">'+toArDisplay(members.F.mad)+'</th><th>G</th><th style="background:#fff!important">'+toArDisplay(members.G.mad)+'</th><th colspan="6" style="border:none;background:transparent"></th></tr><tr class="shaded"><th rowspan="2">مقدم</th><th rowspan="2">جديد</th><th rowspan="2">قطعي</th><th colspan="2">تمهيدي</th><th colspan="2">الرئيس (A)</th><th colspan="2">اليمين (B)</th><th colspan="2">اليسار (C)</th><th colspan="2">الرابع (D)</th><th colspan="2">الخامس (E)</th><th colspan="2">السادس (F)</th><th colspan="2">السابع (G)</th><th rowspan="2">إعادة للمرافعة</th><th rowspan="2">مد أجل</th><th rowspan="2">شطب</th><th rowspan="2">إحالة</th><th rowspan="2">محجوز للحكم</th><th rowspan="2">وقف</th></tr><tr class="shaded"><th>أخرى</th><th>خبراء</th><th>ق</th><th>ت</th><th>ق</th><th>ت</th><th>ق</th><th>ت</th><th>ق</th><th>ت</th><th>ق</th><th>ت</th><th>ق</th><th>ت</th><th>ق</th><th>ت</th></tr>';
   html+='<tr><td>'+toArDisplay(moqadamFinal)+'</td><td>'+toArDisplay(gadid)+'</td><td>'+toArDisplay(qat3y)+'</td><td>'+toArDisplay(tam_akhra)+'</td><td>'+toArDisplay(tam_khobra)+'</td><td>'+toArDisplay(members.A.qat)+'</td><td>'+toArDisplay(members.A.tam)+'</td><td>'+toArDisplay(members.B.qat)+'</td><td>'+toArDisplay(members.B.tam)+'</td><td>'+toArDisplay(members.C.qat)+'</td><td>'+toArDisplay(members.C.tam)+'</td><td>'+toArDisplay(members.D.qat)+'</td><td>'+toArDisplay(members.D.tam)+'</td><td>'+toArDisplay(members.E.qat)+'</td><td>'+toArDisplay(members.E.tam)+'</td><td>'+toArDisplay(members.F.qat)+'</td><td>'+toArDisplay(members.F.tam)+'</td><td>'+toArDisplay(members.G.qat)+'</td><td>'+toArDisplay(members.G.tam)+'</td><td>'+toArDisplay(eada)+'</td><td>'+toArDisplay(mad)+'</td><td>'+toArDisplay(shatb)+'</td><td>'+toArDisplay(ehala)+'</td><td>'+toArDisplay(mahgoz)+'</td><td>'+toArDisplay(waqf)+'</td></tr>';
   html+='</table><div style="border:2px solid #000;margin-top:8px"><table><tr class="shaded"><th colspan="2">تقرير</th><th rowspan="2">مفردات</th><th rowspan="2">مذكرات</th><th rowspan="2">مستندات</th><th rowspan="2">اعلان</th><th rowspan="2">إعادة إعلان</th><th rowspan="2">تحقيق</th><th rowspan="2">رد و مخاصمة</th><th rowspan="2">ضم ملف</th><th rowspan="2">أسباب أخرى</th><th rowspan="2">اجمالي المؤجل</th></tr><tr class="shaded"><th>خبراء</th><th>طلب شرعي</th></tr><tr><td>'+toArDisplay(t2.khobra)+'</td><td>'+toArDisplay(t2.shar3y)+'</td><td>'+toArDisplay(t2.mofradat)+'</td><td>'+toArDisplay(t2.mozakerat)+'</td><td>'+toArDisplay(t2.mostanadat)+'</td><td>'+toArDisplay(t2.e3lan)+'</td><td>'+toArDisplay(t2.eada_e3lan)+'</td><td>'+toArDisplay(t2.tahqiq)+'</td><td>'+toArDisplay(t2.rad)+'</td><td>'+toArDisplay(t2.damm)+'</td><td>'+toArDisplay(t2.asbab)+'</td><td>'+toArDisplay(t2.egmaly)+'</td></tr></table></div><div class="footer"><div>٢<br>أمين السر / '+(aminName? aminName : '')+'<br>التاريخ: &nbsp;&nbsp; / &nbsp;&nbsp; / '+toAr(ySel)+'</div></div></div>';
@@ -890,8 +864,8 @@ function getCasesForDateFuture(DATA, targetStr){
   +'<div class="footer"><div></div><div>٣</div></div></div>';
   document.getElementById('out').innerHTML=html;
   }catch(e){
-    var eb=document.getElementById('errbox'); if(eb){eb.style.display='block'; eb.textContent='خطأ في calc: '+e.message+' - سطر: '+(e.stack||'');}
-    var out=document.getElementById('out'); if(out) out.innerHTML='<div style="background:#fff;padding:20px;text-align:center;font-weight:bold">حصل خطأ، شوف الشريط الأصفر فوق<br>عدد القضايا المقروءة: '+(typeof motRaw!=='undefined'?motRaw.length:'؟')+'</div>';
+    document.getElementById('out').innerHTML='<div style="background:#fff;color:#900;padding:20px;font-weight:bold;text-align:center">خطأ في الحساب: '+e.message+'</div>';
+    document.getElementById('info').innerText='خطأ: '+e.message;
   }
 }
 (function(){
