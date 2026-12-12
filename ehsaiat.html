@@ -566,22 +566,46 @@ async function calc(){
     t2.tahqiq=tahqiqCount;
   })();
   var moqadamFinal = totalJalasat;
-  // ===== جديد: السابقة جديدة + (القادمة في الشهر أو جلسة شطب/ضم في الشهر) =====
+  // ===== جديد: تم تعديله فقط =====
+  // القاعدة: القضية جديدة لو دي أول جلسة ليها خالص وأول جلسة في الشهر المختار
+  // أو لو السابقة مكتوب فيها جديدة والقادمة في الشهر أو جلسة شطب/ضم في الشهر
+  // الاتحاد بين الطريقتين بيجيب القضايا اللي سابقتها مش مكتوب فيها جديدة صراحة
   var gadid=0; var seenGadid={}; var gadidDebug=[]; var gadidShatbDamm=0;
   motUnique.forEach(function(ap){
+    var keyG = toEnNum(ap.raqm||'')+'_'+toEnNum(ap.sana||ap['سنة الاستئناف']||'')+'_'+String(ap.id||'');
+    if(seenGadid[keyG]) return;
+    // --- أول جلسة للقضية خالص ---
+    var earliest = null;
+    var allD = [];
+    if(ap.jalsat && ap.jalsat.length){
+      for(var ei=0; ei<ap.jalsat.length; ei++){
+        var dE = parseDate(ap.jalsat[ei].tarikh||'');
+        if(dE) allD.push(dE);
+      }
+    }
+    if(!allD.length){
+      var dA0 = getAsasiaDate(ap);
+      if(dA0) allD.push(dA0);
+    }
+    if(allD.length){
+      allD.sort(function(a,b){ return (a.y*10000+a.m*100+a.d)-(b.y*10000+b.m*100+b.d); });
+      earliest = allD[0];
+    }
+    var isFirstInMonth = !!(earliest && earliest.m===mSel && earliest.y===ySel);
+    // --- الطريقة القديمة: سابقة جديدة + قادمة في الشهر أو شطب/ضم في الشهر ---
     var sabTxt = getSabiqaText(ap);
-    if(!sabiqaIsGedida(sabTxt)) return;
+    var isSabiqaGedida = sabiqaIsGedida(sabTxt);
     var nextTxt = getNextSessionText(ap);
     var hasNext = textHasMonthYear(nextTxt, mSel, ySel);
     var hasShatbDammInMonth = false;
     var shatbDammTxt = '';
-    if(!hasNext && ap.jalsat && ap.jalsat.length){
+    if(ap.jalsat && ap.jalsat.length){
       for(var gi=0; gi<ap.jalsat.length; gi++){
         var gj = ap.jalsat[gi];
         var dGj = parseDate(gj.tarikh||'');
         if(!dGj || dGj.m!==mSel || dGj.y!==ySel) continue;
         var qGj = String(gj.qarar||'')+' '+String(gj.sababTa2gil||gj.sabab||'')+' '+String(gj.halat||'');
-        if(qGj.indexOf('شطب')>=0 || (qGj.indexOf('ضم')>=0 && qGj.indexOf('ملف')>=0)){
+        if(qGj.indexOf('شطب')>=0 || qGj.indexOf('ضم')>=0){
           hasShatbDammInMonth = true;
           shatbDammTxt = qGj.trim();
           break;
@@ -590,19 +614,18 @@ async function calc(){
       if(!hasShatbDammInMonth){
         var qAp = String(ap.qarar||'')+' '+String(ap.sababTa2gil||'')+' '+String(ap.halat||'');
         var dAp = getAsasiaDate(ap);
-        if(dAp && dAp.m===mSel && dAp.y===ySel && (qAp.indexOf('شطب')>=0 || (qAp.indexOf('ضم')>=0 && qAp.indexOf('ملف')>=0))){
+        if(dAp && dAp.m===mSel && dAp.y===ySel && (qAp.indexOf('شطب')>=0 || qAp.indexOf('ضم')>=0)){
           hasShatbDammInMonth = true;
           shatbDammTxt = qAp.trim();
         }
       }
     }
-    if(!hasNext && !hasShatbDammInMonth) return;
-    var keyG = toEnNum(ap.raqm||'')+'_'+toEnNum(ap.sana||ap['سنة الاستئناف']||'')+'_'+String(ap.id||'');
-    if(seenGadid[keyG]) return;
+    var oldRule = isSabiqaGedida && (hasNext || hasShatbDammInMonth);
+    if(!oldRule && !isFirstInMonth) return;
     seenGadid[keyG]=true;
     gadid+=zawgyCountNormal(ap);
     if(hasShatbDammInMonth) gadidShatbDamm+=zawgyCountNormal(ap);
-    gadidDebug.push((ap.raqm||'')+'/'+(ap.sana||'')+' | سابقة:'+sabTxt.trim()+' | قادمة:'+nextTxt.trim()+' | شطب/ضم:'+shatbDammTxt);
+    gadidDebug.push((ap.raqm||'')+'/'+(ap.sana||'')+' | سابقة:'+sabTxt.trim()+' | قادمة:'+nextTxt.trim()+' | شطب/ضم:'+shatbDammTxt+' | أول جلسة في الشهر:'+(isFirstInMonth?'نعم':'لا'));
   });
   window._GADID_DEBUG = gadidDebug;
   window._GADID_SHATB_DAMM = gadidShatbDamm;
