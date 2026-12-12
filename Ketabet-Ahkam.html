@@ -238,6 +238,34 @@ function getSana(x){return (x&&x.sana||'').toString().trim();}
 function getMost(x){return (x&& (x.mostanef||x.most)||'').toString().trim();}
 function getDed(x){return (x&& (x.ded)||'').toString().trim();}
 function getHay2a(x){ if(!x) return []; if(x.hay2aAwal && Array.isArray(x.hay2aAwal) && x.hay2aAwal.length>0) return x.hay2aAwal; if(x.hay2a && Array.isArray(x.hay2a) && x.hay2a.length>0) return x.hay2a; if(x.hay2aAwalText) return String(x.hay2aAwalText).split(/[-–—]/).map(s=>s.trim()).filter(Boolean); return []; }
+function getHay2aAkherFromX(x){ if(!x) return []; if(x.hay2aAkher && Array.isArray(x.hay2aAkher) && x.hay2aAkher.length>0) return x.hay2aAkher; if(x.hay2aAkherText && String(x.hay2aAkherText).trim()) return String(x.hay2aAkherText).split(/[-–—]/).map(s=>s.trim()).filter(Boolean); return []; }
+// جديد فقط: دور على أي نسخة لنفس الرقم/السنة فيها هيئة، من غير ما تمسح القديم
+function findHay2aForCase(x){
+  if(!x) return {awal:[], akher:[]};
+  let awal = getHay2a(x);
+  let akher = getHay2aAkherFromX(x);
+  if(awal.length>0) return {awal:awal, akher:akher};
+  let pools = [];
+  try{ if(typeof DATA!=='undefined' && DATA.length) pools.push(DATA); }catch(e){}
+  try{ if(typeof ALL_LIST!=='undefined' && ALL_LIST.length) pools.push(ALL_LIST); }catch(e){}
+  try{ if(typeof DATA_MOT!=='undefined' && DATA_MOT.length) pools.push(DATA_MOT); }catch(e){}
+  let r = toEn(String(getRaqm(x)||'').trim());
+  let s = toEn(String(getSana(x)||'').trim());
+  for(let p=0;p<pools.length;p++){
+    let arr = pools[p];
+    for(let i=0;i<arr.length;i++){
+      let y = arr[i];
+      if(!y) continue;
+      if(toEn(String(getRaqm(y)||'').trim())!==r) continue;
+      if(s && toEn(String(getSana(y)||'').trim())!==s) continue;
+      let a2 = getHay2a(y);
+      let k2 = getHay2aAkherFromX(y);
+      if(a2.length>0){ return {awal:a2, akher:k2}; }
+      if(k2.length>0 && akher.length===0) akher = k2;
+    }
+  }
+  return {awal:awal, akher:akher};
+}
 function cleanManteqPrefix(s){
   if(!s) return '';
   var orig = s.trim();
@@ -585,16 +613,14 @@ function fillFromCase(x){
     if(fHay){ fHay.value = h||''; }
   }catch(e){}
 
-  let hayAwal = null;
-  if(x.hay2aAwal && Array.isArray(x.hay2aAwal) && x.hay2aAwal.length>0) hayAwal = x.hay2aAwal;
-  else if(x.hay2a && Array.isArray(x.hay2a) && x.hay2a.length>0) hayAwal = x.hay2a;
-  else if(x.hay2aAwalText && String(x.hay2aAwalText).trim()) hayAwal = String(x.hay2aAwalText).split(/[-–—]/).map(s=>s.trim()).filter(Boolean);
-  else hayAwal = getHay2a(x);
-
-  let hayAkher = null;
-  if(x.hay2aAkher && Array.isArray(x.hay2aAkher) && x.hay2aAkher.length>0) hayAkher = x.hay2aAkher;
-  else if(x.hay2aAkherText && String(x.hay2aAkherText).trim()) hayAkher = String(x.hay2aAkherText).split(/[-–—]/).map(s=>s.trim()).filter(Boolean);
-  else hayAkher = x.hay2aAkher||[];
+   // تصفير الأول عشان هيئة القضية اللي فاتت متفضلش لازقة
+  try{
+    ['f_rais','f_member2','f_member3','f_rais2','f_member2_2','f_member3_2'].forEach(function(id){ let el=document.getElementById(id); if(el) el.value=''; });
+    if(document.getElementById('f_has_hay2a')) document.getElementById('f_has_hay2a').checked=false;
+  }catch(e){}
+  let _foundHay = findHay2aForCase(x);
+  let hayAwal = _foundHay.awal;
+  let hayAkher = _foundHay.akher;
 
   let hasAwal = hayAwal && hayAwal.length>0;
   let hasAkher = hayAkher && hayAkher.length>0;
@@ -1213,7 +1239,24 @@ function searchByTarikh(){
     let t = getTarikhForSearch(x);
     if(datesEqualAhkam(t,target)){
       let k=makeKey(getRaqm(x),getSana(x),getMost(x),getDed(x));
-      if(!seenMap[k]){seenMap[k]=true; results.push(x);}
+      if(!seenMap[k]){seenMap[k]=x; results.push(x);}
+      else{
+        // جديد فقط: لو النسخة القديمة مفيهاش هيئة والجديدة فيها هيئة، خد الجديدة
+        let old = seenMap[k];
+        let oldHay = getHay2a(old).length;
+        let newHay = getHay2a(x).length;
+        if(oldHay===0 && newHay>0){
+          let idx = results.indexOf(old);
+          if(idx>=0) results[idx]=x;
+          seenMap[k]=x;
+        }
+        // لو القديمة مفيهاش منطوق والجديدة فيها، خد الجديدة برضه
+        else if(!String(getManteqFromDB(old)||'').trim() && String(getManteqFromDB(x)||'').trim()){
+          let idx2 = results.indexOf(old);
+          if(idx2>=0) results=x;
+          seenMap[k]=x;
+        }
+      }
     }
   });
   results.sort(function(a,b){
