@@ -216,7 +216,68 @@ function isIltimasCase(x){
 }
 function getTarikhHokm(x){if(!x) return ''; return x.tarikhHokm||x.tarHokm||x.tar||x.galsa||'';}
 function getDayName(d){try{if(!d) return ''; let c=d.replace(/[٠-٩]/g,x=>'٠١٢٣٤٥٦٧٨٩'.indexOf(x)); let p=c.split(/[\/\-]/).map(s=>s.trim()); let y,m,day; if(p[0].length===4){y=parseInt(p[0]); m=parseInt(p[1])-1; day=parseInt(p[2]);} else {day=parseInt(p[0]); m=parseInt(p[1])-1; y=parseInt(p[2]); if(y<100) y+=2000;} let dt=new Date(y,m,day); if(isNaN(dt.getTime())) return ''; let days=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت']; return days[dt.getDay()];}catch(e){return '';}}
-function resolveMember(c){if(!c) return ''; let s=String(c).trim(); if(s.length===1 && /^[A-G]$/.test(s)) return MEMBERS[s]||''; return s;}
+function resolveMember(c){
+  if(!c) return '';
+  let s=String(c).trim();
+  if(!s) return '';
+  if(s.length>1) return s;
+  if(/^[A-G]$/.test(s)){
+    if(MEMBERS[s]) return MEMBERS[s];
+    return s;
+  }
+  return s;
+}
+// جديد فقط: حمّل أسماء الأعضاء من بيانات الدائرة بنفس طريقة صفحة الأحكام
+async function loadMembersForKetabet(){
+  function collect(o){
+    if(!o || typeof o!=='object') return;
+    if(o.dairaInfo && typeof o.dairaInfo==='object') o=o.dairaInfo;
+    if(o.dairaConfig && typeof o.dairaConfig==='object' && !o.raeesNiyaba) o=o.dairaConfig;
+    if(Array.isArray(o.members)){
+      o.members.forEach(m=>{ let cc=String(m.code||m.ramz||'').toUpperCase(); if(cc) MEMBERS[cc]=m.name||m.esm||''; });
+    } else if(o.members && typeof o.members==='object'){
+      Object.entries(o.members).forEach(([k,v])=>{ let cc=String(k).toUpperCase(); if(/^[A-G]$/.test(cc)) MEMBERS[cc]= typeof v==='string'? v : (v.name||v.esm||''); });
+    }
+    if(o.dairaMembers) Object.entries(o.dairaMembers).forEach(([k,v])=>{ MEMBERS[String(k).toUpperCase()]=v; });
+    if(o.membersMap) Object.entries(o.membersMap).forEach(([k,v])=>{ MEMBERS[String(k).toUpperCase()]=v; });
+    ['A','B','C','D','E','F','G'].forEach(cc=>{ if(o[cc] && typeof o[cc]==='string') MEMBERS[cc]=o[cc]; });
+  }
+  try{
+    let db=await openDB();
+    if(db){
+      let stores=[...db.objectStoreNames];
+      if(stores.includes('d32store')){
+        // 1 - المفاتيح المعروفة
+        let keys=['D32_DAIRA_CONFIG','D32_CONFIG','D32_DAIRA','D32_CIRCLE','D32_DAIRA_INFO','D32_DAIRA_DATA'];
+        for(let k of keys){
+          let val=await new Promise(r=>{ let tx=db.transaction('d32store','readonly'); let q=tx.objectStore('d32store').get(k); q.onsuccess=()=>r(q.result); q.onerror=()=>r(null); });
+          if(!val) continue;
+          try{ let o=typeof val==='string'?JSON.parse(val):val; collect(o); if(Object.keys(MEMBERS).length>0) break; }catch(e){}
+        }
+        // 2 - لو لسه فاضي، دور في كل مفاتيح d32store اللي فيها DAIRA
+        if(Object.keys(MEMBERS).length===0){
+          let allKeys=await new Promise(r=>{ let tx=db.transaction('d32store','readonly'); let q=tx.objectStore('d32store').getAllKeys(); q.onsuccess=()=>r(q.result||[]); q.onerror=()=>r([]); });
+          for(let k of allKeys){
+            let ks=String(k||'');
+            if(!ks.includes('DAIRA') && !ks.includes('CIRCLE') && !ks.includes('CONFIG')) continue;
+            let val=await new Promise(r=>{ let tx2=db.transaction('d32store','readonly'); let q2=tx2.objectStore('d32store').get(k); q2.onsuccess=()=>r(q2.result); q2.onerror=()=>r(null); });
+            if(!val) continue;
+            try{ let o=typeof val==='string'?JSON.parse(val):val; collect(o); if(Object.keys(MEMBERS).length>0) break; }catch(e){}
+          }
+        }
+      }
+    }
+    // 3 - لو لسه فاضي، دور في localStorage
+    if(Object.keys(MEMBERS).length===0){
+      for(let i=0;i<localStorage.length;i++){
+        let lk=localStorage.key(i)||'';
+        if(!lk.includes('DAIRA') && !lk.includes('CIRCLE')) continue;
+        try{ let o=JSON.parse(localStorage.getItem(lk)||''); collect(o); if(Object.keys(MEMBERS).length>0) break; }catch(e){}
+      }
+    }
+  }catch(e){ console.log(e); }
+  return MEMBERS;
+}
 function getDammList(x){
   if(!x) return [];
   if(x.dammList && Array.isArray(x.dammList) && x.dammList.length>0) return x.dammList;
@@ -592,7 +653,11 @@ function buildPaper(){
 }
 function fillFromCase(x){
  if(!x) return;
- CURRENT_CASE=x; CURRENT_DAMM=getDammList(x);
+ CURRENT_CASE=x;
+ // لو الأسماء لسه متحملتش، حمّلها وبعدين ابنِ الورقة تاني بالاسم
+ if(Object.keys(MEMBERS).length===0){
+   loadMembersForKetabet().then(()=>{ try{ buildPaper(); }catch(e){} });
+ } CURRENT_DAMM=getDammList(x);
  try{
   document.getElementById('f_raqm').value=getRaqm(x);
   document.getElementById('f_sana').value=getSana(x);
@@ -678,14 +743,8 @@ async function loadAll(){
     let db=await openDB();
     if(!db) throw new Error('no db');
     let stores=[...db.objectStoreNames];
-    if(stores.includes('d32store')){
-      try{
-        let tx=db.transaction('d32store','readonly');
-        let get=k=>new Promise(r=>{let q=tx.objectStore('d32store').get(k);q.onsuccess=()=>r(q.result);q.onerror=()=>r(null);});
-        let cfg=await get('D32_DAIRA_CONFIG'); let cfg2=await get('D32_CONFIG'); let c=cfg||cfg2;
-        if(c){let o=typeof c==='string'?JSON.parse(c):c; ['A','B','C','D','E','F','G'].forEach(k=>{if(o[k]) MEMBERS[k]=o[k]; if(o.membersMap&&o.membersMap[k]) MEMBERS[k]=o.membersMap[k];}); if(o.members) Object.entries(o.members).forEach(([k,v])=>{if(/^[A-G]$/.test(k)){if(typeof v==='string') MEMBERS[k]=v; else if(v&&v.name) MEMBERS[k]=v.name;}});}
-      }catch(e){}
-    }
+    // حمّل أسماء الأعضاء من بيانات الدائرة - نفس طريقة صفحة الأحكام
+    try{ await loadMembersForKetabet(); }catch(e){}
     if(stores.includes('cases')){
       try{ let tx=db.transaction('cases','readonly'); let r=tx.objectStore('cases').get('D32_V3'); let d=await new Promise(res=>{r.onsuccess=()=>res(r.result);r.onerror=()=>res(null);}); if(d){let a=typeof d==='string'?JSON.parse(d):d; if(Array.isArray(a)&&Array.isArray(a[1])) a=a[1]; DATA_MOT=a;} }catch(e){}
     }
