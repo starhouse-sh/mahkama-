@@ -256,7 +256,7 @@ async function loadMembersForKetabet(){
     ['A','B','C','D','E','F','G'].forEach(cc=>{ if(o[cc] && typeof o[cc]==='string') MEMBERS[cc]=o[cc]; });
   }
 
-    try{
+  try{
     // جرب daira-core.js الأول
     if(typeof getDairaInfo==='function'){
       let info = await getDairaInfo();
@@ -268,8 +268,6 @@ async function loadMembersForKetabet(){
       if(info2) collect(info2);
       if(Object.keys(MEMBERS).length>0) return MEMBERS;
     }
-    let db=await openDB();
-  try{
     let db=await openDB();
     if(db){
       let stores=[...db.objectStoreNames];
