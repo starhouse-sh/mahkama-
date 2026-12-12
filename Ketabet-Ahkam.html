@@ -229,19 +229,46 @@ function resolveMember(c){
 }
 // جديد فقط: حمّل أسماء الأعضاء من بيانات الدائرة بنفس طريقة صفحة الأحكام
 async function loadMembersForKetabet(){
-  function collect(o){
+   function collect(o){
     if(!o || typeof o!=='object') return;
     if(o.dairaInfo && typeof o.dairaInfo==='object') o=o.dairaInfo;
     if(o.dairaConfig && typeof o.dairaConfig==='object' && !o.raeesNiyaba) o=o.dairaConfig;
-    if(Array.isArray(o.members)){
-      o.members.forEach(m=>{ let cc=String(m.code||m.ramz||'').toUpperCase(); if(cc) MEMBERS[cc]=m.name||m.esm||''; });
+    var codes=['A','B','C','D','E','F','G'];
+    // 1 - members كمصفوفة أسماء: [رئيس, عضو2, عضو3...] -> A,B,C...
+    if(Array.isArray(o.members) && o.members.length>0 && typeof o.members[0]==='string'){
+      o.members.forEach((nm,i)=>{ if(codes[i] && String(nm||'').trim()) MEMBERS[codes[i]]=String(nm).trim(); });
+    }
+    // 2 - members كمصفوفة objects: [{code:'A',name:'...'}]
+    else if(Array.isArray(o.members)){
+      o.members.forEach((m,i)=>{ if(!m) return; if(typeof m==='string'){ if(codes[i]) MEMBERS[codes[i]]=m; return; } let cc=String(m.code||m.ramz||codes[i]||'').toUpperCase(); if(cc) MEMBERS[cc]=m.name||m.esm||m.ism||''; });
     } else if(o.members && typeof o.members==='object'){
       Object.entries(o.members).forEach(([k,v])=>{ let cc=String(k).toUpperCase(); if(/^[A-G]$/.test(cc)) MEMBERS[cc]= typeof v==='string'? v : (v.name||v.esm||''); });
     }
-    if(o.dairaMembers) Object.entries(o.dairaMembers).forEach(([k,v])=>{ MEMBERS[String(k).toUpperCase()]=v; });
-    if(o.membersMap) Object.entries(o.membersMap).forEach(([k,v])=>{ MEMBERS[String(k).toUpperCase()]=v; });
+    // 3 - membersObj: [{code:'A',name:'...'}]
+    if(Array.isArray(o.membersObj)){
+      o.membersObj.forEach((m,i)=>{ if(!m) return; let cc=String(m.code||codes[i]||'').toUpperCase(); if(cc && m.name) MEMBERS[cc]=m.name; });
+    }
+    // 4 - الحقول المنفصلة: raees, odw2, odw3...
+    var byFields=[o.raees, o.odw2||o.yameen, o.odw3||o.shamal, o.odw4, o.odw5, o.odw6, o.odw7];
+    byFields.forEach((nm,i)=>{ if(codes[i] && nm && typeof nm==='string' && nm.trim() && !MEMBERS[codes[i]]) MEMBERS[codes[i]]=nm.trim(); });
+    if(o.dairaMembers) Object.entries(o.dairaMembers).forEach(([k,v])=>{ MEMBERS[String(k).toUpperCase()]= typeof v==='string'? v : (v.name||v); });
+    if(o.membersMap) Object.entries(o.membersMap).forEach(([k,v])=>{ MEMBERS[String(k).toUpperCase()]= typeof v==='string'? v : (v.name||v); });
     ['A','B','C','D','E','F','G'].forEach(cc=>{ if(o[cc] && typeof o[cc]==='string') MEMBERS[cc]=o[cc]; });
   }
+
+    try{
+    // جرب daira-core.js الأول
+    if(typeof getDairaInfo==='function'){
+      let info = await getDairaInfo();
+      if(info) collect(info);
+      if(Object.keys(MEMBERS).length>0) return MEMBERS;
+    }
+    if(typeof getDairaInfoSync==='function'){
+      let info2 = getDairaInfoSync();
+      if(info2) collect(info2);
+      if(Object.keys(MEMBERS).length>0) return MEMBERS;
+    }
+    let db=await openDB();
   try{
     let db=await openDB();
     if(db){
@@ -651,13 +678,11 @@ function buildPaper(){
   document.getElementById('paper').innerHTML=html;
  }catch(e){ console.error('buildPaper error', e); document.getElementById('paper').innerHTML='<div style="padding:20px;color:red">خطأ: '+e+'</div>'; }
 }
-function fillFromCase(x){
+async function fillFromCase(x){
  if(!x) return;
  CURRENT_CASE=x;
- // لو الأسماء لسه متحملتش، حمّلها وبعدين ابنِ الورقة تاني بالاسم
- if(Object.keys(MEMBERS).length===0){
-   loadMembersForKetabet().then(()=>{ try{ buildPaper(); }catch(e){} });
- } CURRENT_DAMM=getDammList(x);
+ try{ await loadMembersForKetabet(); }catch(e){}
+ CURRENT_DAMM=getDammList(x);
  try{
   document.getElementById('f_raqm').value=getRaqm(x);
   document.getElementById('f_sana').value=getSana(x);
@@ -1282,7 +1307,8 @@ async function fetchWakilAminFromDB(){
   }catch(e){ console.log('fetchWakilAmin error',e); }
 }
 
-function searchByTarikh(){
+async function searchByTarikh(){
+  try{ await loadMembersForKetabet(); }catch(e){}
   fetchWakilAminFromDB();
   let input=document.getElementById('s_tarikh');
   let val=input?input.value:'';
