@@ -347,9 +347,24 @@ function getSabiqaText(ap){
   }
   return txt;
 }
-// هل نص الجلسة السابقة فيه الشهر والسنة المختارين؟ بأي صيغة تاريخ
-function sabiqaHasMonthYear(sabiqaText, mSel, ySel){
-  var t = toEnNum(String(sabiqaText||''));
+function getNextSessionText(ap){
+  var parts=[];
+  var fields=[ap.galsaQadima, ap.galsaQadema, ap.galsaQadma, ap.nextGalsa, ap.galsaNext, ap['الجلسة القادمة'], ap['الجلسه القادمه'], ap['الجلسة القادمه'], ap.galsa, ap.galsaAsasia];
+  fields.forEach(function(f){ if(f) parts.push(String(f)); });
+  if(ap.jalsat && ap.jalsat.length){
+    var last = ap.jalsat[ap.jalsat.length-1];
+    if(last.ta2gil) parts.push(String(last.ta2gil));
+    if(last.tarikh) parts.push(String(last.tarikh));
+    // آخر جلسة فيها تأجيل هي القادمة
+    for(var i=ap.jalsat.length-1;i>=0;i--){
+      if(ap.jalsat[i].ta2gil){ parts.push(String(ap.jalsat[i].ta2gil)); break; }
+    }
+  }
+  return parts.join(' ');
+}
+// هل أي نص فيه الشهر والسنة المختارين؟ بأي صيغة تاريخ
+function textHasMonthYear(txt, mSel, ySel){
+  var t = toEnNum(String(txt||''));
   if(!t) return false;
   var re1 = /(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})/g;
   var mm;
@@ -375,6 +390,15 @@ function sabiqaHasMonthYear(sabiqaText, mSel, ySel){
     if(parseInt(mm[1],10)===ySel && parseInt(mm[2],10)===mSel) return true;
   }
   return false;
+}
+function sabiqaHasMonthYear(sabiqaText, mSel, ySel){ return textHasMonthYear(sabiqaText, mSel, ySel); }
+// الجلسة السابقة مكتوب فيها "جديدة" فعلا مش "تجديد"
+function sabiqaIsGedida(sabiqaText){
+  var t = String(sabiqaText||'');
+  if(!t) return false;
+  t = t.replace(/التجديد/g,'').replace(/تجديد/g,'').replace(/مجدد/g,'').replace(/التجديد من الشطب/g,'').replace(/مجدد من الشطب/g,'');
+  var n = t.replace(/ة/g,'ه').replace(/ى/g,'ي');
+  return n.indexOf('جديده')>=0 || n.indexOf('جديد')>=0 || t.indexOf('جديدة')>=0;
 }
 async function calc(){
   try{
@@ -545,18 +569,20 @@ async function calc(){
     t2.tahqiq=tahqiqCount;
   })();
   var moqadamFinal = totalJalasat;
-  var gadid=0; var seenGadid={};
+  // ===== جديد: الجلسة السابقة = "جديدة" + الجلسة القادمة فيها الشهر والسنة =====
+  var gadid=0; var seenGadid={}; var gadidDebug=[];
   motUnique.forEach(function(ap){
-    var d=getAsasiaDate(ap);
-    if(!d||!isSame(d)) return;
-    if(seenGadid[ap.id]) return;
-    var sabRaw=getSabiqaText(ap).toString().trim();
-    var sabNorm=sabRaw.replace(/ة/g,'ه').replace(/ى/g,'ي');
-    if(sabNorm.indexOf('جديده')>=0 || sabRaw.indexOf('جديدة')>=0 || sabRaw.indexOf('جديده')>=0){
-      gadid+=zawgyCountNormal(ap);
-      seenGadid[ap.id]=true;
-    }
+    var sabTxt = getSabiqaText(ap);
+    if(!sabiqaIsGedida(sabTxt)) return;
+    var nextTxt = getNextSessionText(ap);
+    if(!textHasMonthYear(nextTxt, mSel, ySel)) return;
+    var keyG = toEnNum(ap.raqm||'')+'_'+toEnNum(ap.sana||ap['سنة الاستئناف']||'')+'_'+String(ap.id||'');
+    if(seenGadid[keyG]) return;
+    seenGadid[keyG]=true;
+    gadid+=zawgyCountNormal(ap);
+    gadidDebug.push((ap.raqm||'')+'/'+(ap.sana||'')+' | سابقة:'+sabTxt.trim()+' | قادمة:'+nextTxt.trim());
   });
+  window._GADID_DEBUG = gadidDebug;
   motUnique.forEach(function(ap){
     if(!ap.jalsat) return;
     ap.jalsat.forEach(function(j){
@@ -587,13 +613,10 @@ async function calc(){
       if(contains(combined,['للإعلان','للاعلان']) && !contains(combined,['إعادة','اعادة','إعاده','اعاده','أعادة'])){ t2.e3lan+=cntNorm; isCounted=true; }
       if(contains(combined,['تحقيق'])){ isCounted=true; }
       if(contains(combined,['رد و مخاصمة','رد ومخاصمة','مخاصمة'])){ t2.rad+=cntNorm; isCounted=true; }
-      // ضم ملف مش بيتعد هنا خالص، بيتعد لوحده تحت من الجلسة السابقة
       if(!isCounted && combined.trim()!==''){ t2.asbab+=cntNorm; }
     });
   });
   // ===== ضم ملف: من خانة الجلسة السابقة فقط =====
-  // الشرط: الجلسة السابقة فيها الشهر والسنة المختارين
-  // والقرار فيه "ضم" + "ملف" مع بعض في نفس القرار
   (function(){
     t2.damm = 0;
     var seenDamm = {};
@@ -601,14 +624,12 @@ async function calc(){
     motUnique.forEach(function(ap){
       if(!ap) return;
       var sabiqaTxt = getSabiqaText(ap);
-      // لو الجلسة السابقة فاضية، جرب حقل الجلسة السابقة لوحده + آخر جلسة
       if(!sabiqaTxt || !sabiqaTxt.trim()){
         sabiqaTxt = String(ap.galsaSabiqa||ap['الجلسة السابقة']||ap.sabiqa||'');
       }
       if(!sabiqaHasMonthYear(sabiqaTxt, mSel, ySel)) return;
       var keyD = toEnNum(ap.raqm||'')+'_'+toEnNum(ap.sana||ap['سنة الاستئناف']||'')+'_'+String(ap.id||'');
       if(seenDamm[keyD]) return;
-      // القرار: كل قرارات الجلسات + قرار القضية
       var qarars = [];
       if(ap.jalsat && ap.jalsat.length){
         ap.jalsat.forEach(function(jj){
@@ -623,7 +644,6 @@ async function calc(){
         if(qd.indexOf('ضم')>=0 && qd.indexOf('ملف')>=0){ hasDammMalf=true; dammTxt=qd; break; }
       }
       if(!hasDammMalf) return;
-      // مش شطب / حجز / إحالة / وقف
       var allQ = qarars.join(' ');
       if(allQ.indexOf('شطب')>=0 || allQ.indexOf('حجز للحكم')>=0 || allQ.indexOf('محجوز للحكم')>=0 || allQ.indexOf('إحالة')>=0 || allQ.indexOf('احالة')>=0 || allQ.indexOf('وقف')>=0) return;
       seenDamm[keyD]=true;
