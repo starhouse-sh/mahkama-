@@ -318,10 +318,10 @@ function getAsasiaDateFixed(ap){
 function getAsasiaDate(ap){ return getAsasiaDateFixed(ap); }
 function getAllSessionDates(ap){
   var cand=[];
-  var fields=[ap.galsaAsasia, ap.galsaAsasiya, ap.galsa];
+  var fields=[ap.galsaAsasia, ap.galsaAsasiya, ap.galsa, ap.galsaSabiqa, ap['الجلسة السابقة'], ap.sabiqa, ap.galsaQadima, ap['الجلسة القادمة']];
   fields.forEach(function(f){ if(f) cand.push(f); });
   if(ap.jalsat && ap.jalsat.length){
-    ap.jalsat.forEach(function(j){ if(j.tarikh) cand.push(j.tarikh); if(j.ta2gil) cand.push(j.ta2gil); });
+    ap.jalsat.forEach(function(j){ if(j.tarikh) cand.push(j.tarikh); if(j.ta2gil) cand.push(j.ta2gil); if(j.sabiqa) cand.push(j.sabiqa); });
   }
   var dates=[]; var seen={};
   cand.forEach(function(raw){
@@ -333,6 +333,57 @@ function getAllSessionDates(ap){
     if(d) dates.push(d);
   });
   return dates;
+}
+function datesEqualGlobal(a,b){a=cleanDate(a);b=cleanDate(b);if(!a||!b)return false;var pa=a.split('/').map(Number),pb=b.split('/').map(Number);return pa[0]==pb[0]&&pa[1]==pb[1]&&pa[2]==pb[2];}
+/* ====== نسخة طبق الأصل من countForDate في كشف التأجيلات - لعد جملة قضايا الجلسة في الورقة الأولى فقط ====== */
+function countForDateP1(targetStr, DATA){
+ var t = parseDateStr(targetStr);
+ if(!t) return [];
+ var seen={};
+ var list=[];
+ DATA.forEach(function(ap, fileIdx){
+   if(ap.tarikhHokm && datesEqualGlobal(ap.tarikhHokm, t.str)) return;
+   if(ap.dammTo){
+     if(!ap.dammDate || !datesEqualGlobal(ap.dammDate, t.str)) return;
+   }
+   var matched=false;
+   var jMatched=null;
+   if(ap.jalsat && Array.isArray(ap.jalsat)){
+     for(var k=0;k<ap.jalsat.length;k++){
+       var j=ap.jalsat[k];
+       if(j.isMahgoz) continue;
+       var pd=parseDateStr(j.tarikh);
+       if(pd && datesEqualGlobal(pd.str, t.str)){
+         matched=true;
+         jMatched=j;
+         break;
+       }
+     }
+   }
+   var b=cleanDate(ap.galsaAsasia||'');
+   if(!matched && b && datesEqualGlobal(b, t.str)){
+     matched=true;
+     if(ap.jalsat && Array.isArray(ap.jalsat)){
+       for(var k=0;k<ap.jalsat.length;k++){
+         if(datesEqualGlobal(ap.jalsat[k].tarikh, t.str)){ jMatched=ap.jalsat[k]; break; }
+       }
+     }
+     if(!jMatched) jMatched={tarikh:t.str, qarar:'', ta2gil: ap.galsaQadima||'', halat: ap.halat||'متداول'};
+   }
+   if(!matched) return;
+   var key = (ap.raqm||'')+''+(ap.sana||'')+''+t.str;
+   if(seen[key]) return;
+   seen[key]=true;
+   var order=0;
+   if(ap._seq!=null && ap._seq<900000) order=ap._seq;
+   else if(ap._manualOrder!=null && ap._manualOrder<900000) order=ap._manualOrder;
+   else if(ap._sessionOrder!=null && ap._sessionOrder<900000) order=ap._sessionOrder;
+   else if(ap._fileIndex!=null) order=ap._fileIndex;
+   else order=fileIdx;
+   list.push({ap:ap, j:jMatched, fileOrder:order});
+ });
+ list.sort(function(a,b){ return (a.fileOrder||0)-(b.fileOrder||0); });
+ return list;
 }
 function getAhkamDate(h){ return h.tarHokm||h.tarikhHokm||h.tarikh||''; }
 function getAhkamNo3(h){ return h.mantouq||h.qar||h.no3Hokm||h.no3||''; }
@@ -446,59 +497,25 @@ async function calc(){
     });
     return out;
   })();
-  var dateMap={};
-  function isMahgozForP1(ap){
-    try{
-      var txt='';
-      if(ap.jalsat && ap.jalsat.length>0){
-        for(var _i=ap.jalsat.length-1; _i>=0; _i--){
-          var _j=ap.jalsat[_i];
-          var _c=( _j.qarar||'' )+' '+( _j.sababTa2gil||'' )+' '+( _j.halat||'' )+' '+(ap.qararHokm||'')+' '+(ap.qarar||'');
-          if(_c.trim()){
-            txt=_c;
-            break;
-          }
-        }
-        if(!txt){
-          var lj=ap.jalsat[ap.jalsat.length-1];
-          txt=(lj.qarar||'')+' '+(lj.sababTa2gil||'')+' '+(lj.halat||'')+' '+(ap.qarar||'')+' '+(ap.qararHokm||'');
-        }
-      }else{
-        txt=(ap.qarar||'')+' '+(ap.qararHokm||'')+' '+(ap.sababTa2gil||'')+' '+(ap.halat||'');
-      }
-      if(txt.indexOf('إعادة للمرافعة')>=0 || txt.indexOf('اعادة للمرافعة')>=0 || txt.indexOf('اعاده للمرافعة')>=0) return false;
-      if(txt.indexOf('حجز للحكم')>=0 || txt.indexOf('محجوز للحكم')>=0 || txt.indexOf('حجز')>=0 && txt.indexOf('للحكم')>=0) return true;
-    }catch(e){}
-    return false;
-  }
-  var dateMapInner={};
-  motUnique.forEach(function(ap){
-    if(isMahgozForP1(ap)) return;
-    var allDates=getAllSessionDates(ap);
-    if(!allDates.length) return;
-    allDates.forEach(function(d){
-      if(!isSame(d)) return;
-      var key=d.str;
-      if(!dateMapInner[key]) dateMapInner[key]=new Map();
-      var raqm=String(ap.raqm||ap.id||'').trim();
-      var sana=String(ap.sana||ap['سنة الاستئناف']||'').trim();
-      var uniqKey=toEnNum(raqm)+'_'+toEnNum(sana);
-      if(!uniqKey || uniqKey=='_') uniqKey=String(ap.id||Math.random());
-      if(!dateMapInner[key].has(uniqKey)){
-        dateMapInner[key].set(uniqKey, ap);
-      }
+  /* --- الورقة الأولى: جملة قضايا الجلسة = نفس عد كشف التأجيلات بالظبط --- */
+  var dateSetP1={};
+  motRaw.forEach(function(ap){
+    var cands=[];
+    if(ap.jalsat && Array.isArray(ap.jalsat)){
+      ap.jalsat.forEach(function(j){ if(j.tarikh) cands.push(j.tarikh); });
+    }
+    if(ap.galsaAsasia) cands.push(ap.galsaAsasia);
+    cands.forEach(function(c){
+      var d=parseDate(c);
+      if(d && isSame(d)) dateSetP1[d.str]=1;
     });
   });
-  Object.keys(dateMapInner).forEach(function(k){
-    dateMap[k]=Array.from(dateMapInner[k].values());
-  });
-  var sortedDates=Object.keys(dateMap).sort(function(a,b){ var da=parseDate(a), db=parseDate(b); return (da.y*10000+da.m*100+da.d)-(db.y*10000+db.m*100+db.d); });
+  var sortedDates=Object.keys(dateSetP1).sort(function(a,b){ var da=parseDate(a), db=parseDate(b); return (da.y*10000+da.m*100+da.d)-(db.y*10000+db.m*100+db.d); });
   var perDateCount={}, totalJalasat=0;
   sortedDates.forEach(function(k){
-    var s1=0;
-    dateMap[k].forEach(function(ap){ s1+=zawgyCountNormal(ap); });
-    perDateCount[k]=s1;
-    totalJalasat+=s1;
+    var cnt = countForDateP1(k, motRaw).length;
+    perDateCount[k]=cnt;
+    totalJalasat+=cnt;
   });
   var taeid=0, taedil=0, elghaa=0;
   ahkamUnique.forEach(function(h){ var d=parseDate(getAhkamDate(h)); if(!isSame(d)) return; var no3=getAhkamNo3(h).toString(); var cnt=zawgyCountForAhkam(h); if(contains(no3,['تأييد','تاييد'])) taeid+=cnt; else if(contains(no3,['تعديل'])) taedil+=cnt; else if(contains(no3,['إلغاء','الغاء'])) elghaa+=cnt; });
