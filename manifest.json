@@ -1,7 +1,7 @@
 {
   "name": "سيستم إدارة القضايا",
   "short_name": "سيستم إدارة القضايا",
-  "start_url": "app.html",
+  "start_url": "index.html",
   "scope": "./",
   "display": "standalone",
   "background_color": "#0b1e3a",
