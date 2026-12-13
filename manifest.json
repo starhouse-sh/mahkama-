@@ -1,7 +1,8 @@
 {
   "name": "سيستم إدارة القضايا",
   "short_name": "سيستم إدارة القضايا",
-  "start_url": "select-daira.html",
+  "start_url": "app.html",
+  "scope": "./",
   "display": "standalone",
   "background_color": "#0b1e3a",
   "theme_color": "#0b1e3a",
