@@ -1,4 +1,4 @@
-const CACHE = 'mahkama-v127-offline-fix-select';
+const CACHE = 'mahkama-v128-fix-blank-pages';
 const FILES = [
   "./",
   "./index.html",
@@ -74,21 +74,27 @@ self.addEventListener('fetch', e => {
   if (url.includes('script.google.com') || url.includes('googleusercontent')) return;
 
   const isNavigate = req.mode === 'navigate' || req.destination === 'document';
+  const isHTML = req.destination === 'document' || url.endsWith('.html') || url.includes('.html?') || url.includes('.html?safe=');
 
-  if (isNavigate) {
+  // أي صفحة HTML - من النت الأول دايما، الكاش احتياطي بس لو النت قطع
+  if (isNavigate || isHTML) {
     e.respondWith(
       (async()=>{
         try{
           const net = await fetch(req, {cache:'no-store'});
           if(net.ok){
             const cache = await caches.open(CACHE);
-            cache.put(req, net.clone());
+            try{ await cache.put(req, net.clone()); }catch(err){}
+            return net;
           }
+          // لو النت رجع صفحة مش سليمة، جرب الكاش
+          let c = await caches.match(req, {ignoreSearch:false});
+          if(c) return c;
+          c = await caches.match('./app.html');
+          if(c) return c;
           return net;
         }catch{
-          let c = await caches.match(req, {ignoreSearch:true});
-          if(c) return c;
-          c = await caches.match('./select-daira.html');
+          let c = await caches.match(req, {ignoreSearch:false});
           if(c) return c;
           c = await caches.match('./app.html');
           if(c) return c;
@@ -101,19 +107,31 @@ self.addEventListener('fetch', e => {
     return;
   }
 
+  // الملفات الثابتة - لو فيها ?v= جديد، جيب من النت الأول، متجيبش من الكاش بالعافية
   e.respondWith(
     (async () => {
-      let cached = await caches.match(req, {ignoreSearch: true});
+      const hasVersion = url.includes('?v=') || url.includes('&v=');
+      if(hasVersion){
+        try{
+          let res = await fetch(req, {cache:'no-store'});
+          if(res.ok && req.method === 'GET' && url.startsWith(self.location.origin)){
+            let cache = await caches.open(CACHE);
+            try{ await cache.put(req, res.clone()); }catch(err){}
+          }
+          if(res.ok) return res;
+        }catch(err){}
+      }
+      let cached = await caches.match(req, {ignoreSearch: false});
       if (cached) return cached;
       try {
         let res = await fetch(req);
         if (res.ok && req.method === 'GET' && url.startsWith(self.location.origin)) {
           let cache = await caches.open(CACHE);
-          cache.put(req, res.clone());
+          try{ await cache.put(req, res.clone()); }catch(err){}
         }
         return res;
       } catch{
-        return caches.match('./select-daira.html') || caches.match('./app.html') || caches.match('./index.html');
+        return caches.match('./app.html') || caches.match('./index.html');
       }
     })()
   );
