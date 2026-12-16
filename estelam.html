@@ -28,7 +28,6 @@ header{background:#0f1f3a;color:#ffd966;padding:10px 12px;border-radius:10px;dis
 .tbl-noa td{padding:9px 8px;border:1px solid #ccc;text-align:center}
 .tbl-noa tr:nth-child(even) td{background:#f8fafc}
 .tbl-noa .btn{margin:0}
-.word-box{padding:11px 14px;border-right:5px solid #16a34a;margin:10px 10px 10px 0;background:#f0fdf4;border-radius:8px;line-height:1.9;font-size:14px}
 </style>
 </head>
 <body>
@@ -38,18 +37,6 @@ header{background:#0f1f3a;color:#ffd966;padding:10px 12px;border-radius:10px;dis
 <button class="btn btn-navy" onclick="showBox('b2')" id="bt2">👤 استعلام بالاسم</button>
 <button class="btn btn-navy" onclick="showBox('b3')" id="bt3">📄 استعلام برقم الجزئي</button>
 <button class="btn btn-navy" onclick="showBox('b4')" id="bt4">📂 استعلام بنوع الدعوى</button>
-
-<div style="margin-top:10px;border-top:1px solid #ddd;padding-top:10px">
-<button class="btn btn-navy" onclick="pickWordFolder()">📂 اختار فولدر أحكام الوورد من اللاب</button>
-<span id="wordDirStatus" style="font-size:13px;color:#555">لم يتم اختيار فولدر الوورد بعد</span>
-<div style="font-size:12px;color:#777">الاختيار مرة واحدة فقط - البحث بعد كده بيتم على اللاب بتاعك، والملفات مش بتترفع</div>
-<div style="margin-top:8px;display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap">
-<span style="font-weight:bold;font-size:13px">مسار فولدر الأحكام على اللاب:</span>
-<input id="wordBasePath" style="width:260px;padding:9px;border:2px solid #aaa;border-radius:10px;font-size:14px;direction:ltr;text-align:left" placeholder="مثال: D:\Ahkam">
-<button class="btn btn-navy" onclick="saveWordBasePath()">حفظ المسار</button>
-<span style="font-size:12px;color:#777">عشان الوورد يفتح الملف من مكانه من غير تحميل</span>
-</div>
-</div>
 
 <div id="b1" class="searchBox show">
 <input id="qr" class="input ar" style="width:140px" placeholder="رقم الاستئناف" oninput="fixAr(this)">
@@ -127,7 +114,6 @@ async function getAllAhkam(){
 }
 
 var DATA=[]; var DATA_AHKAM=[];
-var wordDirHandle=null; var wordFound=[]; var curEr=''; var curEs='';
 
 (async()=>{
   DATA=await getAllMotadawal();
@@ -137,10 +123,6 @@ var wordDirHandle=null; var wordFound=[]; var curEr=''; var curEs='';
   document.getElementById('res').innerHTML='✅ تم تحميل '+toAr(DATA.length)+' قضية من D32_DB فقط - اختار نوع الاستعلام';
   buildMahList();
   buildNoaList();
-  await loadWordDirHandle();
-  var savedBase=localStorage.getItem('D32_WORD_BASE')||'';
-  var bp=document.getElementById('wordBasePath');
-  if(bp) bp.value=savedBase;
 })();
 
 function toEn(s){return String(s||'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[^0-9]/g,'');}
@@ -194,144 +176,8 @@ function lastHokmQar(r,s){
   return (h.qar||h.hokm||h.qarHokm||'').trim();
 }
 
-// ===== بحث ملفات الوورد على اللاب - D فقط عن طريق الفولدر اللي انت اخترته =====
-function updateWordDirStatus(){
-  var el=document.getElementById('wordDirStatus');
-  if(!el) return;
-  el.textContent = wordDirHandle ? ('✅ فولدر الوورد متوصّل: ' + (wordDirHandle.name||'')) : 'لم يتم اختيار فولدر الوورد بعد';
-}
-function saveWordBasePath(){
-  var v=(document.getElementById('wordBasePath').value||'').trim();
-  if(!v){ alert('اكتب مسار الفولدر الأول - مثال: D:\\Ahkam'); return; }
-  localStorage.setItem('D32_WORD_BASE', v);
-  alert('اتحفظ المسار: ' + v);
-}
-function getWordBasePath(){
-  var v=(document.getElementById('wordBasePath') ? document.getElementById('wordBasePath').value : '') || localStorage.getItem('D32_WORD_BASE') || '';
-  return String(v||'').trim().replace(/\/$/,'');
-}
-async function saveWordDirHandle(){
-  try{
-    var db=await openDB();
-    var tx=db.transaction('d32store','readwrite');
-    tx.objectStore('d32store').put(wordDirHandle,'D32_WORD_DIR');
-  }catch(e){}
-}
-async function loadWordDirHandle(){
-  try{
-    var db=await openDB();
-    var h=await new Promise(function(r){
-      var tx=db.transaction('d32store','readonly');
-      var req=tx.objectStore('d32store').get('D32_WORD_DIR');
-      req.onsuccess=function(){ r(req.result||null); };
-      req.onerror=function(){ r(null); };
-    });
-    if(h && h.kind==='directory'){
-      wordDirHandle=h;
-      var ok=false;
-      try{ ok=(await h.queryPermission({mode:'read'}))==='granted'; }catch(e){}
-      updateWordDirStatus();
-      if(!ok){
-        var el=document.getElementById('wordDirStatus');
-        if(el) el.textContent='⚠️ فولدر الوورد محفوظ - دوس بحث وهيطلب منك Allow مرة واحدة';
-      }
-    }else{
-      updateWordDirStatus();
-    }
-  }catch(e){ updateWordDirStatus(); }
-}
-async function pickWordFolder(){
-  if(!window.showDirectoryPicker){ alert('المتصفح ده مش بيدعم اختيار فولدر - افتح الصفحة من كروم أو إيدج على اللاب'); return; }
-  try{
-    var h=await window.showDirectoryPicker({mode:'read'});
-    wordDirHandle=h;
-    await saveWordDirHandle();
-    updateWordDirStatus();
-    alert('تمام - اتحفظ فولدر: ' + h.name + ' - دلوقتي افتح أي استئناف ودوس بحث في فولدر الوورد');
-  }catch(e){
-    if(e && e.name!=='AbortError') alert('لم يتم اختيار الفولدر');
-  }
-}
-async function ensureWordPermission(){
-  if(!wordDirHandle) return false;
-  try{
-    if((await wordDirHandle.queryPermission({mode:'read'}))==='granted') return true;
-    return (await wordDirHandle.requestPermission({mode:'read'}))==='granted';
-  }catch(e){ return false; }
-}
-function wordFileMatches(name, er, es){
-  var n=toEn(name);
-  var digitsOnly=n.replace(/[^0-9]/g,'');
-  if(n.indexOf(er)>-1 && n.indexOf(es)>-1) return true;
-  if(digitsOnly.indexOf(er+es)>-1) return true;
-  if(digitsOnly.indexOf(es+er)>-1) return true;
-  return false;
-}
-async function walkWordDir(dir, depth, er, es, rel){
-  if(depth>4) return;
-  try{
-    for await (var entry of dir.values()){
-      if(entry.kind==='file'){
-        var nm=entry.name||'';
-        var low=nm.toLowerCase();
-        if((low.endsWith('.docx')||low.endsWith('.doc')) && wordFileMatches(nm, er, es)){
-          wordFound.push({name:nm, handle:entry, rel: rel ? (rel + '/' + nm) : nm});
-        }
-      }else if(entry.kind==='directory'){
-        await walkWordDir(entry, depth+1, er, es, rel ? (rel + '/' + entry.name) : entry.name);
-      }
-    }
-  }catch(e){}
-}
-async function searchWordFiles(){
-  var box=document.getElementById('wordRes');
-  if(!wordDirHandle){ alert('اختار الأول فولدر أحكام الوورد من الزرار اللي فوق'); return; }
-  if(!curEr || !curEs){ alert('افتح استئناف الأول'); return; }
-  if(!await ensureWordPermission()){ alert('لازم تدوس Allow عشان التطبيق يقدر يقرأ فولدر الوورد'); return; }
-  if(box) box.innerHTML='⏳ جاري البحث في فولدر الوورد عن '+toAr(curEr)+' / '+toAr(curEs)+' ...';
-  wordFound=[];
-  await walkWordDir(wordDirHandle, 0, curEr, curEs, '');
-  if(!box) return;
-  if(wordFound.length==0){
-    box.innerHTML='❌ مفيش ملف وورد اسمه فيه '+toAr(curEr)+' و '+toAr(curEs)+' في الفولدر ده';
-    return;
-  }
-  var h='✅ لقيت '+toAr(wordFound.length)+' ملف:<br>';
-  for(var i=0;i<wordFound.length;i++){
-    h+='<button class="btn btn-navy" onclick="openWordFile('+i+')">📄 فتح في الوورد: '+wordFound[i].name+'</button> ';
-    h+='<button class="btn" style="background:#eee" onclick="downloadWordFile('+i+')">تحميل</button><br>';
-  }
-  box.innerHTML=h;
-}
-function openWordFile(idx){
-  var item=wordFound[idx];
-  if(!item) return;
-  var base=getWordBasePath();
-  if(!base){ alert('اكتب الأول مسار فولدر الأحكام فوق - مثال: D:\\Ahkam - ودوس حفظ المسار'); return; }
-  var full = base.replace(/\\/g,'/') + '/' + item.rel;
-  var parts = full.split('/');
-  var encParts = [];
-  for(var i=0;i<parts.length;i++){ if(i===0 && parts[i].length===2 && parts[i].charAt(1)===':'){ encParts.push(parts[i]); } else { encParts.push(encodeURIComponent(parts[i])); } }
-  var fileUrl = 'file:///' + encParts.join('/');
-  window.location.href = 'ms-word:ofe|u|' + fileUrl;
-}
-async function downloadWordFile(idx){
-  var item=wordFound[idx];
-  if(!item) return;
-  try{
-    var f=await item.handle.getFile();
-    var url=URL.createObjectURL(f);
-    var a=document.createElement('a');
-    a.href=url; a.download=f.name; a.target='_blank';
-    document.body.appendChild(a); a.click();
-    setTimeout(function(){ URL.revokeObjectURL(url); }, 5000);
-    a.remove();
-  }catch(e){ alert('مش قادر احمل الملف ده'); }
-}
-
 function buildStory(r,s){
   var er=toEn(r),es=toEn(s);
-  curEr=er; curEs=es;
   var cases=collect(er,es);
   if(cases.length==0) return '<div style="color:#b00">❌ لا يوجد '+toAr(er)+' / '+toAr(es)+' - D32_DB</div>';
 
@@ -392,7 +238,6 @@ function buildStory(r,s){
   var leftHtml='رقم الدعوى المبتدأة: <b>'+toAr(toEn(base.raqmAwal||''))+'</b><br>سنة الدعوى المبتدأة: <b>'+toAr(toEn(base.sanaAwal||''))+'</b><br>المحكمة: '+(base.mahkama||'')+'<br>تاريخ حكم أول درجة: '+fmtAr(base.tarHokmAwal||'')+'<br>المفردات: <b>'+(base.mofradat||'')+'</b>';
 
   var html='<div class="s-head"><div style="flex:1">'+rightHtml+'</div><div class="center-box">'+centerHtml+'</div><div class="left" style="flex:1">'+leftHtml+'</div></div>';
-  html+='<div class="word-box">📄 <b>ملف الوورد على اللاب:</b> <button class="btn btn-navy" onclick="searchWordFiles()">بحث في فولدر الوورد عن '+toAr(er)+' / '+toAr(es)+'</button><div id="wordRes" style="margin-top:6px"></div></div>';
 
   if(clean.length>0){
     html+='<div class="s-line">📅 أول جلسة: '+fmtAr(clean[0].t)+'</div>';
