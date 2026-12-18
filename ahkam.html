@@ -503,7 +503,7 @@ function returnToMoutadawal(raqm,sana,tarikhGadid,qararTamhidi,halat){
   var motIndex=DATA_MOT.findIndex(m=>{var mr=String(m.raqm).split('/')[0].trim(); var ms=String(m.sana).split('/')[0].trim(); return mr===onlyRaqm && ms===onlySana;});
   var hokmTamhidyDate = CURRENT_PRINT_DATE;
   var amanahVal = window._tempAmanahValue||'';
-  var jehaSelected = window._tempJeha|| (halat==='طب شرعي'? 'مصلحة الطب الشرعي بالقاهرة' : 'مكتب خبراء وزارة العدل بالقاهرة');
+  var jehaSelected = window._tempJeha|| (halat==='طب شرعي'? 'مصلحة الطب الشرعي بالقاهرة' : (halat==='خبراء'? 'مكتب خبراء وزارة العدل بالقاهرة' : ''));
   var no3Selected = window._tempNo3|| halat;
   // === إضافة جديدة فقط: تحديد قيمة السابقة ديناميك ===
   var popType = String(window._lastPopType||'').trim();
@@ -535,7 +535,7 @@ function returnToMoutadawal(raqm,sana,tarikhGadid,qararTamhidi,halat){
     }
   }
   saveAllMotadawal(); document.getElementById('info').textContent='أحكام: '+toAr(DATA.length)+' | متداول: '+toAr(DATA_MOT.length)+' | تمهيدي رقم '+nextSeq;
-  setTimeout(function(){ alert('✅ تم ارجاع للمتداول برقم تسلسل ثابت '+nextSeq+' في جلسة '+toArText(tarikhGadid)+'\nنوع: '+halat+'\nجهة: '+(jehaSelected||'')+'\nتاريخ الحكم التمهيدي: '+toArText(hokmTamhidyDate)+'\nالأمانة: '+amanahVal); },100);
+  setTimeout(function(){ var msg='✅ تم ارجاع للمتداول برقم تسلسل ثابت '+nextSeq+' في جلسة '+toArText(tarikhGadid)+'\nنوع: '+halat; if(halat==='خبراء'||halat==='طب شرعي'){ msg+='\nجهة: '+(jehaSelected||'')+'\nتاريخ الحكم التمهيدي: '+toArText(hokmTamhidyDate)+'\nالأمانة: '+amanahVal; } alert(msg); },100);
   return true;
 }
 function editLast(){if(LAST_INDEX>=0){CUR_INDEX=LAST_INDEX;MAIN_SELECTED=LAST_INDEX;showHokm();}}
