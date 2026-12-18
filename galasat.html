@@ -286,7 +286,8 @@ if(!sababFinal) sababFinal='غير محدد';
   var backup=JSON.parse(JSON.stringify(ap));
   var ahkamBackup=JSON.parse(JSON.stringify(AHKAM));
   var oldAsasia = ap.galsaAsasia || cleanDate(lastSearchDate);
-  var jIdx=ap.jalsat.findIndex(j=>datesEqual(cleanDate(j.tarikh),lastSearchDate));
+  var jIdx=ap.jalsat.indexOf(o.j);
+  if(jIdx<0) jIdx=ap.jalsat.findIndex(j=>datesEqual(cleanDate(j.tarikh),lastSearchDate));
   if(jIdx>=0){
     if(isWaqfJoz2i || isKaanLamYakon){
       ap.jalsat[jIdx].ta2gil='';
@@ -328,7 +329,9 @@ if(!sababFinal) sababFinal='غير محدد';
     if(o && o.j){ o.j.ta2gil=tDate; o.j.qarar=karar; o.j.sababTa2gil=sababFinal; }
 
      // ===== FIX العدد الثابت - بدل ما نعمل قضية جديدة =====
-    var existingJForDate = ap.jalsat.find(a=> datesEqual(a.tarikh, tDate));
+    var _newHalatCheck = detectHalat(karar);
+    var _sameDateList = ap.jalsat.filter(a=> datesEqual(a.tarikh, tDate));
+    var existingJForDate = _sameDateList.find(a=> a.halat==_newHalatCheck) || ((_newHalatCheck=='متداول' && _sameDateList.length==1 && _sameDateList[0].halat=='تحقيق') ? null : _sameDateList[0]);
     if(!existingJForDate){
       var newHalat = detectHalat(karar);
       if(!newHalat || newHalat=='متداول'){ newHalat = 'متداول'; }
@@ -338,8 +341,7 @@ if(!sababFinal) sababFinal='غير محدد';
       existingJForDate.sababTa2gil = sababFinal;
       existingJForDate.muagalFrom = cleanDate(lastSearchDate);
       existingJForDate.galsaSabiqa = cleanDate(lastSearchDate);
-      existingJForDate.ta2gil = '';
-      existingJForDate.qarar = '';
+
       existingJForDate.halat = detectHalat(karar);
       existingJForDate._updatedAt = Date.now();
       if(existingJForDate.seq==null) existingJForDate.seq = getNextSeqForDate(tDate);
@@ -428,10 +430,15 @@ function getCasesForDate(s){
     if(ap.jalsat){ for(var k=0;k<ap.jalsat.length;k++){ var j=ap.jalsat[k]; if(j.isMahgoz) continue; var pd=parseDateStr(j.tarikh); if(pd&&datesEqual(pd.str,t.str)){ matchedList.push(j); } } }
     var b=ap.galsaAsasia||'';
     if(!matchedList.length && b && datesEqual(b,t.str)){ matchedList.push(ap.jalsat.find(x=>datesEqual(x.tarikh,t.str))||{tarikh:t.str,qarar:'',ta2gil:ap.galsaQadima||'',halat:ap.halat||'متداول'}); }
+    matchedList.sort(function(a,b){return (String(a.halat||'').indexOf('تحقيق')>-1?0:1)-(String(b.halat||'').indexOf('تحقيق')>-1?0:1);});
     matchedList.forEach(function(jMatched){
-      var _isTahqiqKey=String(jMatched.halat||'').indexOf('تحقيق')>-1||String(jMatched.qarar||'').indexOf('تحقيق')>-1;
-      var key=ap.id+'_'+t.str+'_'+(_isTahqiqKey?'تحقيق':'متداول');
-      if(seen[key]) return; seen[key]=true;
+      var _seenKey=ap.id+'_'+t.str;
+      if(seen[_seenKey]){
+        if(!(seen[_seenKey].count==1 && seen[_seenKey].firstHalat=='تحقيق' && jMatched.halat=='متداول')) return;
+        seen[_seenKey].count++;
+      }else{
+        seen[_seenKey]={count:1,firstHalat:jMatched.halat};
+      }
       var order;
       if(jMatched.seq!=null){ order=jMatched.seq; }
       else if(ap._seq!=null && ap._seq<900000){ order=ap._seq; }
@@ -696,13 +703,22 @@ function doTahqiqOption1(){
   var backup=JSON.parse(JSON.stringify(ap));
   var tDate=cleanDate(lastSearchDate);
   var qararToday='إنهاء تحقيق وإعادة للمرافعة جلسة اليوم';
-  var jI=ap.jalsat.findIndex(function(j){return datesEqual(cleanDate(j.tarikh),lastSearchDate) && (String(j.halat||'').indexOf('تحقيق')>-1 || String(j.qarar||'').indexOf('تحقيق')>-1);});
+  var jI=ap.jalsat.indexOf(o.j);
+  if(jI<0) jI=ap.jalsat.findIndex(function(j){return datesEqual(cleanDate(j.tarikh),lastSearchDate) && (String(j.halat||'').indexOf('تحقيق')>-1 || String(j.qarar||'').indexOf('تحقيق')>-1);});
   if(jI>=0){ap.jalsat[jI].qarar=qararToday;ap.jalsat[jI].sababTa2gil='تحقيق - إنهاء';ap.jalsat[jI].halat='تحقيق';}
   else{ap.jalsat.push({tarikh:tDate,seq:getNextSeqForDate(tDate),qarar:qararToday,sababTa2gil:'تحقيق - إنهاء',halat:'تحقيق'});}
   var sabiqaForNew=cleanDate(lastSearchDate);
-  var existing=ap.jalsat.find(function(j){return datesEqual(j.tarikh,tDate) && j.halat=='متداول' && !j.qarar;});
+  var _sameDate=ap.jalsat.filter(function(j){return datesEqual(j.tarikh,tDate);});
+  var existing=_sameDate.find(function(j){return j.halat=='متداول';}) || ((_sameDate.length==1 && _sameDate[0].halat=='تحقيق') ? null : _sameDate[0]);
   var newOrder;
-  if(existing){ newOrder=existing.seq; }
+  if(existing){
+    newOrder=existing.seq;
+    existing.halat='متداول';
+    existing.sababTa2gil='إعادة للمرافعة';
+    existing.muagalFrom=sabiqaForNew;
+    existing.galsaSabiqa=sabiqaForNew;
+    if(existing.seq==null) existing.seq=getNextSeqForDate(tDate);
+  }
   else{
     newOrder=getNextSeqForDate(tDate);
     ap.jalsat.push({tarikh:tDate,seq:newOrder,qarar:'',ta2gil:'',sababTa2gil:'إعادة للمرافعة',muagalFrom:sabiqaForNew,galsaSabiqa:sabiqaForNew,isMuagal:true,halat:'متداول'});
@@ -719,14 +735,16 @@ function doTahqiqOption2(tDate){
   if(!guardTwoFuture(ap, lastSearchDate, tDate)) return;
   var backup=JSON.parse(JSON.stringify(ap));
   var qararFuture='إنهاء التحقيق وإعادة للمرافعة';
-  var jI=ap.jalsat.findIndex(function(j){return datesEqual(cleanDate(j.tarikh),lastSearchDate) && (String(j.halat||'').indexOf('تحقيق')>-1 || String(j.qarar||'').indexOf('تحقيق')>-1);});
+  var jI=ap.jalsat.indexOf(o.j);
+  if(jI<0) jI=ap.jalsat.findIndex(function(j){return datesEqual(cleanDate(j.tarikh),lastSearchDate) && (String(j.halat||'').indexOf('تحقيق')>-1 || String(j.qarar||'').indexOf('تحقيق')>-1);});
   if(jI>=0){ap.jalsat[jI].qarar=qararFuture;ap.jalsat[jI].ta2gil=tDate;ap.jalsat[jI].sababTa2gil='تحقيق - إنهاء وإعادة';ap.jalsat[jI].halat='تحقيق';}
   else{ap.jalsat.push({tarikh:cleanDate(lastSearchDate),ta2gil:tDate,qarar:qararFuture,sababTa2gil:'تحقيق - إنهاء وإعادة',halat:'تحقيق'});}
   ap.galsaQadima=tDate; ap.qarar=qararFuture; ap.halat='متداول';
   var sabiqaForNew=cleanDate(lastSearchDate);
-  var existing=ap.jalsat.find(function(j){return datesEqual(j.tarikh,tDate);});
+  var _sameDate=ap.jalsat.filter(function(j){return datesEqual(j.tarikh,tDate);});
+  var existing=_sameDate.find(function(j){return j.halat=='متداول';}) || ((_sameDate.length==1 && _sameDate[0].halat=='تحقيق') ? null : _sameDate[0]);
   if(existing){
-    existing.halat='متداول'; existing.qarar=''; existing.ta2gil='';
+    existing.halat='متداول';
     existing.sababTa2gil='إعادة للمرافعة'; existing.muagalFrom=sabiqaForNew; existing.galsaSabiqa=sabiqaForNew;
     if(existing.seq==null) existing.seq=getNextSeqForDate(tDate);
   }else{
@@ -746,14 +764,16 @@ function doTahqiqOption3(tDate){
   if(!guardTwoFuture(ap, lastSearchDate, tDate)) return;
   var backup=JSON.parse(JSON.stringify(ap));
   var qararFuture='تحقيق لسماع الشهود';
-  var jI=ap.jalsat.findIndex(function(j){return datesEqual(cleanDate(j.tarikh),lastSearchDate) && (String(j.halat||'').indexOf('تحقيق')>-1 || String(j.qarar||'').indexOf('تحقيق')>-1);});
+  var jI=ap.jalsat.indexOf(o.j);
+  if(jI<0) jI=ap.jalsat.findIndex(function(j){return datesEqual(cleanDate(j.tarikh),lastSearchDate) && (String(j.halat||'').indexOf('تحقيق')>-1 || String(j.qarar||'').indexOf('تحقيق')>-1);});
   if(jI>=0){ap.jalsat[jI].qarar=qararFuture;ap.jalsat[jI].ta2gil=tDate;ap.jalsat[jI].sababTa2gil='تحقيق';ap.jalsat[jI].halat='تحقيق';}
   else{ap.jalsat.push({tarikh:cleanDate(lastSearchDate),ta2gil:tDate,qarar:qararFuture,sababTa2gil:'تحقيق',halat:'تحقيق'});}
   ap.galsaQadima=tDate; ap.qarar=qararFuture; ap.halat='تحقيق';
   var sabiqaForNew=cleanDate(lastSearchDate);
-  var existing=ap.jalsat.find(function(j){return datesEqual(j.tarikh,tDate);});
+  var _sameDate3=ap.jalsat.filter(function(j){return datesEqual(j.tarikh,tDate);});
+  var existing=_sameDate3.find(function(j){return j.halat=='تحقيق';}) || ((_sameDate3.length==1 && _sameDate3[0].halat=='متداول') ? null : _sameDate3[0]);
   if(existing){
-    existing.halat='تحقيق'; existing.qarar=''; existing.ta2gil='';
+    existing.halat='تحقيق';
     existing.sababTa2gil='تحقيق'; existing.muagalFrom=sabiqaForNew; existing.galsaSabiqa=sabiqaForNew;
     if(existing.seq==null) existing.seq=getNextSeqForDate(tDate);
   }else{
