@@ -498,6 +498,7 @@ function parseExcelDate(v){
   }
   v=toEnNum(String(v).trim());
   if(v.includes('T')) v=v.split('T')[0];
+  v=v.replace(/\s*\/\s*/g,'/');
   if(v.includes(' ')) v=v.split(' ')[0];
   v=v.replace(/-/g,'/').trim();
   // DD/MM/YYYY -> YYYY/MM/DD
