@@ -137,7 +137,7 @@ function getCasesForDate(s){
     var matched=false; var jMatched=null;
     if(ap.jalsat){ for(var k=0;k<ap.jalsat.length;k++){ var j=ap.jalsat[k]; if(j.isMahgoz) continue; var pd=parseDateStr(j.tarikh); if(pd&&datesEqual(pd.str,t.str)){ matched=true; jMatched=j; break; } } }
     var b=ap.galsaAsasia||ap.galsaQadima||''; if(!matched && b && datesEqual(b,t.str)){ matched=true; jMatched=ap.jalsat?ap.jalsat.find(x=>!x.isMahgoz && datesEqual(x.tarikh,t.str)):null; if(!jMatched) jMatched={tarikh:t.str,qarar:'',ta2gil:'',halat:ap.halat||'متداول'}; }
-    if(matched){ var key=ap.raqm+''+ap.sana+''+t.str; if(!seen[key]){ seen[key]=true; var order; if(ap._seq!=null && ap._seq<900000){ order=ap._seq; }else if(ap._manualOrder!=null && ap._manualOrder<900000){ order=ap._manualOrder; }else if(ap._sessionOrder!=null && ap._sessionOrder<900000){ order=ap._sessionOrder; }else if(ap._fileIndex!=null){ order=ap._fileIndex; }else{ order=fileIdx; } list.push({ap:ap,j:jMatched,apId:ap.id,fileOrder:order}); } }
+    if(matched){ var key=ap.raqm+''+ap.sana+''+t.str; if(!seen[key]){ seen[key]=true; var order; if(jMatched && jMatched.seq!=null){ order=jMatched.seq; }else if(ap._seq!=null && ap._seq<900000){ order=ap._seq; }else if(ap._manualOrder!=null && ap._manualOrder<900000){ order=ap._manualOrder; }else if(ap._sessionOrder!=null && ap._sessionOrder<900000){ order=ap._sessionOrder; }else if(ap._fileIndex!=null){ order=ap._fileIndex; }else{ order=fileIdx; } list.push({ap:ap,j:jMatched,apId:ap.id,fileOrder:order}); } }
   });
   list.sort((a,b)=>(a.fileOrder||0)-(b.fileOrder||0)); return list;
 }
@@ -153,8 +153,8 @@ function getNextSeqForDate(tDate){
     if(q.indexOf('شطب')>-1) return false; if(q.indexOf('وقف')>-1) return false;
     return true;
   });
-  if(!motadawalList.length){ var maxAll=0; list.forEach(function(o){ var v=(o.ap._seq!=null?o.ap._seq:o.fileOrder||0); if(v>maxAll) maxAll=v; }); return maxAll+1; }
-  var maxSeq=0; motadawalList.forEach(function(o){ var v=(o.ap._seq!=null?o.ap._seq:o.fileOrder||0); if(v>maxSeq) maxSeq=v; });
+  if(!motadawalList.length){ var maxAll=0; list.forEach(function(o){ var v=(o.j && o.j.seq!=null?o.j.seq:o.fileOrder||0); if(v>maxAll) maxAll=v; }); return maxAll+1; }
+  var maxSeq=0; motadawalList.forEach(function(o){ var v=(o.j && o.j.seq!=null?o.j.seq:o.fileOrder||0); if(v>maxSeq) maxSeq=v; });
   return maxSeq+1;
 }
 function getMotadawalCountForDate(tDate){
@@ -328,8 +328,6 @@ async function saveRow(idx){
   if(apIdx<0||isNaN(apIdx)){ alert('ابحث عن القضية أولا'); return; }
   var newSlash=nd.split('-').reverse().join('/');
   var nextSeq=getNextSeqForDate(newSlash);
-  var maxFileIdx=0; DATA.forEach(a=>{ if(a._fileIndex!=null && a._fileIndex>maxFileIdx) maxFileIdx=a._fileIndex; });
-  var nextFileIdx=maxFileIdx+1;
   var currentCase=DATA[apIdx];
   if(!currentCase.jalsat) currentCase.jalsat=[];
   let targetJalsat = currentCase.jalsat;
@@ -363,19 +361,35 @@ async function saveRow(idx){
   }
 
   var originalNoa = currentCase.noa||'';
-  targetJalsat.push({
-    tarikh: newSlash,
-    qarar: '',
-    qar: '',
-    noa: originalNoa,
-    halat: 'متداول',
-    haletQadya: 'متداول',
-    sababTa2gil: '',
-    galsaSabiqa: sabiqaText,
-    muagalFrom: lastGalsa,
-    isRenewal: true,
-    isTajdid: isShatb
-  });
+  var existNew=null;
+  for(let i=0;i<targetJalsat.length;i++){
+    if(datesEqual(targetJalsat[i].tarikh, newSlash) && !targetJalsat[i].isMahgoz){ existNew=targetJalsat[i]; break; }
+  }
+  if(existNew){
+    if(existNew.seq==null) existNew.seq=nextSeq; else nextSeq=existNew.seq;
+    existNew.halat='متداول';
+    existNew.galsaSabiqa=sabiqaText;
+    existNew.sabiqa=sabiqaText;
+    existNew.muagalFrom=lastGalsa;
+    existNew.isRenewal=true;
+    existNew.isTajdid=isShatb;
+  }else{
+    targetJalsat.push({
+      tarikh: newSlash,
+      seq: nextSeq,
+      qarar: '',
+      qar: '',
+      noa: originalNoa,
+      halat: 'متداول',
+      haletQadya: 'متداول',
+      sababTa2gil: '',
+      galsaSabiqa: sabiqaText,
+      sabiqa: sabiqaText,
+      muagalFrom: lastGalsa,
+      isRenewal: true,
+      isTajdid: isShatb
+    });
+  }
 
   currentCase.galsaQadima=newSlash;
   currentCase.galsa=newSlash;
@@ -390,11 +404,6 @@ async function saveRow(idx){
   currentCase.qarar='';
   currentCase.halat='متداول';
   currentCase.haletQadya='متداول';
-  currentCase._seq=nextSeq;
-  currentCase._manualOrder=nextSeq;
-  currentCase._sessionOrder=nextSeq;
-  currentCase._fileIndex=nextFileIdx;
-  currentCase.seq=nextSeq;
   currentCase._updatedAt=Date.now();
   currentCase.jalsat=targetJalsat;
 
