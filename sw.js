@@ -1,4 +1,4 @@
-const CACHE = 'mahkama-v128-fix-blank-pages';
+const CACHE = 'mahkama-v129-offline';
 const FILES = [
   "./",
   "./index.html",
@@ -8,6 +8,8 @@ const FILES = [
   "./version.json",
   "./daira-core.js",
   "./pwa-install.js",
+  "./icon-192.png",
+  "./icon-512.png",
   "./Mahgouza-Hokm.html",
   "./SANAWAT-QADAIYA.html",
   "./admin-dairat.html",
@@ -48,91 +50,72 @@ const FILES = [
   "./Ketabet-Ahkam.html"
 ];
 
-const DELETED = ['exit.html', 'app.js', 'd32_auto_backup.js'];
+async function precacheAll(){
+  const cache = await caches.open(CACHE);
+  for (const f of FILES) {
+    try {
+      const res = await fetch(f, {cache:'reload'});
+      if (res.ok) await cache.put(f, res.clone());
+    } catch(e) {}
+  }
+}
 
 self.addEventListener('install', e => {
-  e.waitUntil(
-    caches.open(CACHE).then(async cache => {
-      for (const f of FILES) {
-        try { await cache.add(f); } catch(err) {}
-      }
-    }).then(() => self.skipWaiting())
-  );
+  e.waitUntil(precacheAll().then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', e => {
   e.waitUntil(
-    caches.keys().then(keys => Promise.all(
-      keys.filter(k => k !== CACHE).map(k => caches.delete(k))
-    )).then(() => self.clients.claim())
+    caches.keys()
+      .then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k))))
+      .then(() => self.clients.claim())
   );
 });
 
-self.addEventListener('fetch', e => {
-  const url = e.request.url;
-  const req = e.request;
-  if (url.includes('script.google.com') || url.includes('googleusercontent')) return;
-
-  const isNavigate = req.mode === 'navigate' || req.destination === 'document';
-  const isHTML = req.destination === 'document' || url.endsWith('.html') || url.includes('.html?') || url.includes('.html?safe=');
-
-  // أي صفحة HTML - من النت الأول دايما، الكاش احتياطي بس لو النت قطع
-  if (isNavigate || isHTML) {
-    e.respondWith(
-      (async()=>{
-        try{
-          const net = await fetch(req, {cache:'no-store'});
-          if(net.ok){
-            const cache = await caches.open(CACHE);
-            try{ await cache.put(req, net.clone()); }catch(err){}
-            return net;
-          }
-          // لو النت رجع صفحة مش سليمة، جرب الكاش
-          let c = await caches.match(req, {ignoreSearch:false});
-          if(c) return c;
-          c = await caches.match('./app.html');
-          if(c) return c;
-          return net;
-        }catch{
-          let c = await caches.match(req, {ignoreSearch:false});
-          if(c) return c;
-          c = await caches.match('./app.html');
-          if(c) return c;
-          c = await caches.match('./index.html');
-          if(c) return c;
-          return new Response('<!DOCTYPE html><html dir=rtl><meta charset=utf-8><body style=font-family:Tahoma;text-align:center;padding:30px><h2>📴 انت اوفلاين</h2><p>افتح التطبيق مرة واحدة بالنت ليتم حفظه</p></body></html>', {headers:{'Content-Type':'text/html'}});
-        }
-      })()
-    );
-    return;
+self.addEventListener('message', e => {
+  if (e.data && e.data.type === 'CACHE_ALL') {
+    e.waitUntil(precacheAll());
   }
+});
 
-  // الملفات الثابتة - لو فيها ?v= جديد، جيب من النت الأول، متجيبش من الكاش بالعافية
-  e.respondWith(
-    (async () => {
-      const hasVersion = url.includes('?v=') || url.includes('&v=');
-      if(hasVersion){
-        try{
-          let res = await fetch(req, {cache:'no-store'});
-          if(res.ok && req.method === 'GET' && url.startsWith(self.location.origin)){
-            let cache = await caches.open(CACHE);
-            try{ await cache.put(req, res.clone()); }catch(err){}
-          }
-          if(res.ok) return res;
-        }catch(err){}
-      }
-      let cached = await caches.match(req, {ignoreSearch: false});
-      if (cached) return cached;
-      try {
-        let res = await fetch(req);
-        if (res.ok && req.method === 'GET' && url.startsWith(self.location.origin)) {
-          let cache = await caches.open(CACHE);
-          try{ await cache.put(req, res.clone()); }catch(err){}
+self.addEventListener('fetch', e => {
+  const req = e.request;
+  const url = req.url;
+  if (req.method !== 'GET') return;
+  if (url.includes('script.google.com') || url.includes('googleusercontent')) return;
+  if (!url.startsWith(self.location.origin)) return;
+
+  const isDoc = req.mode === 'navigate' || req.destination === 'document' || url.includes('.html');
+
+  e.respondWith((async () => {
+    const cache = await caches.open(CACHE);
+    const cached = await cache.match(req, {ignoreSearch:true});
+
+    // أوفلاين أو أونلاين: افتح من الكاش الأول على طول عشان التطبيق يفتح من غير نت
+    if (cached) {
+      // حدث النسخة في الخلفية لو فيه نت، من غير ما يعطل الفتح
+      fetch(req, {cache:'no-store'}).then(async res => {
+        if (res && res.ok) {
+          try { await cache.put(req, res.clone()); } catch(err) {}
         }
-        return res;
-      } catch{
-        return caches.match('./app.html') || caches.match('./index.html');
+      }).catch(()=>{});
+      return cached;
+    }
+
+    try {
+      const net = await fetch(req, {cache:'no-store'});
+      if (net && net.ok) {
+        try { await cache.put(req, net.clone()); } catch(err) {}
       }
-    })()
-  );
+      return net;
+    } catch(err) {
+      if (isDoc) {
+        return (await cache.match('./app.html', {ignoreSearch:true}))
+            || (await cache.match('./index.html', {ignoreSearch:true}))
+            || (await cache.match('./', {ignoreSearch:true}))
+            || new Response('<!DOCTYPE html><html dir=rtl><meta charset=utf-8><body style=font-family:Tahoma;text-align:center;padding:30px><h2>📴 انت اوفلاين</h2><p>افتح التطبيق مرة واحدة بالنت ليتم حفظه</p></body></html>', {headers:{'Content-Type':'text/html'}});
+      }
+      return new Response('', {status:504});
+    }
+  })());
 });
