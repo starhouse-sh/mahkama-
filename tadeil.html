@@ -41,8 +41,6 @@ label{font-size:11px;font-weight:bold;display:block;margin-bottom:4px;color:#0f1
 <div><label>السنة</label><input id="sSana" class="input" style="width:90px" placeholder="143"></div>
 <div><button class="btn btn-blue" id="btnSearch" style="padding:10px 20px">🔍 بحث وعرض كل السجلات</button></div>
 <div id="res" style="font-weight:bold;color:#0f1f3a"></div>
-<button class="btn btn-red" onclick="fixAllSync()" style="padding:10px 20px">🔧 تصحيح شامل</button>
-<button class="btn btn-gold" onclick="mergeDuplicates()" style="padding:10px 20px">🔗 دمج المكرر</button>
 </div>
 
 <div id="editArea" style="display:none">
@@ -195,11 +193,10 @@ function getCurrentGalsaDate(c){
   }
   return '';
 }
-function getSeqValue(c){
-  let s = parseInt(c._seq || c.seq || c._tarteeb || 0);
+function getSeqValue(j){
+  if(!j) return 0;
+  let s = parseInt(j.seq);
   if(!isNaN(s) && s>0) return s;
-  let f = parseInt(c._fileIndex || 0);
-  if(!isNaN(f) && f>0) return f;
   return 0;
 }
 
@@ -422,7 +419,7 @@ function loadMotadawelAll(){
      <div><label>من جلسة - idx:${realIdx} j:${jIdx}</label><input type="date" class="input" id="mot_from_${realIdx}_${jIdx}" value="${fromDate}"><div class="badge">من: ${fromRaw||'فارغ'} - ${badge}</div></div>
      <div><label>إلى جلسة</label><input type="date" class="input" id="mot_to_${realIdx}_${jIdx}" value="${toDate}"><div class="badge">إلى: ${toRaw||'فارغ'}</div></div>
      <div><label>القرار</label><input class="input" id="mot_qar_${realIdx}_${jIdx}" value="${qarRaw.replace(/"/g,'&quot;')}"><input class="input" style="margin-top:6px" id="mot_sabab_${realIdx}_${jIdx}" value="${sababRaw.replace(/"/g,'&quot;')}" placeholder="سبب التأجيل"></div>
-     <div><button class="btn btn-green" onclick="updateMotRow(${realIdx},${jIdx})">💾 تحديث</button><button class="btn btn-red" onclick="deleteMotRow(${realIdx},${jIdx})">🗑 حذف الجلسة</button><div style="font-size:9px;margin-top:6px">نسخة:${realIdx} جلسة:${jIdx} تسلسل:${item.c._seq||''}</div></div>
+     <div><button class="btn btn-green" onclick="updateMotRow(${realIdx},${jIdx})">💾 تحديث</button><button class="btn btn-red" onclick="deleteMotRow(${realIdx},${jIdx})">🗑 حذف الجلسة</button><div style="font-size:9px;margin-top:6px">نسخة:${realIdx} جلسة:${jIdx}</div><label style="margin-top:6px">التسلسل</label><input type="number" class="input" id="mot_seq_${realIdx}_${jIdx}" value="${j.seq!=null?j.seq:''}"></div>
    </div>`;
  });
  list.innerHTML=html;
@@ -577,27 +574,25 @@ async function updateMotRow(realIdx, jIdx){
  let toVal=document.getElementById(`mot_to_${realIdx}_${jIdx}`).value;
  let qar=document.getElementById(`mot_qar_${realIdx}_${jIdx}`).value.trim();
  let sabab=document.getElementById(`mot_sabab_${realIdx}_${jIdx}`).value.trim();
+ let seqEl=document.getElementById(`mot_seq_${realIdx}_${jIdx}`);
+ let seqVal=seqEl&&seqEl.value!==''?parseInt(seqEl.value):null;
  let fromStr=fromVal?fromDateInput(fromVal):'';
  let toStr=toVal?fromDateInput(toVal):'';
  let targetRaqm = normalizeNum(c.raqm||curRaqm);
  let targetSana = normalizeNum(c.sana||curSana);
- let oldToRaw = '';
- if(jIdx>=0 && c.jalsat[jIdx]) oldToRaw = c.jalsat[jIdx].ta2gil || '';
- else oldToRaw = c.galsaQadima || c.galsa || c.ta2gil || '';
- let oldToNorm = cleanDate(oldToRaw);
- let newToNorm = cleanDate(toStr);
- let dateChanged = !!(toStr && oldToNorm && newToNorm && oldToNorm!==newToNorm);
+ let oldFromRaw = '';
+ if(jIdx>=0 && c.jalsat[jIdx]) oldFromRaw = c.jalsat[jIdx].tarikh || '';
+ else oldFromRaw = c.galsaAsasia || c.tar || '';
+ let oldFromNorm = cleanDate(oldFromRaw);
+ let newFromNorm = cleanDate(fromStr);
+ let dateChanged = !!(fromStr && oldFromNorm && newFromNorm && oldFromNorm!==newFromNorm);
  let newSeqForNewDate = null;
- let newFileIdxForNewDate = null;
  let debugInfo = '';
  if(dateChanged){
-   let info = getNextSeqForDateDebug(toStr, targetRaqm, targetSana);
+   let info = getNextSeqForDateDebug(fromStr, targetRaqm, targetSana);
    newSeqForNewDate = info.nextSeq;
-   debugInfo = `الجلسة ${toStr} فيها ${info.count} قضية، أكبر تسلسل ${info.maxSeq}، فالقضية هتاخد ${newSeqForNewDate}`;
+   debugInfo = `الجلسة ${fromStr} فيها ${info.count} قضية، أكبر تسلسل ${info.maxSeq}، فالقضية هتاخد ${newSeqForNewDate}`;
    console.log('MOVE DEBUG:', debugInfo, info.list);
-   let maxFileIdx=0;
-   DATA_V3.forEach(a=>{ if(a._fileIndex!=null && a._fileIndex>maxFileIdx) maxFileIdx=a._fileIndex; });
-   newFileIdxForNewDate = maxFileIdx+1;
  }
  let allSameIndices = [];
  DATA_V3.forEach((item, idx)=>{
@@ -612,11 +607,16 @@ async function updateMotRow(realIdx, jIdx){
      cc.jalsat[jIdx].ta2gil=toStr;
      cc.jalsat[jIdx].qarar=qar;
      cc.jalsat[jIdx].sababTa2gil=sabab;
+     if(dateChanged && newSeqForNewDate!=null) cc.jalsat[jIdx].seq=newSeqForNewDate;
+     else if(seqVal!=null && !isNaN(seqVal)) cc.jalsat[jIdx].seq=seqVal;
      cc.jalsat[jIdx]._updatedAt=Date.now();
    } else if(jIdx===-1){
      cc.galsaAsasia=fromStr; cc.tar=fromStr; cc.tarJalsa=fromStr;
      cc.galsaQadima=toStr; cc.galsa=toStr; cc.ta2gil=toStr;
      cc.qar=qar; cc.qarar=qar; cc.sababTa2gil=sabab; cc.sabab=sabab;
+     if(cc.jalsat.length===0){
+       cc.jalsat.push({tarikh:fromStr, ta2gil:toStr, qarar:qar, sababTa2gil:sabab, halat:cc.halat||'متداول', seq:(dateChanged&&newSeqForNewDate!=null)?newSeqForNewDate:(seqVal!=null&&!isNaN(seqVal)?seqVal:getNextSeqForDate(fromStr,targetRaqm,targetSana))});
+     }
    }
    if(cc.jalsat.length>0){
      let lastJ = cc.jalsat[cc.jalsat.length-1];
@@ -629,38 +629,13 @@ async function updateMotRow(realIdx, jIdx){
      cc.sababTa2gil=lastJ.sababTa2gil || '';
    }
    cc._updatedAt=Date.now();
-   if(dateChanged && newSeqForNewDate!=null){
-     cc._seq=newSeqForNewDate;
-     cc.seq=newSeqForNewDate;
-     cc._fileIndex=newFileIdxForNewDate;
-     cc._lastGalsa=toStr;
-     cc._tarteeb=newSeqForNewDate;
-     cc.ta2gil=toStr;
-     cc.galsa=toStr;
-     cc.galsaQadima=toStr;
-   } else if(toStr && !cc._seq && !cc.seq){
-     let ns=getNextSeqForDate(toStr, targetRaqm, targetSana);
-     cc._seq=ns; cc.seq=ns; cc._tarteeb=ns; cc._lastGalsa=toStr;
-   }
- }
- if(dateChanged){
-   let moved=[];
-   let sortedDesc = [...allSameIndices].sort((a,b)=>b-a);
-   for(let idx of sortedDesc){
-     let item = DATA_V3.splice(idx,1)[0];
-     if(item) moved.unshift(item);
-   }
-   for(let item of moved) DATA_V3.push(item);
-   curIndices=[];
-   DATA_V3.forEach((item, idx)=>{
-     if(normalizeNum(item.raqm||'')===targetRaqm && normalizeNum(item.sana||'')===targetSana) curIndices.push(idx);
-   });
  }
  await saveMotadawal(DATA_V3);
  if(dateChanged){
-   alert('✅ تم التحديث - اتنقلت لآخر الرول في جلسة '+toStr+'\n'+debugInfo+'\n(الباقي زي ما هو - اعمل مزامنة ذكية وريفريش للجلسات)');
+   alert('✅ تم التحديث - اتنقلت لآخر الرول في جلسة '+fromStr+'\n'+debugInfo+'\n(الباقي زي ما هو - اعمل مزامنة ذكية وريفريش للجلسات)');
  } else {
-   alert('✅ تم التحديث - تسلسل '+(c._seq||'')+' في '+toStr);
+   let curSeq=(jIdx>=0&&c.jalsat[jIdx])?c.jalsat[jIdx].seq:'';
+   alert('✅ تم التحديث - تسلسل '+(curSeq||'')+' في '+fromStr);
  }
  searchCase();
 }
@@ -705,11 +680,18 @@ async function deleteAhkRow(realIdx){if(!confirm('حذف حكم؟')) return;DATA
 function getCasesForDate(dateStr, excludeRaqm, excludeSana){
   if(!dateStr) return [];
   let norm=cleanDate(dateStr);
-  return DATA_V3.filter(c=>{
-    if(excludeRaqm!=null && normalizeNum(c.raqm||'')===normalizeNum(excludeRaqm) && normalizeNum(c.sana||'')===normalizeNum(excludeSana)) return false;
-    let d=getCurrentGalsaDate(c);
-    return d===norm;
+  let list=[];
+  DATA_V3.forEach(c=>{
+    if(excludeRaqm!=null && normalizeNum(c.raqm||'')===normalizeNum(excludeRaqm) && normalizeNum(c.sana||'')===normalizeNum(excludeSana)) return;
+    if(c.jalsat && c.jalsat.length){
+      c.jalsat.forEach(j=>{
+        if(cleanDate(j.tarikh||'')===norm) list.push({c:c,j:j});
+      });
+    } else if(cleanDate(c.galsaAsasia||c.tar||'')===norm){
+      list.push({c:c,j:null});
+    }
   });
+  return list;
 }
 function getNextSeqForDate(dateStr, excludeRaqm, excludeSana){
   return getNextSeqForDateDebug(dateStr, excludeRaqm, excludeSana).nextSeq;
@@ -718,9 +700,9 @@ function getNextSeqForDateDebug(dateStr, excludeRaqm, excludeSana){
   let casesInDate=getCasesForDate(dateStr, excludeRaqm, excludeSana);
   let maxSeq=0;
   let list=[];
-  casesInDate.forEach(c=>{
-    let s=getSeqValue(c);
-    list.push((c.raqm||'')+'/'+(c.sana||'')+' seq='+s+' date='+getCurrentGalsaDate(c));
+  casesInDate.forEach(o=>{
+    let s=getSeqValue(o.j);
+    list.push((o.c.raqm||'')+'/'+(o.c.sana||'')+' seq='+s);
     if(s>maxSeq) maxSeq=s;
   });
   // لو كل القضايا تسلسلها 0 (متسجلش)، يبقى عددهم هو الترتيب
@@ -737,32 +719,24 @@ async function addMot(){
  let first=curIndices.length>0?DATA_V3[curIndices[0]]:{};
  let fromStr=fromDateInput(from); 
  let toStr=to?fromDateInput(to):'';
- let newSlash = toStr || fromStr;
- let nextSeq = getNextSeqForDate(newSlash, curRaqm, curSana);
- let maxFileIdx=0; 
- DATA_V3.forEach(a=>{ if(a._fileIndex!=null && a._fileIndex>maxFileIdx) maxFileIdx=a._fileIndex; });
- let nextFileIdx=maxFileIdx+1;
+ let nextSeq = getNextSeqForDate(fromStr, curRaqm, curSana);
 
  if(curIndices.length>0){
    let c=DATA_V3[curIndices[0]];
    if(!c.jalsat) c.jalsat=[];
-   c.jalsat.push({tarikh:fromStr, ta2gil:toStr, qarar:qar, sababTa2gil:'', halat:'متداول', _updatedAt:Date.now()});
+   c.jalsat.push({tarikh:fromStr, ta2gil:toStr, qarar:qar, sababTa2gil:'', halat:'متداول', seq:nextSeq, _updatedAt:Date.now()});
    c.galsaQadima=toStr||fromStr; 
    c.galsa=c.galsaQadima; 
    c.galsaAsasia=c.jalsat[0].tarikh; 
    c.tar=c.galsaAsasia;
    c.qar=qar; c.qarar=qar;
-   c._seq=nextSeq;
-   c._fileIndex=nextFileIdx;
-   c.seq=nextSeq;
-   c._tarteeb=nextSeq;
    c._updatedAt=Date.now();
    await saveMotadawal(DATA_V3);
-   alert(`✅ تمت الإضافة - تسلسل ${nextSeq} في جلسة ${newSlash} (آخر واحدة)`);
+   alert(`✅ تمت الإضافة - تسلسل ${nextSeq} في جلسة ${fromStr} (آخر واحدة)`);
  } else {
-   let obj={id:Date.now()+Math.random(),raqm:curRaqm,sana:curSana,galsaAsasia:fromStr,tar:fromStr,galsaQadima:toStr,galsa:toStr,ta2gil:toStr,qar:qar,qarar:qar,code:first.code||'',noa:first.noa||'',most:first.most||'',mostanef:first.mostanef||first.most||'',ded:first.ded||'',mahkama:first.mahkama||'',raqmAwal:first.raqmAwal||'',sanaAwal:first.sanaAwal||'',mof:first.mof||'',mofradat:first.mofradat||'',halat:'متداول',haletQadya:'متداول',jalsat:[{tarikh:fromStr,ta2gil:toStr,qarar:qar,halat:'متداول'}],_seq:nextSeq,seq:nextSeq,_tarteeb:nextSeq,_fileIndex:nextFileIdx,_updatedAt:Date.now()};
+   let obj={id:Date.now()+Math.random(),raqm:curRaqm,sana:curSana,galsaAsasia:fromStr,tar:fromStr,galsaQadima:toStr,galsa:toStr,ta2gil:toStr,qar:qar,qarar:qar,code:first.code||'',noa:first.noa||'',most:first.most||'',mostanef:first.mostanef||first.most||'',ded:first.ded||'',mahkama:first.mahkama||'',raqmAwal:first.raqmAwal||'',sanaAwal:first.sanaAwal||'',mof:first.mof||'',mofradat:first.mofradat||'',halat:'متداول',haletQadya:'متداول',jalsat:[{tarikh:fromStr,ta2gil:toStr,qarar:qar,halat:'متداول',seq:nextSeq}],_updatedAt:Date.now()};
    DATA_V3.push(obj); await saveMotadawal(DATA_V3);
-   alert(`✅ تمت الإضافة - تسلسل ${nextSeq} في جلسة ${newSlash}`);
+   alert(`✅ تمت الإضافة - تسلسل ${nextSeq} في جلسة ${fromStr}`);
  }
  document.getElementById('newFrom').value='';document.getElementById('newTo').value='';document.getElementById('newQar').value=''; searchCase();
 }
