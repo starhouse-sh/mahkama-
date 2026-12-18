@@ -195,7 +195,7 @@ async function saveV3(){
   let map={};
   ['raqm','sana','most','ded','galsa','noa','mahkama','raqmAwal','sanaAwal','tarQaid','tarHokmAwal','mof','notes'].forEach(k=>{ let sel=document.getElementById('sel_V3_'+k); if(sel && sel.value!=='') map[k]=parseInt(sel.value); });
   if(map.raqm===undefined || map.sana===undefined || map.galsa===undefined){ alert('لازم تختار: رقم + سنة + جلسة'); return; }
-  let byDate={}; DATA.forEach(a=>{ let d=cleanDate(a.galsaQadima||a.galsa||a.galsaAsasia||a.tar||''); if(!d) return; if(!byDate[d]) byDate[d]=0; let seq=a._seq||a._fileIndex||0; if(seq>byDate[d]) byDate[d]=seq; });
+  let byDate={}; DATA.forEach(a=>{ let d=cleanDate(a.galsaQadima||a.galsa||a.galsaAsasia||a.tar||''); if(d){ if(!byDate[d]) byDate[d]=0; let seq=a._seq||a._fileIndex||0; if(seq>byDate[d]) byDate[d]=seq; } (a.jalsat||[]).forEach(j=>{ let jd=cleanDate(j.tarikh); if(jd && j.seq!=null){ if(!byDate[jd]) byDate[jd]=0; if(j.seq>byDate[jd]) byDate[jd]=j.seq; } }); });
   let newCases=[]; let added=0;
   _pendingBatch=newCases;
   let warnings=[]; let sabiqList=[];
@@ -234,7 +234,7 @@ async function saveV3(){
     if(check.type!=='أصلي'){
       warnings.push(raqm+'/'+sana+' => '+check.type+' ('+mofVal+')'+(check.diff!==null?' فرق '+check.diff+' يوم':''));
     }
-    newCases.push({ id:Date.now()+Math.random()+seq, raqm:raqm, sana:sana, most: map.most!==undefined?String(row[map.most]||''):'', mostanef: map.most!==undefined?String(row[map.most]||''):'', ded: map.ded!==undefined?String(row[map.ded]||''):'', noa: map.noa!==undefined?String(row[map.noa]||''):'استئناف', galsaQadima:galsa, galsaAsasia:galsa, galsa:galsa, tar:galsa, galsaSabiqa:'جديدة', mahkama: mahkamaVal, raqmAwal: raqmAwalVal, sanaAwal: sanaAwalVal, tarQaid:tarQaidVal, tarHokmAwal:tarHokmVal, mofradat:mofVal, mof:mofVal, esteenafType:check.type, esteenafDiff:check.diff, zawgy:1, masdar:'جديدة', molahazat:notesVal, notes:notesVal, jalsat:[], _fileIndex:seq, _sessionOrder:seq, _manualOrder:seq, _seq:seq, _updatedAt:Date.now() });
+    newCases.push({ id:Date.now()+Math.random()+seq, raqm:raqm, sana:sana, most: map.most!==undefined?String(row[map.most]||''):'', mostanef: map.most!==undefined?String(row[map.most]||''):'', ded: map.ded!==undefined?String(row[map.ded]||''):'', noa: map.noa!==undefined?String(row[map.noa]||''):'استئناف', galsaQadima:galsa, galsaAsasia:galsa, galsa:galsa, tar:galsa, galsaSabiqa:'جديدة', mahkama: mahkamaVal, raqmAwal: raqmAwalVal, sanaAwal: sanaAwalVal, tarQaid:tarQaidVal, tarHokmAwal:tarHokmVal, mofradat:mofVal, mof:mofVal, esteenafType:check.type, esteenafDiff:check.diff, zawgy:1, masdar:'جديدة', molahazat:notesVal, notes:notesVal, jalsat:[{tarikh:galsa, seq:seq, halat:'متداول', qarar:'', qadima:'', sabab:'', sabiqa:'جديدة'}], _fileIndex:seq, _sessionOrder:seq, _manualOrder:seq, _seq:seq, _updatedAt:Date.now() });
     added++;
   }
   if(added===0){ alert('لا يوجد صفوف صالحة'); return; }
@@ -552,7 +552,8 @@ function getCasesForDateEDKHAL(s){
       if(!seen[key]){
         seen[key]=true;
         var order;
-        if(ap._seq!=null && ap._seq<900000) order=ap._seq;
+        if(jMatched && jMatched.seq!=null) order=jMatched.seq;
+        else if(ap._seq!=null && ap._seq<900000) order=ap._seq;
         else if(ap._manualOrder!=null && ap._manualOrder<900000) order=ap._manualOrder;
         else if(ap._sessionOrder!=null && ap._sessionOrder<900000) order=ap._sessionOrder;
         else if(ap._fileIndex!=null) order=ap._fileIndex;
@@ -635,7 +636,7 @@ async function addManual(){
    masdar:document.getElementById('inMasdar').value||'جديدة',
    molahazat:document.getElementById('inNotes').value.trim(),
    notes:document.getElementById('inNotes').value.trim(),
-   jalsat:[],
+   jalsat:[{tarikh:qadimaSlash, seq:nextOrder, halat:'متداول', qarar:'', qadima:'', sabab:'', sabiqa:'جديدة'}],
    _fileIndex: nextOrder, _sessionOrder: nextOrder, _manualOrder: nextOrder, _seq: nextOrder, _updatedAt: Date.now()
  });
  await saveAll();
@@ -683,6 +684,14 @@ async function rebuildSeqChunked(dataArr, onProgress){
             let seq=idx+1;
             if(ap._seq==null || ap._seq>900000){ ap._fileIndex=seq; ap._sessionOrder=seq; ap._manualOrder=seq; ap._seq=seq; ap._updatedAt=Date.now(); }
             else { if(ap._manualOrder==null) ap._manualOrder=ap._seq; if(ap._sessionOrder==null) ap._sessionOrder=ap._seq; if(ap._fileIndex==null) ap._fileIndex=ap._seq; }
+            var _d=dates[di];
+            if(_d && _d!=='__NO_DATE__'){
+              if(!Array.isArray(ap.jalsat)) ap.jalsat=[];
+              var _jr=null;
+              for(var _k=0;_k<ap.jalsat.length;_k++){ if(cleanDate(ap.jalsat[_k].tarikh)===_d){ _jr=ap.jalsat[_k]; break; } }
+              if(_jr){ if(_jr.seq==null) _jr.seq=ap._seq; }
+              else if(ap.jalsat.length===0){ ap.jalsat.push({tarikh:_d, seq:ap._seq, halat:'متداول', qarar:'', qadima:'', sabab:'', sabiqa:'جديدة'}); }
+            }
           });
         }
         onProgress(50+Math.floor(di/dates.length*50), 'ترتيب '+di+'/'+dates.length+' جلسة');
@@ -871,14 +880,22 @@ async function saveBulk(){
   let existingByDate={};
   DATA.forEach(a=>{
     let d=cleanDate(a.galsaQadima||a.galsa||a.galsaAsasia||a.tar||'');
-    if(!d) return;
-    if(!existingByDate[d]) existingByDate[d]=0;
-    let seq;
-    if(a._seq!=null && a._seq<900000) seq=a._seq;
-    else if(a._manualOrder!=null && a._manualOrder<900000) seq=a._manualOrder;
-    else if(a._sessionOrder!=null && a._sessionOrder<900000) seq=a._sessionOrder;
-    else seq=a._fileIndex||0;
-    if(seq>existingByDate[d]) existingByDate[d]=seq;
+    if(d){
+      if(!existingByDate[d]) existingByDate[d]=0;
+      let seq;
+      if(a._seq!=null && a._seq<900000) seq=a._seq;
+      else if(a._manualOrder!=null && a._manualOrder<900000) seq=a._manualOrder;
+      else if(a._sessionOrder!=null && a._sessionOrder<900000) seq=a._sessionOrder;
+      else seq=a._fileIndex||0;
+      if(seq>existingByDate[d]) existingByDate[d]=seq;
+    }
+    (a.jalsat||[]).forEach(j=>{
+      let jd=cleanDate(j.tarikh);
+      if(jd && j.seq!=null){
+        if(!existingByDate[jd]) existingByDate[jd]=0;
+        if(j.seq>existingByDate[jd]) existingByDate[jd]=j.seq;
+      }
+    });
   });
   try{
     Object.keys(existingByDate).forEach(function(d){
@@ -948,7 +965,7 @@ async function saveBulk(){
       zawgy:1,
       masdar:ma,
       molahazat:not, notes:not,
-      jalsat:[],
+      jalsat:[{tarikh:qaSlash, seq:seq, halat:'متداول', qarar:'', qadima:'', sabab:'', sabiqa:'جديدة'}],
       _fileIndex:seq, _sessionOrder:seq, _manualOrder:seq, _seq:seq, _updatedAt:Date.now()
     });
 
