@@ -319,6 +319,7 @@ if(!sababFinal) sababFinal='غير محدد';
       existingJForDate.galsaSabiqa = cleanDate(lastSearchDate);
       existingJForDate.ta2gil = '';
       existingJForDate.qarar = '';
+      existingJForDate.halat = detectHalat(karar);
       existingJForDate._updatedAt = Date.now();
     }
   }
@@ -329,7 +330,7 @@ if(!sababFinal) sababFinal='غير محدد';
   if(currentList.length){ var newIdx = curIdx+1; if(newIdx>=currentList.length) newIdx = curIdx; if(newIdx < currentList.length) selectRow(newIdx); }
 }
 function saveKhobaraModal(){ var f1=getTripleDate('kh1');var f2=getTripleDate('kh2'); var reason=document.getElementById('khReason').value.trim(); var txt=curKhobaraType; if(f1) txt+=' من '+formatYMD(f1); if(f2) txt+=' إلى '+formatYMD(f2); if(reason) txt+=' - '+reason; document.getElementById('decisionText').value=txt; TEMP_SABAB=curKhobaraType; if(f1){ var p=f1.split('/');document.getElementById('tadjil_d').value=p[2];document.getElementById('tadjil_m').value=p[1];document.getElementById('tadjil_y').value=p[0]; } document.getElementById('khobaraModal').style.display='none'; setTimeout(()=>{doTa2gil();},100); }
-function detectHalat(txt){txt=String(txt||'');if(txt.indexOf('تحقيق')>-1) return 'تحقيق';if(txt.indexOf('طب شرعي')>-1) return 'طب شرعي';if(txt.indexOf('خبراء')>-1||txt.indexOf('خبير')>-1) return 'خبراء';if(txt.indexOf('استجواب')>-1) return 'استجواب';return 'متداول';}
+function detectHalat(txt){txt=String(txt||'');if(txt.indexOf('إعادة للمرافعة')>-1||txt.indexOf('اعادة للمرافعة')>-1||txt.indexOf('إنهاء تحقيق')>-1||txt.indexOf('انهاء تحقيق')>-1||txt.indexOf('إنهاء التحقيق')>-1||txt.indexOf('انهاء التحقيق')>-1) return 'متداول';if(txt.indexOf('تحقيق')>-1) return 'تحقيق';if(txt.indexOf('طب شرعي')>-1) return 'طب شرعي';if(txt.indexOf('خبراء')>-1||txt.indexOf('خبير')>-1) return 'خبراء';if(txt.indexOf('استجواب')>-1) return 'استجواب';return 'متداول';}
 function getRaqumDisplay(ap,targetDateStr){ var base=ap.raqm+' / '+ap.sana; if(!ap.dammList||ap.dammList.length==0) return base; var list=[base]; ap.dammList.forEach(d=>{ if(!targetDateStr||!d.dammDate||!datesEqual(d.dammDate,targetDateStr)){ list.push(d.raqm+' / '+d.sana); } }); if(list.length==1) return base; return list; }
 function getRaqumDisplayHtml(ap,targetDateStr){ var disp=getRaqumDisplay(ap,targetDateStr); if(typeof disp==='string') return toArText(disp); return disp.map((s,i)=>{ if(i==0) return '<div>'+toArText(s)+'</div>'; return '<div style="border-top:1px dashed #999;margin-top:2px;padding-top:2px">'+toArText(s)+'</div>'; }).join(''); }
 function getRaqumDisplayTextForAhkam(ap){ var disp=getRaqumDisplay(ap,null); if(typeof disp==='string') return disp; return disp.join('\n'); }
