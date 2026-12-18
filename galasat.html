@@ -227,18 +227,37 @@ function getNextSeqForDate(tDate){
   var list=getCasesForDate(tDate);
   if(!list.length) return 1;
   var max=0;
-  list.forEach(function(o){ var v=(o.ap._seq!=null?o.ap._seq:o.fileOrder||0); if(v>max) max=v; });
+  list.forEach(function(o){ var v=(o.j&&o.j.seq!=null?o.j.seq:o.fileOrder||0); if(v>max) max=v; });
   return max+1;
 }
 
 function ensureSyncJ(c){
-  if(!c.jalsat) c.jalsat=[{}];
-  if(!c.jalsat[0]) c.jalsat[0]={};
-  let q = c.qar || c.qarar || c.jalsat[0].qarar || '';
-  let s = c.sababTa2gil || c.sabab || c.jalsat[0].sababTa2gil || '';
-  c.jalsat[0].qarar = q; c.qar = q; c.qarar = q;
-  c.jalsat[0].sababTa2gil = s; c.sababTa2gil = s; c.sabab = s;
+  if(!c.jalsat) c.jalsat=[];
   return c;
+}
+
+function guardTwoFuture(ap, fromDate, newDate){
+  if(!ap || !ap.jalsat || !newDate) return true;
+  var fromClean = cleanDate(fromDate);
+  var newClean = cleanDate(newDate);
+  var wrong = [];
+  ap.jalsat.forEach(function(j){
+    if(!j.tarikh) return;
+    if(datesEqual(j.tarikh, newClean)) return;
+    if(datesEqual(j.tarikh, fromClean)) return;
+    var mf = j.muagalFrom ? cleanDate(j.muagalFrom) : '';
+    var gs = j.galsaSabiqa ? cleanDate(j.galsaSabiqa) : '';
+    if(!datesEqual(mf, fromClean) && !datesEqual(gs, fromClean)) return;
+    if(String(j.qarar||'').trim() !== '') return;
+    if(String(j.ta2gil||'').trim() !== '') return;
+    wrong.push(j);
+  });
+  if(!wrong.length) return true;
+  var oldDates = wrong.map(function(j){ return formatYMD(j.tarikh); }).join(' ، ');
+  var ok = confirm('⚠ القضية دي اتسددت من جلسة '+formatYMD(fromClean)+' لجلسة قادمة تانية: '+oldDates+'\n\nمينفعش تتسدد من نفس الجلسة لجلستين قادمتين.\n\nموافق = امسح الجلسة الغلط '+oldDates+' وثبّت الصح '+formatYMD(newClean)+'\nإلغاء = متعملش حاجة');
+  if(!ok) return false;
+  ap.jalsat = ap.jalsat.filter(function(j){ return wrong.indexOf(j) === -1; });
+  return true;
 }
 
 function doTa2gil(){
@@ -249,6 +268,7 @@ function doTa2gil(){
   var tDate=getTripleDate('tadjil');
   var karar=document.getElementById('decisionText').value.trim();
   if(!tDate &&!karar){alert('اكتب التاريخ او القرار');return;}
+  if(tDate && !guardTwoFuture(ap, lastSearchDate, tDate)) return;
   var kararLower = karar.toLowerCase();
   var isWaqfJoz2i = kararLower.indexOf('وقف جز')>-1;
   var isKaanLamYakon = kararLower.indexOf('كأن لم يكن')>-1 || kararLower.indexOf('كان لم يكن')>-1 || kararLower.indexOf('كأن لم')>-1;
@@ -294,6 +314,7 @@ if(!sababFinal) sababFinal='غير محدد';
     ap=ensureSyncJ(ap);
     LAST={id:ap.id,raqm:ap.raqm,sana:ap.sana,mostanef:ap.mostanef||'',qarar:karar,date:hokmDate,sabab:'كأن لم يكن',backup:backup,ahkamBackup:ahkamBackup,type:'hokm'};
     saveData(); document.getElementById('decisionText').value=''; TEMP_SABAB='';
+  document.getElementById('tadjil_d').value='';document.getElementById('tadjil_m').value='';document.getElementById('tadjil_y').value='';
     var curIdx = currentIdx; searchS();
     if(currentList.length){ var newIdx = curIdx+1; if(newIdx>=currentList.length) newIdx = curIdx; if(newIdx < currentList.length) selectRow(newIdx); }
     return;
@@ -311,7 +332,7 @@ if(!sababFinal) sababFinal='غير محدد';
     if(!existingJForDate){
       var newHalat = detectHalat(karar);
       if(!newHalat || newHalat=='متداول'){ newHalat = 'متداول'; }
-      ap.jalsat.push({tarikh: tDate, qarar: '', ta2gil: '', sababTa2gil: sababFinal, muagalFrom: cleanDate(lastSearchDate), galsaSabiqa: cleanDate(lastSearchDate), isMuagal: true, halat: newHalat});
+      ap.jalsat.push({tarikh: tDate, seq: getNextSeqForDate(tDate), qarar: '', ta2gil: '', sababTa2gil: sababFinal, muagalFrom: cleanDate(lastSearchDate), galsaSabiqa: cleanDate(lastSearchDate), isMuagal: true, halat: newHalat});
       ap._updatedAt = Date.now();
     } else {
       existingJForDate.sababTa2gil = sababFinal;
@@ -321,11 +342,13 @@ if(!sababFinal) sababFinal='غير محدد';
       existingJForDate.qarar = '';
       existingJForDate.halat = detectHalat(karar);
       existingJForDate._updatedAt = Date.now();
+      if(existingJForDate.seq==null) existingJForDate.seq = getNextSeqForDate(tDate);
     }
   }
   ap=ensureSyncJ(ap);
   LAST={id:ap.id,raqm:ap.raqm,sana:ap.sana,mostanef:ap.mostanef||'',qarar:karar,date:tDate||lastSearchDate,sabab:sababFinal,backup:backup,ahkamBackup:ahkamBackup,type:'ta2gil'};
-  saveData(); document.getElementById('decisionText').value=''; TEMP_SABAB='';
+    saveData(); document.getElementById('decisionText').value=''; TEMP_SABAB='';
+  document.getElementById('tadjil_d').value='';document.getElementById('tadjil_m').value='';document.getElementById('tadjil_y').value='';
   var curIdx = currentIdx; searchS();
   if(currentList.length){ var newIdx = curIdx+1; if(newIdx>=currentList.length) newIdx = curIdx; if(newIdx < currentList.length) selectRow(newIdx); }
 }
@@ -401,10 +424,21 @@ function getCasesForDate(s){
   DATA.forEach((ap, fileIdx)=>{
     if(ap.tarikhHokm && datesEqual(ap.tarikhHokm, t.str)) return;
     if(ap.dammTo){ if(!ap.dammDate||!datesEqual(ap.dammDate,t.str)) return; }
-    var matched=false; var jMatched=null;
-    if(ap.jalsat){ for(var k=0;k<ap.jalsat.length;k++){ var j=ap.jalsat[k]; if(j.isMahgoz) continue; var pd=parseDateStr(j.tarikh); if(pd&&datesEqual(pd.str,t.str)){ matched=true; jMatched=j; break; } } }
-    var b=ap.galsaAsasia||''; if(!matched && b && datesEqual(b,t.str)){ matched=true; jMatched=ap.jalsat.find(x=>datesEqual(x.tarikh,t.str))||{tarikh:t.str,qarar:'',ta2gil:ap.galsaQadima||'',halat:ap.halat||'متداول'}; }
-    if(matched){ var key=ap.raqm+''+ap.sana+''+t.str; if(!seen[key]){ seen[key]=true; var order; if(ap._seq!=null && ap._seq<900000){ order=ap._seq; }else if(ap._manualOrder!=null && ap._manualOrder<900000){ order=ap._manualOrder; }else if(ap._sessionOrder!=null && ap._sessionOrder<900000){ order=ap._sessionOrder; }else if(ap._fileIndex!=null){ order=ap._fileIndex; }else{ order=fileIdx; } list.push({ap:ap,j:jMatched,apId:ap.id,fileOrder:order}); } }
+    var matchedList=[];
+    if(ap.jalsat){ for(var k=0;k<ap.jalsat.length;k++){ var j=ap.jalsat[k]; if(j.isMahgoz) continue; var pd=parseDateStr(j.tarikh); if(pd&&datesEqual(pd.str,t.str)){ matchedList.push(j); } } }
+    var b=ap.galsaAsasia||'';
+    if(!matchedList.length && b && datesEqual(b,t.str)){ matchedList.push(ap.jalsat.find(x=>datesEqual(x.tarikh,t.str))||{tarikh:t.str,qarar:'',ta2gil:ap.galsaQadima||'',halat:ap.halat||'متداول'}); }
+    matchedList.forEach(function(jMatched){
+      var key=ap.id+'_'+t.str+'_'+(jMatched.halat||'')+'_'+(jMatched.seq!=null?jMatched.seq:'');
+      if(seen[key]) return; seen[key]=true;
+      var order;
+      if(jMatched.seq!=null){ order=jMatched.seq; }
+      else if(ap._seq!=null && ap._seq<900000){ order=ap._seq; }
+      else if(ap._manualOrder!=null && ap._manualOrder<900000){ order=ap._manualOrder; }
+      else if(ap._fileIndex!=null){ order=ap._fileIndex; }
+      else{ order=fileIdx; }
+      list.push({ap:ap,j:jMatched,apId:ap.id,fileOrder:order});
+    });
   });
   list.sort((a,b)=>(a.fileOrder||0)-(b.fileOrder||0)); return list;
 }
@@ -656,14 +690,80 @@ function openTahqiqTasdeedModal(){ if(!currentList.length){alert('ابحث أو�
 function openTahqiqDatePicker(type){ _tahqiqPendingType = type; document.getElementById('tahqiqDateTitle').textContent = type=='morafa' ? 'إعادة للمرافعة لجلسة:' : 'مد أجل التحقيق لجلسة:'; document.getElementById('tahqiqDateInput').value=''; document.getElementById('tahqiqDateModal').style.display='flex'; }
 function confirmTahqiqDate(){ var dateVal=document.getElementById('tahqiqDateInput').value; if(!dateVal){alert('اختر التاريخ');return;} var parts=dateVal.split('-'); var tDate = parts[0]+'/'+parts[1]+'/'+parts[2]; tDate=cleanDate(tDate); if(_tahqiqPendingType=='morafa') doTahqiqOption2(tDate); else if(_tahqiqPendingType=='tahqiq') doTahqiqOption3(tDate); document.getElementById('tahqiqDateModal').style.display='none'; document.getElementById('tahqiqTasdeedModal').style.display='none'; }
 function doTahqiqOption1(){
-  var o=currentList[currentIdx]; if(!o){alert('ابحث أولا');return;} var ap=DATA.find(function(a){return a.id==o.apId;}); if(!ap) return; var backup=JSON.parse(JSON.stringify(ap)); var tDate=cleanDate(lastSearchDate); var qararToday='إنهاء تحقيق وإعادة للمرافعة جلسة اليوم'; var jI=ap.jalsat.findIndex(function(j){return datesEqual(cleanDate(j.tarikh),lastSearchDate);}); if(jI>=0){ap.jalsat[jI].qarar=qararToday;ap.jalsat[jI].sababTa2gil='تحقيق - إنهاء';ap.jalsat[jI].halat='تحقيق';} else{ap.jalsat.push({tarikh:tDate,qarar:qararToday,sababTa2gil:'تحقيق - إنهاء',halat:'تحقيق'});}
-  var sabiqaForNew = cleanDate(lastSearchDate); var newOrder = getNextSeqForDate(tDate); var newId = Math.max.apply(null, DATA.map(function(d){return d.id||0;})) + 1; var newAp = JSON.parse(JSON.stringify(ap)); newAp.id=newId; newAp.galsaAsasia=tDate; newAp.galsaSabiqa=sabiqaForNew; newAp.galsaQadima=''; newAp.qarar=''; newAp.halat='متداول'; newAp.jalsat=[{tarikh:tDate,qarar:'',ta2gil:'',sababTa2gil:'مؤجل من '+sabiqaForNew+' - إنهاء تحقيق وإعادة مرافعة',muagalFrom:sabiqaForNew,isMuagal:true,halat:'متداول'}]; newAp._fileIndex=newOrder; newAp._sessionOrder=newOrder; newAp._manualOrder=newOrder; newAp._seq=newOrder; newAp._forcedLast=false; newAp.tarikhHokm=''; newAp.code=''; newAp.dammTo=null; newAp.dammDate=''; DATA.push(newAp); o.j.qarar=qararToday; renderTable(currentList,lastSearchDate); LAST={id:ap.id,raqm:ap.raqm,sana:ap.sana,mostanef:ap.mostanef||'',qarar:qararToday,date:tDate,sabab:'تحقيق',backup:backup,type:'tahqiq_end_today'}; saveData(); document.getElementById('tahqiqTasdeedModal').style.display='none'; searchS(); alert('✅ تم إنهاء التحقيق وإدراج القضية في رول اليوم رقم '+toAr(newOrder)+' كمتداول جاهزة للتسديد');
+  var o=currentList[currentIdx]; if(!o){alert('ابحث أولا');return;}
+  var ap=DATA.find(function(a){return a.id==o.apId;}); if(!ap) return;
+  var backup=JSON.parse(JSON.stringify(ap));
+  var tDate=cleanDate(lastSearchDate);
+  var qararToday='إنهاء تحقيق وإعادة للمرافعة جلسة اليوم';
+  var jI=ap.jalsat.findIndex(function(j){return datesEqual(cleanDate(j.tarikh),lastSearchDate) && String(j.halat||'').indexOf('تحقيق')>-1;});
+  if(jI>=0){ap.jalsat[jI].qarar=qararToday;ap.jalsat[jI].sababTa2gil='تحقيق - إنهاء';ap.jalsat[jI].halat='تحقيق';}
+  else{ap.jalsat.push({tarikh:tDate,seq:getNextSeqForDate(tDate),qarar:qararToday,sababTa2gil:'تحقيق - إنهاء',halat:'تحقيق'});}
+  var sabiqaForNew=cleanDate(lastSearchDate);
+  var existing=ap.jalsat.find(function(j){return datesEqual(j.tarikh,tDate) && j.halat=='متداول' && !j.qarar;});
+  var newOrder;
+  if(existing){ newOrder=existing.seq; }
+  else{
+    newOrder=getNextSeqForDate(tDate);
+    ap.jalsat.push({tarikh:tDate,seq:newOrder,qarar:'',ta2gil:'',sababTa2gil:'إعادة للمرافعة',muagalFrom:sabiqaForNew,galsaSabiqa:sabiqaForNew,isMuagal:true,halat:'متداول'});
+  }
+  ap.halat='متداول'; ap.galsaQadima=tDate;
+  LAST={id:ap.id,raqm:ap.raqm,sana:ap.sana,mostanef:ap.mostanef||'',qarar:qararToday,date:tDate,sabab:'تحقيق',backup:backup,type:'tahqiq_end_today'};
+  saveData(); document.getElementById('tahqiqTasdeedModal').style.display='none'; searchS();
+  alert('✅ تم إنهاء التحقيق وإدراج القضية في رول اليوم كمتداول جاهزة للتسديد');
 }
 function doTahqiqOption2(tDate){
-  var o=currentList[currentIdx]; if(!o){alert('ابحث أولا');return;} var ap=DATA.find(function(a){return a.id==o.apId;}); if(!ap) return; var backup=JSON.parse(JSON.stringify(ap)); tDate=cleanDate(tDate); var qararFuture='إنهاء التحقيق وإعادة للمرافعة'; var jI=ap.jalsat.findIndex(function(j){return datesEqual(cleanDate(j.tarikh),lastSearchDate);}); if(jI>=0){ap.jalsat[jI].qarar=qararFuture;ap.jalsat[jI].ta2gil=tDate;ap.jalsat[jI].sababTa2gil='تحقيق - إنهاء وإعادة';ap.jalsat[jI].halat='تحقيق';} else{ap.jalsat.push({tarikh:cleanDate(lastSearchDate),ta2gil:tDate,qarar:qararFuture,sababTa2gil:'تحقيق - إنهاء وإعادة',halat:'تحقيق'});} ap.galsaSabiqa = ap.galsaSabiqa; ap.galsaQadima=tDate; ap.qarar=qararFuture; var sabiqaForNew = cleanDate(lastSearchDate); var existingAp = DATA.find(function(a){ return a.raqm==ap.raqm && a.sana==ap.sana && datesEqual(a.galsaAsasia, tDate) && a.id!=ap.id; }); if(existingAp){ existingAp.galsaSabiqa=sabiqaForNew; existingAp.halat='متداول'; existingAp.jalsat=[{tarikh:tDate,qarar:'',ta2gil:'',sababTa2gil:'مؤجل من '+sabiqaForNew+' - '+qararFuture,muagalFrom:sabiqaForNew,isMuagal:true,halat:'متداول'}]; }else{ var newOrder = getNextSeqForDate(tDate); var newId = Math.max.apply(null, DATA.map(function(d){return d.id||0;})) + 1; var newAp = JSON.parse(JSON.stringify(ap)); newAp.id=newId; newAp.galsaAsasia=tDate; newAp.galsaSabiqa=sabiqaForNew; newAp.galsaQadima=''; newAp.qarar=''; newAp.halat='متداول'; newAp.jalsat=[{tarikh:tDate,qarar:'',ta2gil:'',sababTa2gil:'مؤجل من '+sabiqaForNew+' - '+qararFuture,muagalFrom:sabiqaForNew,isMuagal:true,halat:'متداول'}]; newAp._fileIndex=newOrder; newAp._sessionOrder=newOrder; newAp._manualOrder=newOrder; newAp._seq=newOrder; newAp._forcedLast=false; newAp.tarikhHokm=''; newAp.code=''; newAp.dammTo=null; newAp.dammDate=''; DATA.push(newAp); } LAST={id:ap.id,raqm:ap.raqm,sana:ap.sana,mostanef:ap.mostanef||'',qarar:qararFuture,date:tDate,sabab:'تحقيق',backup:backup,type:'tahqiq_morafa_future'}; saveData(); document.getElementById('decisionText').value=''; TEMP_SABAB=''; document.getElementById('tadjil_d').value='';document.getElementById('tadjil_m').value='';document.getElementById('tadjil_y').value=''; var curIdxTahqiq = currentIdx; searchS(); if(currentList.length && curIdxTahqiq+1 < currentList.length){ selectRow(curIdxTahqiq+1); } else if(currentList.length){ selectRow(curIdxTahqiq); }
+  var o=currentList[currentIdx]; if(!o){alert('ابحث أولا');return;}
+  var ap=DATA.find(function(a){return a.id==o.apId;}); if(!ap) return;
+  tDate=cleanDate(tDate);
+  if(!guardTwoFuture(ap, lastSearchDate, tDate)) return;
+  var backup=JSON.parse(JSON.stringify(ap));
+  var qararFuture='إنهاء التحقيق وإعادة للمرافعة';
+  var jI=ap.jalsat.findIndex(function(j){return datesEqual(cleanDate(j.tarikh),lastSearchDate) && String(j.halat||'').indexOf('تحقيق')>-1;});
+  if(jI>=0){ap.jalsat[jI].qarar=qararFuture;ap.jalsat[jI].ta2gil=tDate;ap.jalsat[jI].sababTa2gil='تحقيق - إنهاء وإعادة';ap.jalsat[jI].halat='تحقيق';}
+  else{ap.jalsat.push({tarikh:cleanDate(lastSearchDate),ta2gil:tDate,qarar:qararFuture,sababTa2gil:'تحقيق - إنهاء وإعادة',halat:'تحقيق'});}
+  ap.galsaQadima=tDate; ap.qarar=qararFuture; ap.halat='متداول';
+  var sabiqaForNew=cleanDate(lastSearchDate);
+  var existing=ap.jalsat.find(function(j){return datesEqual(j.tarikh,tDate);});
+  if(existing){
+    existing.halat='متداول'; existing.qarar=''; existing.ta2gil='';
+    existing.sababTa2gil='إعادة للمرافعة'; existing.muagalFrom=sabiqaForNew; existing.galsaSabiqa=sabiqaForNew;
+    if(existing.seq==null) existing.seq=getNextSeqForDate(tDate);
+  }else{
+    ap.jalsat.push({tarikh:tDate,seq:getNextSeqForDate(tDate),qarar:'',ta2gil:'',sababTa2gil:'إعادة للمرافعة',muagalFrom:sabiqaForNew,galsaSabiqa:sabiqaForNew,isMuagal:true,halat:'متداول'});
+  }
+  LAST={id:ap.id,raqm:ap.raqm,sana:ap.sana,mostanef:ap.mostanef||'',qarar:qararFuture,date:tDate,sabab:'تحقيق',backup:backup,type:'tahqiq_morafa_future'};
+  saveData(); document.getElementById('decisionText').value=''; TEMP_SABAB='';
+  document.getElementById('tadjil_d').value='';document.getElementById('tadjil_m').value='';document.getElementById('tadjil_y').value='';
+  var curIdxTahqiq=currentIdx; searchS();
+  if(currentList.length && curIdxTahqiq+1<currentList.length){selectRow(curIdxTahqiq+1);}
+  else if(currentList.length){selectRow(curIdxTahqiq);}
 }
 function doTahqiqOption3(tDate){
-  var o=currentList[currentIdx]; if(!o){alert('ابحث أولا');return;} var ap=DATA.find(function(a){return a.id==o.apId;}); if(!ap) return; var backup=JSON.parse(JSON.stringify(ap)); tDate=cleanDate(tDate); var qararFuture='تحقيق لسماع الشهود'; var jI=ap.jalsat.findIndex(function(j){return datesEqual(cleanDate(j.tarikh),lastSearchDate);}); if(jI>=0){ap.jalsat[jI].qarar=qararFuture;ap.jalsat[jI].ta2gil=tDate;ap.jalsat[jI].sababTa2gil='تحقيق';ap.jalsat[jI].halat='تحقيق';} else{ap.jalsat.push({tarikh:cleanDate(lastSearchDate),ta2gil:tDate,qarar:qararFuture,sababTa2gil:'تحقيق',halat:'تحقيق'});} ap.galsaQadima=tDate; ap.qarar=qararFuture; ap.halat='تحقيق'; var sabiqaForNew = cleanDate(lastSearchDate); var existingAp = DATA.find(function(a){ return a.raqm==ap.raqm && a.sana==ap.sana && datesEqual(a.galsaAsasia, tDate) && a.id!=ap.id; }); if(existingAp){ existingAp.galsaSabiqa=sabiqaForNew; existingAp.halat='تحقيق'; existingAp.jalsat=[{tarikh:tDate,qarar:'',ta2gil:'',sababTa2gil:'مؤجل من '+sabiqaForNew+' - '+qararFuture,muagalFrom:sabiqaForNew,isMuagal:true,halat:'تحقيق'}]; }else{ var newOrder = getNextSeqForDate(tDate); var newId = Math.max.apply(null, DATA.map(function(d){return d.id||0;})) + 1; var newAp = JSON.parse(JSON.stringify(ap)); newAp.id=newId; newAp.galsaAsasia=tDate; newAp.galsaSabiqa=sabiqaForNew; newAp.galsaQadima=''; newAp.qarar=''; newAp.halat='تحقيق'; newAp.jalsat=[{tarikh:tDate,qarar:'',ta2gil:'',sababTa2gil:'مؤجل من '+sabiqaForNew+' - '+qararFuture,muagalFrom:sabiqaForNew,isMuagal:true,halat:'تحقيق'}]; newAp._fileIndex=newOrder; newAp._sessionOrder=newOrder; newAp._manualOrder=newOrder; newAp._seq=newOrder; newAp._forcedLast=false; newAp.tarikhHokm=''; newAp.code=''; newAp.dammTo=null; newAp.dammDate=''; DATA.push(newAp); } LAST={id:ap.id,raqm:ap.raqm,sana:ap.sana,mostanef:ap.mostanef||'',qarar:qararFuture,date:tDate,sabab:'تحقيق',backup:backup,type:'tahqiq_extend'}; saveData(); document.getElementById('decisionText').value=qararFuture; TEMP_SABAB='تحقيق'; var tParts=tDate.split('/');document.getElementById('tadjil_d').value=tParts[2];document.getElementById('tadjil_m').value=tParts[1];document.getElementById('tadjil_y').value=tParts[0]; searchS();
+  var o=currentList[currentIdx]; if(!o){alert('ابحث أولا');return;}
+  var ap=DATA.find(function(a){return a.id==o.apId;}); if(!ap) return;
+  tDate=cleanDate(tDate);
+  if(!guardTwoFuture(ap, lastSearchDate, tDate)) return;
+  var backup=JSON.parse(JSON.stringify(ap));
+  var qararFuture='تحقيق لسماع الشهود';
+  var jI=ap.jalsat.findIndex(function(j){return datesEqual(cleanDate(j.tarikh),lastSearchDate) && String(j.halat||'').indexOf('تحقيق')>-1;});
+  if(jI>=0){ap.jalsat[jI].qarar=qararFuture;ap.jalsat[jI].ta2gil=tDate;ap.jalsat[jI].sababTa2gil='تحقيق';ap.jalsat[jI].halat='تحقيق';}
+  else{ap.jalsat.push({tarikh:cleanDate(lastSearchDate),ta2gil:tDate,qarar:qararFuture,sababTa2gil:'تحقيق',halat:'تحقيق'});}
+  ap.galsaQadima=tDate; ap.qarar=qararFuture; ap.halat='تحقيق';
+  var sabiqaForNew=cleanDate(lastSearchDate);
+  var existing=ap.jalsat.find(function(j){return datesEqual(j.tarikh,tDate);});
+  if(existing){
+    existing.halat='تحقيق'; existing.qarar=''; existing.ta2gil='';
+    existing.sababTa2gil='تحقيق'; existing.muagalFrom=sabiqaForNew; existing.galsaSabiqa=sabiqaForNew;
+    if(existing.seq==null) existing.seq=getNextSeqForDate(tDate);
+  }else{
+    ap.jalsat.push({tarikh:tDate,seq:getNextSeqForDate(tDate),qarar:'',ta2gil:'',sababTa2gil:'تحقيق',muagalFrom:sabiqaForNew,galsaSabiqa:sabiqaForNew,isMuagal:true,halat:'تحقيق'});
+  }
+  LAST={id:ap.id,raqm:ap.raqm,sana:ap.sana,mostanef:ap.mostanef||'',qarar:qararFuture,date:tDate,sabab:'تحقيق',backup:backup,type:'tahqiq_extend'};
+  saveData(); document.getElementById('decisionText').value=''; TEMP_SABAB='';
+  document.getElementById('tadjil_d').value='';document.getElementById('tadjil_m').value='';document.getElementById('tadjil_y').value='';
+  var curIdxTahqiq=currentIdx; searchS();
+  if(currentList.length && curIdxTahqiq+1<currentList.length){selectRow(curIdxTahqiq+1);}
+  else if(currentList.length){selectRow(curIdxTahqiq);}
 }
 
 
@@ -801,23 +901,8 @@ async function saveReorder(){
     pairs.forEach(function(p,i){
       var seq=i+1;
       p.o.fileOrder=seq;
-      if(p.o.ap){
-        p.o.ap._seq=seq;
-        p.o.ap._manualOrder=seq;
-        p.o.ap._sessionOrder=seq;
-        p.o.ap._fileIndex=seq;
-        p.o.ap._updatedAt=now;
-      }
-      finalMap[p.o.apId]=seq;
-    });
-    DATA.forEach(function(ap){
-      if(finalMap[ap.id]!=null){
-        ap._seq=finalMap[ap.id];
-        ap._manualOrder=finalMap[ap.id];
-        ap._sessionOrder=finalMap[ap.id];
-        ap._fileIndex=finalMap[ap.id];
-        ap._updatedAt=now;
-      }
+      if(p.o.j) p.o.j.seq=seq;
+      if(p.o.ap) p.o.ap._updatedAt=now;
     });
     var db=await openDB();
     await new Promise(function(res,rej){
