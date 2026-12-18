@@ -1,8 +1,8 @@
 {
-  "version": "v128-fix-blank-pages",
-  "date": "2026-05-14",
-  "cache": "mahkama-v128-fix-blank-pages",
-  "note": "إصلاح الصفحات البيضا - sw.js بقى بيجيب الـ HTML من النت الأول، والكاش احتياطي بس للأوفلاين، وإلغاء ignoreSearch اللي كان بيحبس النسخ القديمة",
+  "version": "v129-offline",
+  "date": "2026-12-18",
+  "cache": "mahkama-v129-offline",
+  "note": "إصلاح الأوفلاين - sw.js بقى كاش الأول مع تحديث في الخلفية، ورجوع ignoreSearch عشان app.html?v= تفتح من الكاش من غير نت",
   "files_in_cache": [
     "./",
     "./index.html",
@@ -12,6 +12,8 @@
     "./version.json",
     "./daira-core.js",
     "./pwa-install.js",
+    "./icon-192.png",
+    "./icon-512.png",
     "./Mahgouza-Hokm.html",
     "./SANAWAT-QADAIYA.html",
     "./admin-dairat.html",
