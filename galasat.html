@@ -432,13 +432,11 @@ function getCasesForDate(s){
     if(!matchedList.length && b && datesEqual(b,t.str)){ matchedList.push(ap.jalsat.find(x=>datesEqual(x.tarikh,t.str))||{tarikh:t.str,qarar:'',ta2gil:ap.galsaQadima||'',halat:ap.halat||'متداول'}); }
     matchedList.sort(function(a,b){return (String(a.halat||'').indexOf('تحقيق')>-1?0:1)-(String(b.halat||'').indexOf('تحقيق')>-1?0:1);});
     matchedList.forEach(function(jMatched){
-      var _seenKey=ap.id+'_'+t.str;
-      if(seen[_seenKey]){
-        if(!(seen[_seenKey].count==1 && seen[_seenKey].firstHalat=='تحقيق' && jMatched.halat=='متداول')) return;
-        seen[_seenKey].count++;
-      }else{
-        seen[_seenKey]={count:1,firstHalat:jMatched.halat};
-      }
+      var _isTahqiqRec = String(jMatched.halat||'').indexOf('تحقيق')>-1 || String(jMatched.qarar||'').indexOf('تحقيق')>-1;
+      var _cat = _isTahqiqRec ? 'تحقيق' : 'متداول';
+      var _seenKey=String(ap.raqm||'').trim()+'_'+String(ap.sana||'').trim()+'_'+t.str+'_'+_cat;
+      if(seen[_seenKey]) return;
+      seen[_seenKey]=true;
       var order;
       if(jMatched.seq!=null){ order=jMatched.seq; }
       else if(ap._seq!=null && ap._seq<900000){ order=ap._seq; }
