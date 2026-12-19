@@ -718,7 +718,7 @@ function printCases(cases,rabtaNo,sana,tarikh){
     let rows=chunk.map((c,j)=>{
       let i=s+j;
       let damm=(c.damm||[]).map(x=>'<div style="border-top:1px solid #999;margin-top:2px;padding-top:2px">'+toArText(x.raqm+' / '+x.sana)+'</div>').join('');
-      return '<tr><td>'+toAr(i+1)+'</td><td><b>'+toArText(c.raqm+' / '+c.sana)+'</b>'+damm+'</td><td style="text-align:right">'+(c.mostanef||'')+'</td><td style="text-align:right">'+(c.ded||'')+'</td><td>'+toArText(c.tarikhHokm||'')+'</td><td>'+(c.noaHokm||getHokmType(c.qarar||''))+'</td></tr>';
+     return '<tr><td>'+toAr(i+1)+'</td><td><b>'+toArText(c.raqm+' / '+c.sana)+'</b>'+damm+'</td><td style="text-align:center">'+(c.mostanef||'')+'</td><td style="text-align:center">'+(c.ded||'')+'</td><td>'+toArText(c.tarikhHokm||'')+'</td><td>'+(c.noaHokm||getHokmType(c.qarar||''))+'</td></tr>';
     }).join('');
     pages+='<div class="page">'
       +'<h2>مرسل إلى حفظ شبرا الخيمة سنة '+toArText(sana)+' ق</h2>'
