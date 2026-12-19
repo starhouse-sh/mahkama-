@@ -498,12 +498,19 @@ function findCase(raqm,sana){
   if(anyAhkam||anyData) return {a:anyAhkam||{}, d:anyData||{}, found:true, wrongSana:true, actualSana:normalizeNum(anyAhkam?.sana||anyData?.sana||''), related:{joinedFrom:[]}};
   return {a:{}, d:{}, found:false, related:{joinedTo:null, joinedFrom:[]}};
 }
-function getJoinedList(d){
+function getJoinedList(a,d,raqm,sana){
   let list=[];
-  if(!d) return list;
-  if(Array.isArray(d.dammList)) d.dammList.forEach(x=>{ if(x && x.raqm) list.push({raqm:String(x.raqm), sana:String(x.sana||'')}); });
+  function addList(src){
+    if(src && Array.isArray(src.dammList)) src.dammList.forEach(x=>{
+      if(x && x.raqm && !list.some(y=>normalizeNum(y.raqm)===normalizeNum(x.raqm) && normalizeNum(y.sana)===normalizeNum(x.sana)))
+        list.push({raqm:String(x.raqm), sana:String(x.sana||'')});
+    });
+  }
+  addList(d); addList(a);
+  DATA.forEach(x=>{ if(normalizeNum(x.raqm)===normalizeNum(raqm) && normalizeNum(x.sana)===normalizeNum(sana)) addList(x); });
+  AHKAM.forEach(x=>{ if(normalizeNum(x.raqm)===normalizeNum(raqm) && normalizeNum(x.sana)===normalizeNum(sana)) addList(x); });
   DATA.forEach(x=>{
-    if(x.dammTo && d.id && String(x.dammTo)===String(d.id)){
+    if(x.dammTo && d && d.id && String(x.dammTo)===String(d.id)){
       if(!list.some(y=>normalizeNum(y.raqm)===normalizeNum(x.raqm) && normalizeNum(y.sana)===normalizeNum(x.sana)))
         list.push({raqm:String(x.raqm), sana:String(x.sana||'')});
     }
@@ -527,7 +534,7 @@ function confirmYearDiff(){
   tr.className='filled'; tr.dataset.raqm=d.raqm; tr.dataset.sana=d.actualSana;
   tr.dataset.mostanef=d.a.mostanef||d.d.mostanef||''; tr.dataset.ded=d.a.ded||d.d.ded||'';
   tr.dataset.tarikh=cleanDate(getHokmDateRaw(d.a)||'')||''; tr.dataset.qarar=getQararText(d.a,d.d);
-  let joined2=getJoinedList(d.d);
+  let joined2=getJoinedList(d.a,d.d,d.raqm,d.actualSana);
   tr.dataset.damm=JSON.stringify(joined2);
   tr.querySelector('.cellRaqmSana').innerHTML='<b>'+toArText(d.raqm+' / '+d.actualSana)+'</b>'+(joined2.length?'<br>'+formatRelatedHTML(joined2):'');
   tr.querySelector('.cellMostanef').textContent=(d.a.mostanef||d.d.mostanef||'').substring(0,30);
@@ -571,7 +578,7 @@ function lookupCase(inp){
   tr.className='filled';tr.dataset.raqm=raqm;tr.dataset.sana=sana;
   tr.dataset.mostanef=a.mostanef||d.mostanef||'';tr.dataset.ded=a.ded||d.ded||'';
   tr.dataset.tarikh=cleanDate(getHokmDateRaw(a)||'')||'';tr.dataset.qarar=getQararText(a,d);
-  let joined=getJoinedList(d);
+  let joined=getJoinedList(a,d,raqm,sana);
   tr.dataset.damm=JSON.stringify(joined);
   tr.querySelector('.cellRaqmSana').innerHTML='<b>'+toArText(raqm+' / '+sana)+'</b>'+(joined.length?'<br>'+formatRelatedHTML(joined):'');
   tr.querySelector('.cellMostanef').textContent=(a.mostanef||d.mostanef||'').substring(0,50);
