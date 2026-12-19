@@ -67,9 +67,9 @@ tr.filled{background:#e8f5e9}tr.filled td{background:#e8f5e9}tr.notfound{backgro
 <div class="card tabContent active" id="tab0">
 <div class="filter-bar">
 <div><b>السنة</b><br><select id="sanaSel" class="input" style="min-width:100px" onchange="updateRabtaNo()"></select></div>
-<div><b>رقم الرابطة</b><br><input id="rabtaNo" type="number" class="input" style="width:80px;text-align:center" value="1" min="1"></div>
-<div><b>تاريخ الرابطة</b><br><input id="tarikhRabta" type="date" class="input" style="width:150px"></div>
-<div><b>عدد الصفوف</b><br><select id="rowsCount" class="input" style="width:80px"><option value="19" selected>19</option><option value="20">20</option><option value="38">38</option><option value="50">50</option><option value="100">100</option></select></div>
+<div><b>رقم الرابطة</b><br><input id="rabtaNo" type="number" class="input" style="width:80px;text-align:center" value="1" min="1" onchange="saveDraft()"></div>
+<div><b>تاريخ الرابطة</b><br><input id="tarikhRabta" type="date" class="input" style="width:150px" onchange="saveDraft()"></div>
+<div><b>عدد الصفوف</b><br><select id="rowsCount" class="input" style="width:80px" onchange="saveDraft()"><option value="19" selected>19</option><option value="20">20</option><option value="38">38</option><option value="50">50</option><option value="100">100</option></select></div>
 <button class="btn btn-navy" onclick="generateRows()">🔄 إنشاء جدول</button>
 <button class="btn btn-green" onclick="saveRabta()">💾 حفظ</button>
 <button class="btn btn-dark" onclick="newRabta()">➕ جديدة</button>
@@ -246,7 +246,6 @@ async function loadFromDB(){
   if(r1){try{let a=JSON.parse(r1);if(Array.isArray(a[1]))a=a[1];DATA=a;}catch(e){}}
   let r2=await idbGet('D32_AHKAM','ahkam');
   if(r2){try{let a=JSON.parse(r2);if(Array.isArray(a[1]))a=a[1];AHKAM=a;}catch(e){}}
-  // لو فاضي جرب مفاتيح الدائرة الحالية
   if(DATA.length===0){
     let cur=localStorage.getItem('current_daira')||'32';
     let alt=await idbGet('D'+cur+'_V3','cases');
@@ -345,7 +344,7 @@ async function loadFromDB(){
   if(RABTAT.length>0) await saveRabtatToDB();
   let msg='';
   if(DATA.length===0 && AHKAM.length===0){
-    msg='⚠️ مفيش بيانات متداول/أحكام في الجهاز ده - اعمل مزامنة ذكية من الصفحة الرئيسية أولاً - '+DATA.length+' متداول / '+AHKAM.length+' حكم / '+RABTAT.length+' رابطة';
+    msg='⚠ مفيش بيانات متداول/أحكام في الجهاز ده - اعمل مزامنة ذكية من الصفحة الرئيسية أولاً - '+DATA.length+' متداول / '+AHKAM.length+' حكم / '+RABTAT.length+' رابطة';
   }else{
     msg='✅ تم تحميل '+DATA.length+' متداول و '+AHKAM.length+' حكم و '+RABTAT.length+' رابطة ['+(sourcesChecked.join(' | ')||'آمن')+']';
   }
@@ -448,6 +447,7 @@ function updateRabtaNo(){
   document.getElementById('rabtaNo').value=max+1;
   document.getElementById('tableTitle').textContent='رابطة '+toArText(max+1)+' - سنة '+toArText(sana);
   let qs=document.getElementById('quickSana'); if(qs) qs.value=sana;
+  saveDraft();
 }
 function switchTab(i){
   document.querySelectorAll('.tabBtn').forEach((b,idx)=>{b.classList.toggle('active', idx==i)});
@@ -486,7 +486,7 @@ function clearRow(btn){
   if(!tr || !tr.querySelector) return;
   let inp=tr.querySelector('.raqmInput'); if(inp) inp.value='';
   tr.querySelectorAll('.cellRaqmSana,.cellMostanef,.cellDed,.cellTarikh,.cellNoa,.cellStatus').forEach(td=>td.textContent='');
-  tr.className='';tr.dataset.raqm='';tr.dataset.isDiffYear='';updateFilledCount();
+  tr.className='';tr.dataset.raqm='';tr.dataset.damm='';tr.dataset.isDiffYear='';updateFilledCount();
 }
 function findCase(raqm,sana){
   raqm=normalizeNum(raqm); sana=normalizeNum(sana);
@@ -498,7 +498,22 @@ function findCase(raqm,sana){
   if(anyAhkam||anyData) return {a:anyAhkam||{}, d:anyData||{}, found:true, wrongSana:true, actualSana:normalizeNum(anyAhkam?.sana||anyData?.sana||''), related:{joinedFrom:[]}};
   return {a:{}, d:{}, found:false, related:{joinedTo:null, joinedFrom:[]}};
 }
-function formatRelatedHTML(related){ return ''; }
+function getJoinedList(d){
+  let list=[];
+  if(!d) return list;
+  if(Array.isArray(d.dammList)) d.dammList.forEach(x=>{ if(x && x.raqm) list.push({raqm:String(x.raqm), sana:String(x.sana||'')}); });
+  DATA.forEach(x=>{
+    if(x.dammTo && d.id && String(x.dammTo)===String(d.id)){
+      if(!list.some(y=>normalizeNum(y.raqm)===normalizeNum(x.raqm) && normalizeNum(y.sana)===normalizeNum(x.sana)))
+        list.push({raqm:String(x.raqm), sana:String(x.sana||'')});
+    }
+  });
+  return list;
+}
+function formatRelatedHTML(list){
+  if(!list || !list.length) return '';
+  return list.map(x=>'<div style="display:inline-block;border-top:1px solid #999;margin-top:3px;padding-top:2px;line-height:1.4">'+toArText(x.raqm+' / '+x.sana)+'</div>').join('<br>');
+}
 var pendingYearDiff = null;
 function showYearDiffWarning(data){
   pendingYearDiff = data;
@@ -512,7 +527,9 @@ function confirmYearDiff(){
   tr.className='filled'; tr.dataset.raqm=d.raqm; tr.dataset.sana=d.actualSana;
   tr.dataset.mostanef=d.a.mostanef||d.d.mostanef||''; tr.dataset.ded=d.a.ded||d.d.ded||'';
   tr.dataset.tarikh=cleanDate(getHokmDateRaw(d.a)||'')||''; tr.dataset.qarar=getQararText(d.a,d.d);
-  tr.querySelector('.cellRaqmSana').innerHTML='<b>'+toArText(d.raqm+' / '+d.actualSana)+'</b>';
+  let joined2=getJoinedList(d.d);
+  tr.dataset.damm=JSON.stringify(joined2);
+  tr.querySelector('.cellRaqmSana').innerHTML='<b>'+toArText(d.raqm+' / '+d.actualSana)+'</b>'+(joined2.length?'<br>'+formatRelatedHTML(joined2):'');
   tr.querySelector('.cellMostanef').textContent=(d.a.mostanef||d.d.mostanef||'').substring(0,30);
   tr.querySelector('.cellDed').textContent=(d.a.ded||d.d.ded||'').substring(0,30);
   tr.querySelector('.cellTarikh').textContent=toArText(tr.dataset.tarikh);
@@ -554,7 +571,9 @@ function lookupCase(inp){
   tr.className='filled';tr.dataset.raqm=raqm;tr.dataset.sana=sana;
   tr.dataset.mostanef=a.mostanef||d.mostanef||'';tr.dataset.ded=a.ded||d.ded||'';
   tr.dataset.tarikh=cleanDate(getHokmDateRaw(a)||'')||'';tr.dataset.qarar=getQararText(a,d);
-  tr.querySelector('.cellRaqmSana').innerHTML='<b>'+toArText(raqm+' / '+sana)+'</b>';
+  let joined=getJoinedList(d);
+  tr.dataset.damm=JSON.stringify(joined);
+  tr.querySelector('.cellRaqmSana').innerHTML='<b>'+toArText(raqm+' / '+sana)+'</b>'+(joined.length?'<br>'+formatRelatedHTML(joined):'');
   tr.querySelector('.cellMostanef').textContent=(a.mostanef||d.mostanef||'').substring(0,50);
   tr.querySelector('.cellDed').textContent=(a.ded||d.ded||'').substring(0,50);
   tr.querySelector('.cellTarikh').textContent=toArText(tr.dataset.tarikh);
@@ -566,6 +585,7 @@ function updateFilledCount(){
   let filled=document.querySelectorAll('#rabtaBody tr.filled').length;
   let total=parseInt(document.getElementById('rowsCount').value||19);
   document.getElementById('filledCount').textContent=toAr(filled)+' / '+toAr(total);
+  saveDraft();
 }
 function onQuickSanaChange(){ onQuickRaqmInput(); }
 function onQuickRaqmInput(){
@@ -610,17 +630,19 @@ async function saveRabta(){
   if(rows.length==0){alert('مفيش قضايا');return;}
   let cases=[];
   rows.forEach(tr=>{
-    cases.push({raqm:tr.dataset.raqm,sana:tr.dataset.sana,mostanef:tr.dataset.mostanef,ded:tr.dataset.ded,tarikhHokm:tr.dataset.tarikh,qarar:tr.dataset.qarar,raqmSana:tr.dataset.raqm+' / '+tr.dataset.sana,noaHokm:getHokmType(tr.dataset.qarar)});
+    cases.push({raqm:tr.dataset.raqm,sana:tr.dataset.sana,mostanef:tr.dataset.mostanef,ded:tr.dataset.ded,tarikhHokm:tr.dataset.tarikh,qarar:tr.dataset.qarar,raqmSana:tr.dataset.raqm+' / '+tr.dataset.sana,noaHokm:getHokmType(tr.dataset.qarar),damm:JSON.parse(tr.dataset.damm||'[]')});
   });
   let id=sana+'-'+rabtaNo;
   let existingIdx=RABTAT.findIndex(r=>r.id==id);
   let rabtaObj={id:id,sana:sana,rabtaNo:rabtaNo,tarikh:tarikh,count:cases.length,cases:cases,signedImage:existingIdx>=0?RABTAT[existingIdx].signedImage:null,createdAt:new Date().toISOString()};
   if(existingIdx>=0) RABTAT[existingIdx]=rabtaObj; else RABTAT.push(rabtaObj);
   await saveRabtatToDB();
+  clearDraft();
   alert('✅ تم حفظ رابطة '+rabtaNo+' سنة '+sana+' - '+cases.length+' قضية');
   renderRabtatList();
 }
 function newRabta(){
+  clearDraft();
   let sana=document.getElementById('sanaSel').value;
   let max=0;RABTAT.forEach(r=>{if(String(r.sana)==String(sana) && r.rabtaNo>max) max=r.rabtaNo;});
   document.getElementById('rabtaNo').value=max+1;generateRows();updateRabtaNo();
@@ -662,11 +684,52 @@ function closeSearchModal(){document.getElementById('searchModal').style.display
 function doSearch(){ alert('الاستعلام من النسخة الأصلية'); }
 async function exportRabtat(){ alert('التصدير من النسخة الأصلية'); }
 async function importRabtat(event){ alert('الاستيراد من النسخة الأصلية'); }
+var _draftReady=false;
+function saveDraft(){
+  if(!_draftReady) return;
+  try{
+    let rows=[];
+    document.querySelectorAll('#rabtaBody tr').forEach(tr=>{
+      let inp=tr.querySelector('.raqmInput');
+      rows.push(inp?inp.value:'');
+    });
+    localStorage.setItem('RABTA_DRAFT', JSON.stringify({
+      sana:document.getElementById('sanaSel').value,
+      rabtaNo:document.getElementById('rabtaNo').value,
+      tarikh:document.getElementById('tarikhRabta').value,
+      rowsCount:document.getElementById('rowsCount').value,
+      rows:rows
+    }));
+  }catch(e){}
+}
+function restoreDraft(){
+  try{
+    let raw=localStorage.getItem('RABTA_DRAFT');
+    if(!raw) return;
+    let dr=JSON.parse(raw);
+    if(!dr.rows || !dr.rows.some(v=>String(v||'').trim())) return;
+    if(dr.sana) document.getElementById('sanaSel').value=dr.sana;
+    if(dr.rabtaNo) document.getElementById('rabtaNo').value=dr.rabtaNo;
+    if(dr.tarikh) document.getElementById('tarikhRabta').value=dr.tarikh;
+    if(dr.rowsCount) document.getElementById('rowsCount').value=dr.rowsCount;
+    generateRows();
+    dr.rows.forEach((v,i)=>{
+      if(!String(v||'').trim()) return;
+      let inp=document.querySelector('input[data-idx="'+(i+1)+'"]');
+      if(inp){ inp.value=v; lookupCase(inp); }
+    });
+    document.getElementById('log').textContent='♻ تم استرجاع آخر رابطة كنت شغال عليها';
+  }catch(e){}
+}
+function clearDraft(){ try{ localStorage.removeItem('RABTA_DRAFT'); }catch(e){} }
 window.onload=async function(){
   document.getElementById('tarikhRabta').valueAsDate=new Date();
   await loadDairaNum();
   await loadFromDB();
   generateRows();
+  restoreDraft();
+  _draftReady=true;
+  saveDraft();
 };
 </script>
 </body>
