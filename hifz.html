@@ -504,7 +504,7 @@ function clearRow(btn){
   if(!tr || !tr.querySelector) return;
   let inp=tr.querySelector('.raqmInput'); if(inp) inp.value='';
   tr.querySelectorAll('.cellRaqmSana,.cellMostanef,.cellDed,.cellTarikh,.cellNoa,.cellStatus').forEach(td=>td.textContent='');
-  tr.className='';tr.dataset.raqm='';tr.dataset.damm='';tr.dataset.isDiffYear='';updateFilledCount();
+  tr.className='';tr.dataset.raqm='';tr.dataset.sana='';tr.dataset.damm='';tr.dataset.isDiffYear='';updateFilledCount();
 }
 function findCase(raqm,sana){
   raqm=normalizeNum(raqm); sana=normalizeNum(sana);
@@ -549,6 +549,7 @@ function showYearDiffWarning(data){
 function confirmYearDiff(){
   if(!pendingYearDiff) return;
   let d = pendingYearDiff; let tr=d.tr;
+  let inp=tr.querySelector('.raqmInput'); if(inp && !inp.value) inp.value=d.raqm;
   tr.className='filled'; tr.dataset.raqm=d.raqm; tr.dataset.sana=d.actualSana;
   tr.dataset.mostanef=d.a.mostanef||d.d.mostanef||''; tr.dataset.ded=d.a.ded||d.d.ded||'';
   tr.dataset.tarikh=cleanDate(getHokmDateRaw(d.a)||'')||''; tr.dataset.qarar=getQararText(d.a,d.d);
@@ -566,11 +567,11 @@ function cancelYearDiff(){
   if(pendingYearDiff && pendingYearDiff.tr){ clearRow(pendingYearDiff.tr); }
   document.getElementById('yearWarnModal').style.display='none'; pendingYearDiff = null;
 }
-function lookupCase(inp){
+function lookupCase(inp,forceSana){
   let raw=inp.value.trim();
   let raqm=normalizeNum(raw.replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[^0-9]/g,''));
   if(!raqm){clearRow(inp);return;}
-  let sana=document.getElementById('sanaSel').value;
+  let sana=forceSana||document.getElementById('sanaSel').value;
   let tr=inp.closest('tr');
   let result=findCase(raqm,sana);
   let a=result.a, d=result.d, found=result.found, wrongSana=result.wrongSana;
@@ -691,7 +692,7 @@ function loadRabtaToTable(id){
   setTimeout(()=>{
     r.cases.forEach((c,i)=>{
       let inp=document.querySelector('input[data-idx="'+(i+1)+'"]');
-      if(inp){inp.value=c.raqm; lookupCase(inp);}
+      if(inp){inp.value=c.raqm; lookupCase(inp,c.sana);}
     });
   },200);
   switchTab(0);
@@ -776,7 +777,7 @@ function saveDraft(){
     let rows=[];
     document.querySelectorAll('#rabtaBody tr').forEach(tr=>{
       let inp=tr.querySelector('.raqmInput');
-      rows.push(inp?inp.value:'');
+      rows.push({raqm:inp?inp.value:'', sana:tr.dataset.sana||''});
     });
     localStorage.setItem('RABTA_DRAFT', JSON.stringify({
       sana:document.getElementById('sanaSel').value,
@@ -792,16 +793,18 @@ function restoreDraft(){
     let raw=localStorage.getItem('RABTA_DRAFT');
     if(!raw) return;
     let dr=JSON.parse(raw);
-    if(!dr.rows || !dr.rows.some(v=>String(v||'').trim())) return;
+    if(!dr.rows || !dr.rows.some(v=>String((v&&v.raqm)||v||'').trim())) return;
     if(dr.sana) document.getElementById('sanaSel').value=dr.sana;
     if(dr.rabtaNo) document.getElementById('rabtaNo').value=dr.rabtaNo;
     if(dr.tarikh) document.getElementById('tarikhRabta').value=dr.tarikh;
     if(dr.rowsCount){ let sel=document.getElementById('rowsCount'); if(!Array.from(sel.options).some(o=>o.value==String(dr.rowsCount))){ let o=document.createElement('option'); o.value=dr.rowsCount; o.textContent=dr.rowsCount; sel.appendChild(o); } sel.value=dr.rowsCount; }
     generateRows();
     dr.rows.forEach((v,i)=>{
-      if(!String(v||'').trim()) return;
+      let val=(v&&typeof v==='object')?v.raqm:v;
+      let s=(v&&typeof v==='object')?v.sana:'';
+      if(!String(val||'').trim()) return;
       let inp=document.querySelector('input[data-idx="'+(i+1)+'"]');
-      if(inp){ inp.value=v; lookupCase(inp); }
+      if(inp){ inp.value=val; lookupCase(inp,s||null); }
     });
     document.getElementById('log').textContent='♻ تم استرجاع آخر رابطة كنت شغال عليها';
   }catch(e){}
