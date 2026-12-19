@@ -57,26 +57,23 @@ tr.filled{background:#e8f5e9}tr.filled td{background:#e8f5e9}tr.notfound{backgro
 <button class="btn btn-green" onclick="recoverRabtat()">♻ استرجاع</button>
 </div>
 </header>
-
 <div class="tabs">
 <button class="tabBtn active" id="tabBtn0" onclick="switchTab(0)">📦 إنشاء الربط</button>
 <button class="tabBtn" id="tabBtn1" onclick="switchTab(1)">📚 الربط المحفوظة</button>
 <button class="tabBtn" id="tabBtn2" onclick="switchTab(2)">🔍 جلب جماعي</button>
 </div>
-
 <div class="card tabContent active" id="tab0">
 <div class="filter-bar">
 <div><b>السنة</b><br><select id="sanaSel" class="input" style="min-width:100px" onchange="updateRabtaNo()"></select></div>
 <div><b>رقم الرابطة</b><br><input id="rabtaNo" type="number" class="input" style="width:80px;text-align:center" value="1" min="1" onchange="saveDraft()"></div>
 <div><b>تاريخ الرابطة</b><br><input id="tarikhRabta" type="date" class="input" style="width:150px" onchange="saveDraft()"></div>
-<div><b>عدد الصفوف</b><br><select id="rowsCount" class="input" style="width:80px" onchange="saveDraft()"><option value="19" selected>19</option><option value="20">20</option><option value="38">38</option><option value="50">50</option><option value="100">100</option></select></div>
+<div><b>عدد الصفوف</b><br><select id="rowsCount" class="input" style="width:80px" onchange="changeRowsCount()"><option value="19" selected>19</option><option value="20">20</option><option value="38">38</option><option value="50">50</option><option value="100">100</option></select></div>
 <button class="btn btn-navy" onclick="generateRows()">🔄 إنشاء جدول</button>
 <button class="btn btn-green" onclick="saveRabta()">💾 حفظ</button>
 <button class="btn btn-dark" onclick="newRabta()">➕ جديدة</button>
 <button class="btn btn-gold" onclick="printRabta()">🖨 طباعة</button>
 <div id="log">جاري تحميل البيانات...</div>
 </div>
-
 <div style="margin-top:10px;background:#fffbe6;border:2px solid #C9A227;border-radius:10px;padding:10px">
 <h4>➕ إضافة سريعة</h4>
 <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:end;margin-top:6px">
@@ -95,14 +92,12 @@ tr.filled{background:#e8f5e9}tr.filled td{background:#e8f5e9}tr.notfound{backgro
 </div>
 </div>
 </div>
-
 <div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px"><b id="tableTitle">رابطة 1 - سنة 143</b><span id="filledCount" style="background:#0a7a42;color:#fff;padding:4px 10px;border-radius:12px;font-size:12px">0 / 19</span></div>
 <div class="table-wrap"><table id="rabtaTable">
 <thead><tr><th style="width:30px">م</th><th style="width:95px">رقم الاستئناف</th><th style="width:110px">رقم/سنة</th><th style="width:160px">المستأنف</th><th style="width:160px">ضده</th><th style="width:90px">تاريخ الحكم</th><th style="width:90px">نوع الحكم</th><th style="width:90px">الحالة</th><th style="width:35px">✖</th></tr></thead>
 <tbody id="rabtaBody"><tr><td colspan="9">⏳ جاري إنشاء الجدول...</td></tr></tbody>
 </table></div>
 </div>
-
 <div class="card tabContent" id="tab1">
 <h3>📚 الربط المحفوظة - كل الربط هنا</h3>
 <div style="display:flex;gap:8px;margin-top:8px;align-items:center;flex-wrap:wrap">
@@ -114,7 +109,6 @@ tr.filled{background:#e8f5e9}tr.filled td{background:#e8f5e9}tr.notfound{backgro
 </div>
 <div class="rabta-list" id="rabtatList"></div>
 </div>
-
 <div class="card tabContent" id="tab2">
 <div class="filter-bar">
 <div><b>من شهر</b><br><select id="fromMonth" class="input"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5" selected>5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option></select><select id="fromYear" class="input" style="width:90px"></select></div>
@@ -127,7 +121,6 @@ tr.filled{background:#e8f5e9}tr.filled td{background:#e8f5e9}tr.notfound{backgro
 </div>
 <div class="table-wrap"><table><thead><tr><th>م</th><th>رابطة</th><th>م في الرابطة</th><th>رقم/سنة</th><th>المستأنف</th><th>ضده</th><th>تاريخ الحكم</th><th>حالة</th></tr></thead><tbody id="hifzBody"><tr><td colspan="8">اختر الفترة</td></tr></tbody></table></div>
 </div>
-
 <div class="modal" id="searchModal"><div class="modalBox"><div style="display:flex;justify-content:space-between;align-items:center"><h3>🔍 استعلام</h3><button class="btn btn-red" onclick="closeSearchModal()">✖</button></div>
 <div class="filter-bar" style="margin-top:10px">
 <div><b>رقم</b><br><input id="qRaqm" class="input" style="width:110px" placeholder="123"></div>
@@ -149,9 +142,7 @@ tr.filled{background:#e8f5e9}tr.filled td{background:#e8f5e9}tr.notfound{backgro
 <div id="rActions" style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"></div>
 </div>
 </div></div>
-
 <div class="modal" id="imgModal"><div class="modalBox imgBox"><div style="display:flex;justify-content:space-between;margin-bottom:8px"><b id="imgTitle">كشف الاستلام</b><button class="btn btn-red" onclick="closeImgModal()">✖</button></div><img id="modalImg" src=""><div style="margin-top:8px;text-align:center"><a id="downloadImg" class="btn btn-navy" download="kashf.jpg">⬇ تحميل</a></div></div></div>
-
 <div class="modal" id="yearWarnModal"><div class="modalBox warn-modal-box">
 <div class="warn-icon">⚠</div>
 <h3 style="text-align:center;color:#b00020">تنبيه - السنة مختلفة!</h3>
@@ -161,7 +152,6 @@ tr.filled{background:#e8f5e9}tr.filled td{background:#e8f5e9}tr.notfound{backgro
 <button class="btn btn-red" style="padding:12px 28px;font-size:14px" onclick="cancelYearDiff()">❌ إلغاء</button>
 </div>
 </div></div>
-
 <script>
 // ================== إعدادات قاعدة البيانات ==================
 var DATA=[], AHKAM=[], RABTAT=[];
@@ -238,7 +228,6 @@ async function loadDairaNum(){
   }catch(e){}
   return DAIRA_NUM;
 }
-
 // ================== تحميل واسترجاع آمن ==================
 async function loadFromDB(){
  try{
@@ -466,7 +455,7 @@ function generateRows(){
     inp.className='raqmInput'; inp.dataset.idx=i; inp.placeholder='رقم'; inp.setAttribute('data-i', i);
     inp.onblur=function(){ lookupCase(this); };
     inp.oninput=function(){ if(this.value.trim().length>=1){ lookupCase(this); } };
-    inp.onkeydown=function(e){ if(e.key==='Enter'){ lookupCase(this); let nxt=document.querySelector('input[data-idx="'+(this.dataset.i*1+1)+'"]'); if(nxt) nxt.focus(); } };
+    inp.onkeydown=function(e){ if(e.key==='Enter'){ lookupCase(this); let idx=this.dataset.i*1; let nxt=document.querySelector('input[data-idx="'+(idx+1)+'"]'); if(nxt){ nxt.focus(); }else{ appendRow(idx+1); let added=document.querySelector('input[data-idx="'+(idx+1)+'"]'); if(added) added.focus(); updateFilledCount(); } } };
     td1.appendChild(inp);
     let td2=document.createElement('td'); td2.className='cellRaqmSana';
     let td3=document.createElement('td'); td3.className='cellMostanef'; td3.style.textAlign='right';
@@ -478,6 +467,35 @@ function generateRows(){
     btn.className='btn btn-red'; btn.style.padding='4px 6px'; btn.textContent='✖'; btn.onclick=function(){ clearRow(this); }; td8.appendChild(btn);
     tr.appendChild(td0); tr.appendChild(td1); tr.appendChild(td2); tr.appendChild(td3); tr.appendChild(td4); tr.appendChild(td5); tr.appendChild(td6); tr.appendChild(td7); tr.appendChild(td8);
     tbody.appendChild(tr);
+  }
+  updateFilledCount();
+}
+function appendRow(i){
+    let tbody=document.getElementById('rabtaBody');
+    let tr=document.createElement('tr');
+    let td0=document.createElement('td'); td0.textContent=toAr(i);
+    let td1=document.createElement('td'); let inp=document.createElement('input');
+    inp.className='raqmInput'; inp.dataset.idx=i; inp.placeholder='رقم'; inp.setAttribute('data-i', i);
+    inp.onblur=function(){ lookupCase(this); };
+    inp.oninput=function(){ if(this.value.trim().length>=1){ lookupCase(this); } };
+    inp.onkeydown=function(e){ if(e.key==='Enter'){ lookupCase(this); let idx=this.dataset.i*1; let nxt=document.querySelector('input[data-idx="'+(idx+1)+'"]'); if(nxt){ nxt.focus(); }else{ appendRow(idx+1); let added=document.querySelector('input[data-idx="'+(idx+1)+'"]'); if(added) added.focus(); updateFilledCount(); } } };
+    td1.appendChild(inp);
+    let td2=document.createElement('td'); td2.className='cellRaqmSana';
+    let td3=document.createElement('td'); td3.className='cellMostanef'; td3.style.textAlign='right';
+    let td4=document.createElement('td'); td4.className='cellDed'; td4.style.textAlign='right';
+    let td5=document.createElement('td'); td5.className='cellTarikh';
+    let td6=document.createElement('td'); td6.className='cellNoa';
+    let td7=document.createElement('td'); td7.className='cellStatus';
+    let td8=document.createElement('td'); let btn=document.createElement('button');
+    btn.className='btn btn-red'; btn.style.padding='4px 6px'; btn.textContent='✖'; btn.onclick=function(){ clearRow(this); }; td8.appendChild(btn);
+    tr.appendChild(td0); tr.appendChild(td1); tr.appendChild(td2); tr.appendChild(td3); tr.appendChild(td4); tr.appendChild(td5); tr.appendChild(td6); tr.appendChild(td7); tr.appendChild(td8);
+    tbody.appendChild(tr);
+}
+function changeRowsCount(){
+  let target=parseInt(document.getElementById('rowsCount').value||19);
+  let current=document.querySelectorAll('#rabtaBody tr').length;
+  if(target>current){
+    for(let i=current+1;i<=target;i++) appendRow(i);
   }
   updateFilledCount();
 }
@@ -590,7 +608,7 @@ function lookupCase(inp){
 }
 function updateFilledCount(){
   let filled=document.querySelectorAll('#rabtaBody tr.filled').length;
-  let total=parseInt(document.getElementById('rowsCount').value||19);
+  let total=document.querySelectorAll('#rabtaBody tr').length;
   document.getElementById('filledCount').textContent=toAr(filled)+' / '+toAr(total);
   saveDraft();
 }
@@ -704,7 +722,7 @@ function saveDraft(){
       sana:document.getElementById('sanaSel').value,
       rabtaNo:document.getElementById('rabtaNo').value,
       tarikh:document.getElementById('tarikhRabta').value,
-      rowsCount:document.getElementById('rowsCount').value,
+      rowsCount:rows.length,
       rows:rows
     }));
   }catch(e){}
@@ -718,7 +736,7 @@ function restoreDraft(){
     if(dr.sana) document.getElementById('sanaSel').value=dr.sana;
     if(dr.rabtaNo) document.getElementById('rabtaNo').value=dr.rabtaNo;
     if(dr.tarikh) document.getElementById('tarikhRabta').value=dr.tarikh;
-    if(dr.rowsCount) document.getElementById('rowsCount').value=dr.rowsCount;
+    if(dr.rowsCount){ let sel=document.getElementById('rowsCount'); if(!Array.from(sel.options).some(o=>o.value==String(dr.rowsCount))){ let o=document.createElement('option'); o.value=dr.rowsCount; o.textContent=dr.rowsCount; sel.appendChild(o); } sel.value=dr.rowsCount; }
     generateRows();
     dr.rows.forEach((v,i)=>{
       if(!String(v||'').trim()) return;
