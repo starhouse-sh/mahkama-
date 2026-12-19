@@ -698,16 +698,50 @@ function loadRabtaToTable(id){
 }
 function printCases(cases,rabtaNo,sana,tarikh){
   if(!cases.length){ alert('مفيش قضايا للطباعة'); return; }
-  let rows=cases.map((c,i)=>{
-    let damm=(c.damm||[]).map(x=>'<div style="border-top:1px solid #999;margin-top:2px;padding-top:2px">'+toArText(x.raqm+' / '+x.sana)+'</div>').join('');
-    return '<tr><td>'+toAr(i+1)+'</td><td><b>'+toArText(c.raqm+' / '+c.sana)+'</b>'+damm+'</td><td style="text-align:right">'+(c.mostanef||'')+'</td><td style="text-align:right">'+(c.ded||'')+'</td><td>'+toArText(c.tarikhHokm||'')+'</td><td>'+(c.noaHokm||getHokmType(c.qarar||''))+'</td></tr>';
-  }).join('');
+
+  // شهور وسنين الأحكام الموجودة فعلا
+  let byYear={};
+  cases.forEach(c=>{
+    let p=parseDateForFilter(c.tarikhHokm||'');
+    if(p){ if(!byYear[p.y]) byYear[p.y]=new Set(); byYear[p.y].add(p.mo); }
+  });
+  let ahkamText=Object.keys(byYear).sort().map(y=>{
+    let months=Array.from(byYear[y]).sort((a,b)=>a-b).map(m=>toAr(m)).join(' و');
+    return 'أحكام شهر '+months+' لعام '+toArText(y);
+  }).join(' و');
+  if(!ahkamText) ahkamText='أحكام';
+
+  // تقسيم 16 صف في كل صفحة
+  let pages='';
+  for(let s=0;s<cases.length;s+=16){
+    let chunk=cases.slice(s,s+16);
+    let rows=chunk.map((c,j)=>{
+      let i=s+j;
+      let damm=(c.damm||[]).map(x=>'<div style="border-top:1px solid #999;margin-top:2px;padding-top:2px">'+toArText(x.raqm+' / '+x.sana)+'</div>').join('');
+      return '<tr><td>'+toAr(i+1)+'</td><td><b>'+toArText(c.raqm+' / '+c.sana)+'</b>'+damm+'</td><td style="text-align:right">'+(c.mostanef||'')+'</td><td style="text-align:right">'+(c.ded||'')+'</td><td>'+toArText(c.tarikhHokm||'')+'</td><td>'+(c.noaHokm||getHokmType(c.qarar||''))+'</td></tr>';
+    }).join('');
+    pages+='<div class="page">'
+      +'<h2>مرسل إلى حفظ شبرا الخيمة سنة '+toArText(sana)+' ق</h2>'
+      +'<h3>'+ahkamText+' - رابطة رقم '+toArText(rabtaNo)+'</h3>'
+      +'<div class="tblWrap"><table><thead><tr><th style="width:35px">م</th><th style="width:110px">رقم / سنة</th><th style="width:180px">المستأنف</th><th style="width:168px">المستأنف ضده</th><th style="width:95px">تاريخ الحكم</th><th style="width:80px">نوع الحكم</th></tr></thead><tbody>'+rows+'</tbody></table></div>'
+      +'</div>';
+  }
+
   let w=window.open('','_blank');
-  w.document.write('<!DOCTYPE html><html dir="rtl" lang="ar"><head><meta charset="UTF-8"><title>رابطة '+rabtaNo+'</title><style>@page{size:A4 portrait;margin:10mm}*{font-family:Tahoma,Arial;box-sizing:border-box}body{margin:0}h2,h3{text-align:center;margin:4px 0}table{width:100%;border-collapse:collapse;margin-top:10px}th,td{border:1px solid #000;padding:5px;font-size:12px;text-align:center;vertical-align:middle}th{background:#eee}tr{page-break-inside:avoid}</style></head><body>'
-  +'<h2>رابطة رقم '+toArText(rabtaNo)+' - سنة '+toArText(sana)+' ق</h2>'
-  +'<h3>تاريخ الرابطة: '+toArText(tarikh||'')+' - عدد القضايا: '+toAr(cases.length)+'</h3>'
-  +'<table><thead><tr><th style="width:35px">م</th><th style="width:110px">رقم / سنة</th><th>المستأنف</th><th>ضده</th><th style="width:95px">تاريخ الحكم</th><th style="width:80px">نوع الحكم</th></tr></thead><tbody>'+rows+'</tbody></table>'
-  +'</body></html>');
+  w.document.write('<!DOCTYPE html><html dir="rtl" lang="ar"><head><meta charset="UTF-8"><title>رابطة '+rabtaNo+'</title><style>'
+  +'@page{size:A4 portrait;margin:10mm}'
+  +'*{font-family:Arial;box-sizing:border-box}'
+  +'body{margin:0}'
+  +'.page{height:276mm;page-break-after:always;overflow:hidden}'
+  +'.page:last-child{page-break-after:auto}'
+  +'h2{text-align:center;margin:2px 0;font-size:20px}'
+  +'h3{text-align:center;margin:2px 0 8px;font-size:17px}'
+  +'.tblWrap{margin-right:15px;margin-left:15px}'
+  +'table{width:100%;border-collapse:collapse;table-layout:fixed}'
+  +'th,td{border:1px solid #000;padding:4px;font-size:14px;text-align:center;vertical-align:middle;overflow:hidden}'
+  +'th{background:#eee;height:10mm}'
+  +'tbody tr{height:15.1mm;page-break-inside:avoid}'
+  +'</style></head><body>'+pages+'</body></html>');
   w.document.close();
   w.focus();
   setTimeout(()=>{ w.print(); },300);
