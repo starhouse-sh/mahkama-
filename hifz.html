@@ -696,8 +696,34 @@ function loadRabtaToTable(id){
   },200);
   switchTab(0);
 }
-function printOneRabta(id){ alert('الطباعة من النسخة الأصلية'); }
-function printRabta(){ alert('الطباعة من النسخة الأصلية'); }
+function printCases(cases,rabtaNo,sana,tarikh){
+  if(!cases.length){ alert('مفيش قضايا للطباعة'); return; }
+  let rows=cases.map((c,i)=>{
+    let damm=(c.damm||[]).map(x=>'<div style="border-top:1px solid #999;margin-top:2px;padding-top:2px">'+toArText(x.raqm+' / '+x.sana)+'</div>').join('');
+    return '<tr><td>'+toAr(i+1)+'</td><td><b>'+toArText(c.raqm+' / '+c.sana)+'</b>'+damm+'</td><td style="text-align:right">'+(c.mostanef||'')+'</td><td style="text-align:right">'+(c.ded||'')+'</td><td>'+toArText(c.tarikhHokm||'')+'</td><td>'+(c.noaHokm||getHokmType(c.qarar||''))+'</td></tr>';
+  }).join('');
+  let w=window.open('','_blank');
+  w.document.write('<!DOCTYPE html><html dir="rtl" lang="ar"><head><meta charset="UTF-8"><title>رابطة '+rabtaNo+'</title><style>@page{size:A4 portrait;margin:10mm}*{font-family:Tahoma,Arial;box-sizing:border-box}body{margin:0}h2,h3{text-align:center;margin:4px 0}table{width:100%;border-collapse:collapse;margin-top:10px}th,td{border:1px solid #000;padding:5px;font-size:12px;text-align:center;vertical-align:middle}th{background:#eee}tr{page-break-inside:avoid}</style></head><body>'
+  +'<h2>رابطة رقم '+toArText(rabtaNo)+' - سنة '+toArText(sana)+' ق</h2>'
+  +'<h3>تاريخ الرابطة: '+toArText(tarikh||'')+' - عدد القضايا: '+toAr(cases.length)+'</h3>'
+  +'<table><thead><tr><th style="width:35px">م</th><th style="width:110px">رقم / سنة</th><th>المستأنف</th><th>ضده</th><th style="width:95px">تاريخ الحكم</th><th style="width:80px">نوع الحكم</th></tr></thead><tbody>'+rows+'</tbody></table>'
+  +'</body></html>');
+  w.document.close();
+  w.focus();
+  setTimeout(()=>{ w.print(); },300);
+}
+function printOneRabta(id){
+  let r=RABTAT.find(x=>x.id==id);
+  if(!r){ alert('الرابطة مش موجودة'); return; }
+  printCases(r.cases||[],r.rabtaNo,r.sana,r.tarikh||'');
+}
+function printRabta(){
+  let cases=[];
+  document.querySelectorAll('#rabtaBody tr.filled').forEach(tr=>{
+    cases.push({raqm:tr.dataset.raqm,sana:tr.dataset.sana,mostanef:tr.dataset.mostanef,ded:tr.dataset.ded,tarikhHokm:tr.dataset.tarikh,qarar:tr.dataset.qarar,noaHokm:getHokmType(tr.dataset.qarar),damm:JSON.parse(tr.dataset.damm||'[]')});
+  });
+  printCases(cases,document.getElementById('rabtaNo').value,document.getElementById('sanaSel').value,document.getElementById('tarikhRabta').value);
+}
 function printSarky(){ alert('الطباعة من النسخة الأصلية'); }
 async function deleteRabta(id){
   if(!confirm('حذف '+id+'؟'))return;
