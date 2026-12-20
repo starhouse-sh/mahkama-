@@ -360,6 +360,7 @@ async function uploadToDrive(localArray, silent, options){
     if(options.replace) payload._replaceAt = Date.now();
     if(CLOUD_PASSWORD) payload._password = CLOUD_PASSWORD;
     await fetchWithRetry(CLOUD_POST_URL, {method:'POST', body: JSON.stringify(payload)});
+    if(payload._replaceAt) await idbSet('D32_LAST_REPLACE_AT', String(payload._replaceAt));
     await clearDeletedIds(); await setLastSync();
     if(!silent) document.getElementById('health').textContent='✅ تم الرفع - '+localArray.length+' + '+Object.keys(extraData).length+' ملف إضافي';
     return true;
@@ -462,7 +463,11 @@ async function syncBidirectionalSmart(silent){
     let cloudDeleted = Array.isArray(j._deletedIds) ? j._deletedIds : [];
     let cloudReplaceAt = Number(j._replaceAt||0);
     let lastReplaceAt = Number(await idbGet('D32_LAST_REPLACE_AT')||0);
-    if(cloudReplaceAt > lastReplaceAt){
+    let localNewer = localData.filter(o=>Number(o._updatedAt||0)>cloudReplaceAt && !cloudData.some(c=>normalizeKey(c.raqm,c.sana)===normalizeKey(o.raqm,o.sana) && Number(c._updatedAt||0)>=Number(o._updatedAt||0)));
+    if(cloudReplaceAt > lastReplaceAt && localNewer.length>0){
+      await idbSet('D32_LAST_REPLACE_AT', String(cloudReplaceAt));
+    }
+    if(cloudReplaceAt > lastReplaceAt && localNewer.length===0){
       let replaced = cloudData.filter(o=>o && o.raqm);
       replaced.sort((a,b)=>(a._fileIndex||0)-(b._fileIndex||0));
       await idbSet('D32_V3',JSON.stringify(replaced));
