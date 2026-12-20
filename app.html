@@ -356,7 +356,8 @@ async function uploadToDrive(localArray, silent, options){
     try{let c1=await idbGet('D32_DAIRA_CONFIG'); if(c1) extraData['D32_DAIRA_CONFIG']=c1;}catch(e){}
     try{let c2=await idbGet('D32_CIRCLE'); if(c2) extraData['D32_CIRCLE']=c2;}catch(e){}
     try{let c3=await idbGet('D32_CONFIG'); if(c3) extraData['D32_CONFIG']=c3;}catch(e){}
-    const payload = {v3:localArray, ahkam:ahArr, extra:extraData, _updatedAt: Date.now()};
+    const payload = {v3:localArray, ahkam:ahArr, extra:extraData, _updatedAt: Date.now(), _deletedIds: deletedIds};
+    if(options.replace) payload._replaceAt = Date.now();
     if(CLOUD_PASSWORD) payload._password = CLOUD_PASSWORD;
     await fetchWithRetry(CLOUD_POST_URL, {method:'POST', body: JSON.stringify(payload)});
     await clearDeletedIds(); await setLastSync();
@@ -386,7 +387,8 @@ async function forceReplaceDrive(){
   await idbSet('D32_V3', JSON.stringify(arr));
   await idbSet('D32_FINAL', JSON.stringify(arr));
   document.getElementById('health').textContent='⏳ جاري استبدال كامل: رفع '+arr.length+'...';
-  let ok = await uploadToDrive(arr, false, {deletedIds:[]});
+  let deletedIds = await getDeletedIds();
+  let ok = await uploadToDrive(arr, false, {deletedIds:deletedIds, replace:true});
   if(ok){
     await clearDeletedIds();
     await setLastSync();
@@ -450,27 +452,45 @@ async function syncBidirectionalSmart(silent){
     }catch(e){}
     try{
       let extra=j.extra||{};
-      for(let k in j){ if((k.startsWith('D32_')||k==='NATIGA'||k==='natiga')&&!['D32_V3','D32_FINAL','D32_AHKAM','D32_LAST_SYNC_TS','D32_DELETED_IDS'].includes(k)) extra[k]=j[k]; }
+      for(let k in j){ if((k.startsWith('D32_')||k==='NATIGA'||k==='natiga')&&!['D32_V3','D32_FINAL','D32_AHKAM','D32_LAST_SYNC_TS','D32_LAST_REPLACE_AT','D32_DELETED_IDS'].includes(k)) extra[k]=j[k]; }
       for(let k in extra){ try{ await idbSet(k, typeof extra[k]==='string'?extra[k]:JSON.stringify(extra[k])); }catch(e){} }
       if(extra['D32_NATIGA']){ let v=typeof extra['D32_NATIGA']==='string'?extra['D32_NATIGA']:JSON.stringify(extra['D32_NATIGA']); await idbSet('D32_NATIGA', v); await idbSet('NATIGA', v); }
       if(extra['NATIGA']){ let v=typeof extra['NATIGA']==='string'?extra['NATIGA']:JSON.stringify(extra['NATIGA']); await idbSet('D32_NATIGA', v); }
       if(extra['D32_DAIRA_CONFIG']){ let v=typeof extra['D32_DAIRA_CONFIG']==='string'?extra['D32_DAIRA_CONFIG']:JSON.stringify(extra['D32_DAIRA_CONFIG']); await idbSet('D32_DAIRA_CONFIG', v); await idbSet('D32_CIRCLE', v); await idbSet('D32_CONFIG', v); }
     }catch(e){}
     let localData = await getCasesArray();
+    let cloudDeleted = Array.isArray(j._deletedIds) ? j._deletedIds : [];
+    let cloudReplaceAt = Number(j._replaceAt||0);
+    let lastReplaceAt = Number(await idbGet('D32_LAST_REPLACE_AT')||0);
+    if(cloudReplaceAt > lastReplaceAt){
+      let replaced = cloudData.filter(o=>o && o.raqm);
+      replaced.sort((a,b)=>(a._fileIndex||0)-(b._fileIndex||0));
+      await idbSet('D32_V3',JSON.stringify(replaced));
+      await idbSet('D32_FINAL',JSON.stringify(replaced));
+      let replacedAh = j.ahkam && Array.isArray(j.ahkam) ? j.ahkam : [];
+      if(replacedAh.length>1 && Array.isArray(replacedAh[1])) replacedAh = replacedAh[1];
+      await idbSet('D32_AHKAM', JSON.stringify(replacedAh));
+      await idbSet('D32_LAST_REPLACE_AT', String(cloudReplaceAt));
+      await setLastSync();
+      document.getElementById('health').textContent='✅ تم الاستبدال الكامل من السحابة - '+replaced.length+' قضية';
+      updateCounts();
+      return;
+    }
     let deletedIds=await getDeletedIds();
+    deletedIds = [...new Set([...deletedIds, ...cloudDeleted])];
     let deletedMap={}; deletedIds.forEach(id=>{ deletedMap[String(id)]=true; });
     cloudData = cloudData.filter(o=>!deletedMap[String(o.id)]);
-    let newLocal=[...localData];
+    let newLocal=localData.filter(o=>!deletedMap[String(o.id)]);
     let mapById={}, mapByKey={};
-    localData.forEach((o,i)=>{if(o.id!=null) mapById[String(o.id)]=i; let k=normalizeKey(o.raqm,o.sana); if(mapByKey[k]===undefined) mapByKey[k]=i;});
-    let maxFileIndex=0; localData.forEach(o=>{ if(o._fileIndex!=null && o._fileIndex>maxFileIndex) maxFileIndex=o._fileIndex; });
+    newLocal.forEach((o,i)=>{if(o.id!=null) mapById[String(o.id)]=i; let k=normalizeKey(o.raqm,o.sana); if(mapByKey[k]===undefined) mapByKey[k]=i;});
+    let maxFileIndex=0; newLocal.forEach(o=>{ if(o._fileIndex!=null && o._fileIndex>maxFileIndex) maxFileIndex=o._fileIndex; });
     let added=0;let updated=0;
       cloudData.forEach(o=>{if(!o.raqm) return; let k=normalizeKey(o.raqm,o.sana); let idx = o.id!=null && mapById[String(o.id)]!==undefined? mapById[String(o.id)] : mapByKey[k]; if(idx===undefined){ if(o._fileIndex==null){ maxFileIndex++; o._fileIndex=maxFileIndex; } if(!o._updatedAt) o._updatedAt=Date.now(); newLocal.push(o); added++; } else { let localObj=newLocal[idx]; let cloudTime=Number(o._updatedAt||0); let localTime=Number(localObj._updatedAt||0); let localHasDecision=(localObj.jalsat&&localObj.jalsat.length>1)||localObj.qarar||localObj.karar||localObj.qrar||localObj.galsaQadima; if(cloudTime>localTime){ if(localObj._fileIndex!=null) o._fileIndex=localObj._fileIndex; newLocal[idx]=o; updated++; } else if(localTime===0&&localHasDecision){ localObj._updatedAt=Date.now(); } }});
     newLocal.sort((a,b)=>(a._fileIndex||0)-(b._fileIndex||0));
     await idbSet('D32_V3',JSON.stringify(newLocal));
     await idbSet('D32_FINAL',JSON.stringify(newLocal));
     let toUpload = newLocal.filter(o=> Number(o._updatedAt||0) > lastSyncBefore);
-    if(toUpload.length>0){ let ok = await uploadToDrive(newLocal, true, {deletedIds:deletedIds}); if(ok) await setLastSync(); } else { await setLastSync(); }
+    if(toUpload.length>0 || deletedIds.length>0){ let ok = await uploadToDrive(newLocal, true, {deletedIds:deletedIds}); if(ok) await setLastSync(); } else { await setLastSync(); }
     document.getElementById('health').textContent='✅ تمت المزامنة - نزل '+added+' جديد / حدّث '+updated+' / رفع '+toUpload.length;
     updateCounts();
   }catch(e){document.getElementById('health').textContent='❌ فشل: '+e.message;}
