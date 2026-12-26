@@ -81,6 +81,8 @@ tr.selected{background:#d6eaff!important}tr.selected td{background:#d6eaff!impor
 <div style="display:flex;justify-content:space-between;align-items:center;background:#0f1f3a;color:#fff;padding:8px;border-radius:8px;margin-bottom:8px">
 <b>↕ إعادة ترتيب الرول - المتداول فقط</b>
 <div style="display:flex;gap:6px">
+
+<button class="btn" style="background:#1b5e20;color:#fff" onclick="sortReorderDefault()">↕ ترتيب افتراضي</button>
 <button class="btn btn-gold" onclick="saveReorder()">💾 حفظ الترتيب</button>
 <button class="btn btn-red" onclick="document.getElementById('reorderModal').style.display='none'">✖</button>
 </div>
@@ -929,6 +931,46 @@ function moveReorderToLast(idx){
   }
   tbody.innerHTML=html;
   checkDupMotadawel();
+}
+
+function sortReorderDefault(){
+  var temp = window._motadawelTemp || [];
+  if(!temp.length){ alert('مفيش متداول'); return; }
+
+  function categoryOf(o){
+    var ap=o.ap||{}, j=o.j||{};
+    var src = String((j.muagalFrom||'')+' '+(j.sababTa2gil||'')+' '+(j.galsaSabiqa||'')+' '+(ap.galsaSabiqa||''));
+    var sabiqa = '';
+    try{ sabiqa = String(getSabiqa(ap,lastSearchDate,o)||''); }catch(e){ sabiqa=''; }
+    var all = src+' '+sabiqa;
+
+    if(all.indexOf('إعادة للمرافعة')>-1 || all.indexOf('اعادة للمرافعة')>-1) return 1;
+    if(all.indexOf('تجديد')>-1) return 2;
+    if(all.indexOf('تعجيل')>-1) return 3;
+    if(all.indexOf('استجواب')>-1) return 5;
+    if(all.indexOf('طب شرعي')>-1 || all.indexOf('خبراء')>-1 || all.indexOf('خبير')>-1) return 6;
+    if(sabiqa.indexOf('جديدة')>-1 || sabiqa.indexOf('جديده')>-1) return 4;
+    if(cleanDate(sabiqa)) return 0;
+    return 6;
+  }
+
+  var withCat = temp.map(function(o,i){ return {o:o, cat:categoryOf(o), idx:i}; });
+  withCat.sort(function(a,b){
+    if(a.cat!==b.cat) return a.cat-b.cat;
+    return a.idx-b.idx;
+  });
+  window._motadawelTemp = withCat.map(function(x){ return x.o; });
+
+  var tbody=document.getElementById('reorderBody');
+  var html='';
+  for(var i=0;i<window._motadawelTemp.length;i++){
+    var o=window._motadawelTemp[i];
+    html+='<tr><td style="background:#e3f2fd"><input type="number" value="'+(i+1)+'" data-pos="'+i+'" style="width:90px;padding:10px;border:3px solid #0A2342;border-radius:8px;font-weight:bold;text-align:center;font-size:18px" oninput="checkDupMotadawel()"></td><td style="background:#FFE4B5">'+(i+1)+'</td><td>'+toArText(o.ap.raqm+' / '+o.ap.sana)+'</td><td style="text-align:right">'+(o.ap.mostanef||'').substring(0,30)+'</td><td style="background:#fff3cd"><button class="btn" style="background:#6a1b9a;color:#fff;width:100%;padding:10px" onclick="moveReorderToLast('+i+')">⬇ آخر الرول</button></td></tr>';
+  }
+  tbody.innerHTML=html;
+  checkDupMotadawel();
+  var info=document.getElementById('reorderInfo');
+  if(info){ info.textContent='✅ اترتب افتراضي - دوس حفظ الترتيب عشان يثبت'; info.style.background='#d4edda'; }
 }
 function checkDupMotadawel(){
   var inputs=document.querySelectorAll('#reorderBody input');
