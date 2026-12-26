@@ -1058,18 +1058,16 @@ async function saveReorder(){
       if(p.o.j) p.o.j.seq=seq;
       if(p.o.ap){
         p.o.ap._updatedAt=now;
-        p.o.ap._seq=seq;
-        p.o.ap._manualOrder=seq;
-        p.o.ap._sessionOrder=seq;
         if(!Array.isArray(p.o.ap.jalsat)) p.o.ap.jalsat=[];
         var has=false;
         for(var k=0;k<p.o.ap.jalsat.length;k++){
-          if(cleanDate(p.o.ap.jalsat[k].tarikh)===cleanDate(lastSearchDate) && !p.o.ap.jalsat[k].isMahgoz){
-            p.o.ap.jalsat[k].seq=seq; has=true;
+          var jj=p.o.ap.jalsat[k];
+          if(cleanDate(jj.tarikh)===cleanDate(lastSearchDate) && !jj.isMahgoz && String(jj.halat||'').indexOf('تحقيق')===-1){
+            jj.seq=seq; has=true;
           }
         }
         if(!has){
-          p.o.ap.jalsat.push({tarikh:cleanDate(lastSearchDate),seq:seq,halat:'متداول',qarar:'',qadima:'',sabab:'',sabiqa:p.o.ap.galsaSabiqa||'جديدة'});
+          p.o.ap.jalsat.push({tarikh:cleanDate(lastSearchDate),seq:seq,halat:'متداول',qarar:'',ta2gil:'',sababTa2gil:'',galsaSabiqa:p.o.ap.galsaSabiqa||'جديدة'});
         }
       }
     });
