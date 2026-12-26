@@ -954,12 +954,44 @@ function sortReorderDefault(){
     return 6;
   }
 
+  // المرتبطين بقضية معينة، بأرقامهم في الليستة الأصلية
+  // بنستخدم getRelatedNote الموجودة أصلًا زي ما هي من غير تعديل
+  function relatedIdxs(o){
+    var note='';
+    try{ note=getRelatedNote(o.ap,temp)||''; }catch(e){ note=''; }
+    if(!note) return [];
+    var en=note.replace(/[٠-٩]/g,function(d){return '٠١٢٣٤٥٦٧٨٩'.indexOf(d);});
+    var nums=en.match(/\d+/g)||[];
+    return nums.map(function(n){return parseInt(n)-1;})
+               .filter(function(i){return i>=0 && i<temp.length;});
+  }
+
   var withCat = temp.map(function(o,i){ return {o:o, cat:categoryOf(o), idx:i}; });
   withCat.sort(function(a,b){
     if(a.cat!==b.cat) return a.cat-b.cat;
     return a.idx-b.idx;
   });
-  window._motadawelTemp = withCat.map(function(x){ return x.o; });
+
+  // مكان كل قضية بعد ترتيب المجموعات، عشان المرتبطين ييجوا بنفس ترتيبهم
+  var posInSorted={};
+  withCat.forEach(function(x,i){ posInSorted[x.idx]=i; });
+
+  var placed={}, result=[];
+  function place(item){
+    if(!item || placed[item.idx]) return;
+    placed[item.idx]=true;
+    result.push(item.o);
+    var rel=relatedIdxs(item.o);
+    rel.sort(function(a,b){ return (posInSorted[a]||0)-(posInSorted[b]||0); });
+    rel.forEach(function(r){
+      var relItem=null;
+      for(var k=0;k<withCat.length;k++){ if(withCat[k].idx===r){ relItem=withCat[k]; break; } }
+      place(relItem);
+    });
+  }
+  withCat.forEach(place);
+
+  window._motadawelTemp = result;
 
   var tbody=document.getElementById('reorderBody');
   var html='';
@@ -970,7 +1002,7 @@ function sortReorderDefault(){
   tbody.innerHTML=html;
   checkDupMotadawel();
   var info=document.getElementById('reorderInfo');
-  if(info){ info.textContent='✅ اترتب افتراضي - دوس حفظ الترتيب عشان يثبت'; info.style.background='#d4edda'; }
+  if(info){ info.textContent='✅ اترتب افتراضي والمرتبط ورا بعضه - دوس حفظ الترتيب عشان يثبت'; info.style.background='#d4edda'; }
 }
 function checkDupMotadawel(){
   var inputs=document.querySelectorAll('#reorderBody input');
