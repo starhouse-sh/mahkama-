@@ -201,8 +201,8 @@ async function saveV3(){
   let warnings=[]; let sabiqList=[];
   for(let row of excelRowsV3){
     if(!row || row.length===0) continue;
-    let raqm=map.raqm!==undefined?String(row[map.raqm]||'').trim():'';
-    let sana=map.sana!==undefined?String(row[map.sana]||'').trim():'';
+    let raqm=map.raqm!==undefined?toArNum(row[map.raqm]):'';
+    let sana=map.sana!==undefined?toArNum(row[map.sana]):'';
     let galsaRaw=map.galsa!==undefined?row[map.galsa]:'';
     if(!raqm || !sana || !galsaRaw) continue;
     let galsa=parseExcelDate(galsaRaw);
@@ -210,9 +210,9 @@ async function saveV3(){
     if(!byDate[galsa]) byDate[galsa]=0; byDate[galsa]++; let seq=byDate[galsa];
     let tarQaidVal = map.tarQaid!==undefined ? parseExcelDate(row[map.tarQaid]) : '';
     let tarHokmVal = map.tarHokmAwal!==undefined ? parseExcelDate(row[map.tarHokmAwal]) : '';
-    let raqmAwalVal = map.raqmAwal!==undefined?String(row[map.raqmAwal]||''):'';
-    let sanaAwalVal = map.sanaAwal!==undefined?String(row[map.sanaAwal]||''):'';
-    let mahkamaVal = map.mahkama!==undefined?String(row[map.mahkama]||''):'';
+    let raqmAwalVal = map.raqmAwal!==undefined?toArNum(row[map.raqmAwal]):'';
+    let sanaAwalVal = map.sanaAwal!==undefined?toArNum(row[map.sanaAwal]):'';
+    let mahkamaVal = map.mahkama!==undefined?toArabicCourt(row[map.mahkama]):'';
     let mofExcel = map.mof!==undefined ? String(row[map.mof]||'').trim() : '';
     let notesVal = map.notes!==undefined ? String(row[map.notes]||'') : '';
     // نفس منطق الفرعي / المقابل / س ف بتاع الإدخال الفردي والجماعي
@@ -263,8 +263,8 @@ async function saveAh(){
   if(map.raqm===undefined || map.sana===undefined){ alert('لازم رقم وسنة'); return; }
   let added=0;
   for(let row of excelRowsAh){
-    let raqm=map.raqm!==undefined?String(row[map.raqm]||'').trim():'';
-    let sana=map.sana!==undefined?String(row[map.sana]||'').trim():'';
+    let raqm=map.raqm!==undefined?toArNum(row[map.raqm]):'';
+    let sana=map.sana!==undefined?toArNum(row[map.sana]):'';
     if(!raqm || !sana) continue;
     DATA_AHKAM.push({ id:Date.now()+Math.random(), raqm:raqm, sana:sana, tarHokm: map.tarHokm!==undefined?cleanDate(toYMD(row[map.tarHokm])):'', most: map.most!==undefined?String(row[map.most]||''):'', ded: map.ded!==undefined?String(row[map.ded]||''):'', _updatedAt:Date.now() });
     added++;
@@ -275,13 +275,12 @@ async function saveAh(){
 }
 // ===== إصلاح إكسل + حماية - END =====
 
-
 // ===== منطق الاستئناف أصلي / مقابل / فرعي + س ف - START =====
 function toNumAr(s){return String(s||'').replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(/[۰-۹]/g,c=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(c)).replace(/[^0-9]/g,'');}
-function normAr(s){return String(s||'').replace(/\s+/g,'').replace(/أ|إ|آ/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').trim().toLowerCase();}
+function normAr(s){return toEnNum(String(s||'')).replace(/\s+/g,'').replace(/أ|إ|آ/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').trim().toLowerCase();}
 function parseDateObj(s){
   if(!s) return null;
-  s=String(s).replace(/-/g,'/').trim();
+  s=toEnNum(String(s)).replace(/-/g,'/').trim();
   let m=s.match(/(\d{4})\/(\d{1,2})\/(\d{1,2})/);
   if(m) return new Date(parseInt(m[1]), parseInt(m[2])-1, parseInt(m[3]));
   m=s.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);
@@ -307,10 +306,10 @@ function isQat3i(qar){
 var _pendingBatch=[];
 function findDa3waExisting(raqmAwal,sanaAwal,mahkama){
   if(!raqmAwal||!sanaAwal) return [];
-  let ra=normAr(raqmAwal); let sa=normAr(sanaAwal); let mh=normAr(mahkama);
+  let ra=normAr(raqmAwal); let sa=normAr(sanaAwal); let mh=normAr(toArabicCourt(mahkama||''));
   return DATA.concat(_pendingBatch||[]).filter(a=>{
     if(!a.raqmAwal||!a.sanaAwal) return false;
-    let r=normAr(a.raqmAwal); let s=normAr(a.sanaAwal); let m=normAr(a.mahkama||'');
+    let r=normAr(a.raqmAwal); let s=normAr(a.sanaAwal); let m=normAr(toArabicCourt(a.mahkama||''));
     if(mh){ return r===ra && s===sa && m===mh; }
     return r===ra && s===sa;
   });
@@ -481,10 +480,18 @@ function upd(){
   var dl=document.getElementById('mahList'); if(dl){ dl.innerHTML=''; for(var k in set){ var o=document.createElement('option'); o.value=k; dl.appendChild(o); } }
   updateBulkCount();
 }
-function norm(s){return String(s||'').replace(/\s+/g,'').replace(/أ|إ|آ/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').trim();}
+function norm(s){return toEnNum(String(s||'')).replace(/\s+/g,'').replace(/أ|إ|آ/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').trim();}
 function toEnNum(s){return String(s||'').replace(/[٠-٩]/g,function(c){return '٠١٢٣٤٥٦٧٨٩'.indexOf(c);}).replace(/[۰-۹]/g,function(c){return '۰۱۲۳۴۵۶۷۸۹'.indexOf(c);});}
+function toArNum(s){return String(s==null?'':s).replace(/[0-9]/g,function(c){return '٠١٢٣٤٥٦٧٨٩'[c];}).replace(/[۰-۹]/g,function(c){return '٠١٢٣٤٥٦٧٨٩'['۰۱۲۳۴۵۶۷۸۹'.indexOf(c)];}).trim();}
+function toArabicCourt(s){
+  var t=String(s||'').trim();
+  if(!t) return '';
+  var k=t.toLowerCase().replace(/family|court/g,'').replace(/[^a-z]/g,'');
+  var map={'nasrcity':'مدينة نصر','nasr':'مدينة نصر','heliopolis':'مصر الجديدة','masrelgedida':'مصر الجديدة','helwan':'حلوان','maadi':'المعادي','elmaadi':'المعادي','basatin':'البساتين','elbasatin':'البساتين','darelsalam':'دار السلام','shubra':'شبرا','shoubra':'شبرا','rodelfarag':'روض الفرج','sahel':'الساحل','elsahel':'الساحل','abdeen':'عابدين','qasrelnil':'قصر النيل','kasrelnil':'قصر النيل','gamaleya':'الجمالية','elgamaleya':'الجمالية','babelshaaria':'باب الشعرية','waily':'الوايلي','elwaily':'الوايلي','hadayekelqobba':'حدائق القبة','zaytoun':'الزيتون','elzaytoun':'الزيتون','matariya':'المطرية','elmatariya':'المطرية','ainshams':'عين شمس','salam':'السلام','elsalam':'السلام','marg':'المرج','elmarg':'المرج','tagamoa':'التجمع','eltagamoa':'التجمع','newcairo':'القاهرة الجديدة','shorouk':'الشروق','elshorouk':'الشروق','badr':'بدر','zawya':'الزاوية','elzawya':'الزاوية','sharabeya':'الشرابية','manshietnaser':'منشأة ناصر','khalifa':'الخليفة','elkhalifa':'الخليفة','sayedazeinab':'السيدة زينب','oldcairo':'مصر القديمة','boulaq':'بولاق','bulaq':'بولاق','azbakeya':'الأزبكية','abbassia':'العباسية','may':'١٥ مايو'};
+  return map[k]||t;
+}
 function toYMD(v){ if(!v && v!==0) return ''; v=toEnNum(String(v).trim()); if(v.includes('T')) v=v.split('T')[0]; if(v.includes(' ')) v=v.split(' ')[0]; v=v.replace(/-/g,'/').trim(); if(v.match(/^\d{4}\/\d{1,2}\/\d{1,2}$/)) return v; return v; }
-function cleanDate(s){ if(!s) return ''; s=String(s).trim().replace(/-/g,'/'); return toYMD(s); }
+function cleanDate(s){ if(!s) return ''; s=toEnNum(String(s).trim()).replace(/-/g,'/'); return toYMD(s); }
 function parseExcelDate(v){
   if(v===null||v===undefined||v==='') return '';
   if(typeof v==='number'){
@@ -549,7 +556,7 @@ function getCasesForDateEDKHAL(s){
     var b=cleanDate(ap.galsaAsasia||ap.tar||'');
     if(!matched && b && b===t.str){ matched=true; jMatched={tarikh:t.str}; }
     if(matched){
-      var key=ap.raqm+'_'+ap.sana+'_'+t.str;
+      var key=normAr(ap.raqm)+'_'+normAr(ap.sana)+'_'+t.str;
       if(!seen[key]){
         seen[key]=true;
         var order;
@@ -592,11 +599,11 @@ function clearAllInputFields(){
   if(tb){ tb.innerHTML=''; for(var i=0;i<20;i++) addBulkRow(); updateBulkCount(); }
 }
 async function addManual(){
- var raqm=document.getElementById('inRaqm').value.trim(),sana=document.getElementById('inSana').value.trim(),qadima=document.getElementById('inQadima').value.trim();
+ var raqm=toArNum(document.getElementById('inRaqm').value),sana=toArNum(document.getElementById('inSana').value),qadima=document.getElementById('inQadima').value.trim();
  if(!raqm||!sana||!qadima){alert('رقم وسنة وجلسة قادمة لازم');return;}
- var raqmAwal=document.getElementById('inRaqmAwal').value.trim();
- var sanaAwal=document.getElementById('inSanaAwal').value.trim();
- var mahkama=document.getElementById('inMahkama').value.trim();
+ var raqmAwal=toArNum(document.getElementById('inRaqmAwal').value);
+ var sanaAwal=toArNum(document.getElementById('inSanaAwal').value);
+ var mahkama=toArabicCourt(document.getElementById('inMahkama').value);
  var tarQaidRaw=document.getElementById('inQaid').value.trim();
  var tarHokmRaw=document.getElementById('inHokmAwal').value.trim();
  var qadimaSlash=cleanDate(toYMD(qadima));
@@ -657,7 +664,6 @@ function openJsonCard(){document.getElementById('jsonImportCard').style.display=
 function closeJsonCard(){document.getElementById('jsonImportCard').style.display='none';}
 function makeV3(){ document.getElementById('mapV3').style.display='block'; }
 function makeAh(){ document.getElementById('mapAh').style.display='block'; }
-
 
 async function rebuildSeqChunked(dataArr, onProgress){
   return new Promise(resolve=>{
@@ -755,7 +761,6 @@ async function importJsonFile(e){
   e.target.value='';
 }
 
-
 function reclassifyBatch(newCases){
   // تمريرة تانية: عشان لو المرتبطين مش ورا بعض (الأول مع الرابع أو الأخير)
   // بنجمع كل اللي ليهم نفس الجزئي (قديم + جديد) وبنحدد الأصلي هو الأصغر (سنة ثم رقم)
@@ -766,7 +771,7 @@ function reclassifyBatch(newCases){
     let related = DATA.concat(newCases).filter(a=>{
       if(a===c) return false;
       if(!a.raqmAwal||!a.sanaAwal) return false;
-      return normAr(a.raqmAwal)===normAr(c.raqmAwal) && normAr(a.sanaAwal)===normAr(c.sanaAwal) && normAr(a.mahkama||'')===normAr(c.mahkama||'');
+      return normAr(a.raqmAwal)===normAr(c.raqmAwal) && normAr(a.sanaAwal)===normAr(c.sanaAwal) && normAr(toArabicCourt(a.mahkama||''))===normAr(toArabicCourt(c.mahkama||''));
     });
     if(related.length===0) continue;
     // هل فيه أصغر مني في نفس المجموعة؟
@@ -776,7 +781,7 @@ function reclassifyBatch(newCases){
       if(s!==curSana) return s < curSana;
       return r < curRaqm;
     });
-    let hasAnyExistingInData = DATA.some(a=> normAr(a.raqmAwal)===normAr(c.raqmAwal) && normAr(a.sanaAwal)===normAr(c.sanaAwal) && normAr(a.mahkama||'')===normAr(c.mahkama||''));
+    let hasAnyExistingInData = DATA.some(a=> normAr(a.raqmAwal)===normAr(c.raqmAwal) && normAr(a.sanaAwal)===normAr(c.sanaAwal) && normAr(toArabicCourt(a.mahkama||''))===normAr(toArabicCourt(c.mahkama||'')));
     // لو فيه أصغر مني أو فيه قديم في قاعدة البيانات وأنا كنت أصلي -> لازم أتحول لمقابل/فرعي
     if((hasSmaller || hasAnyExistingInData) && c.esteenafType==='أصلي'){
       let check=checkEsteenafType(c.raqm,c.sana,c.raqmAwal,c.sanaAwal,c.mahkama,c.tarQaid,c.tarHokmAwal);
@@ -913,17 +918,17 @@ async function saveBulk(){
   let sabiqList=[];
 
   for(let tr of rows){
-    let ra=tr.querySelector('.bRa')?.value.trim();
-    let sa=tr.querySelector('.bSa')?.value.trim();
+    let ra=toArNum(tr.querySelector('.bRa')?.value);
+    let sa=toArNum(tr.querySelector('.bSa')?.value);
     let mo=tr.querySelector('.bMo')?.value.trim();
     let de=tr.querySelector('.bDe')?.value.trim();
     let no=tr.querySelector('.bNo')?.value.trim();
     let qa=tr.querySelector('.bQa')?.value.trim();
     let qi=tr.querySelector('.bQi')?.value.trim();
     let ma='جديدة';
-    let raA=tr.querySelector('.bRaA')?.value.trim();
-    let saA=tr.querySelector('.bSaA')?.value.trim();
-    let mah=tr.querySelector('.bMah')?.value.trim();
+    let raA=toArNum(tr.querySelector('.bRaA')?.value);
+    let saA=toArNum(tr.querySelector('.bSaA')?.value);
+    let mah=toArabicCourt(tr.querySelector('.bMah')?.value);
     let ho=tr.querySelector('.bHo')?.value.trim();
     let not=tr.querySelector('.bNoT')?.value.trim();
 
@@ -1021,7 +1026,6 @@ async function saveBulk(){
   clearAllInputFields();
   closeBulkModal();
 }
-
 
 loadAll();
 </script>
