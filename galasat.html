@@ -800,8 +800,68 @@ var hagibCache=[];
 function normalizeAwal(s){return String(s||'').trim().replace(/\s+/g,'');}
 function getRelatedNote(targetAp, allList){
   if(!targetAp || !allList || !targetAp.raqmAwal || !targetAp.sanaAwal) return '';
-  function norm(s){return String(s||'').trim().replace(/\s+/g,'');}
-  var ra=norm(targetAp.raqmAwal), sa=norm(targetAp.sanaAwal), ma=norm(targetAp.mahkama||'');
+
+  // توحيد الأرقام: عربي ١٢٣ وفارسي ۱۲۳ وانجليزي 123 يبقوا واحد
+  // ونشيل أي حروف ومسافات و / - وناخد الرقم بس، ونشيل الصفر اللي في الأول
+  function normNum(s){
+    var t=String(s==null?'':s)
+      .replace(/[٠-٩]/g,function(d){return '٠١٢٣٤٥٦٧٨٩'.indexOf(d);})
+      .replace(/[۰-۹]/g,function(d){return '۰۱۲۳۴۵۶۷۸۹'.indexOf(d);})
+      .replace(/[^0-9]/g,'')
+      .replace(/^0+(?=\d)/,'');
+    return t;
+  }
+
+  // توحيد اسم المحكمة عربي / انجليزي
+  function normCourt(s){
+    var t=String(s||'').trim().toLowerCase()
+      .replace(/[٠-٩]/g,function(d){return '٠١٢٣٤٥٦٧٨٩'.indexOf(d);})
+      .replace(/[إأآا]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي')
+      .replace(/ؤ/g,'و').replace(/ئ/g,'ي')
+      .replace(/[\u064B-\u0652]/g,'')
+      .replace(/محكمه|محكمة|لشئون الاسره|لشؤون الاسره|لشئون الأسرة|اسره|family|court/g,'')
+      .replace(/[^a-z0-9\u0600-\u06FF]/g,'');
+
+    var map={
+      'مدينهنصر':'nasrcity','nasrcity':'nasrcity','nasr':'nasrcity',
+      'مصرالجديده':'heliopolis','heliopolis':'heliopolis','masrelgedida':'heliopolis',
+      'حلوان':'helwan','helwan':'helwan',
+      'المعادي':'maadi','maadi':'maadi','elmaadi':'maadi',
+      'البساتين':'basatin','basatin':'basatin','elbasatin':'basatin',
+      'دارالسلام':'darelsalam','darelsalam':'darelsalam',
+      'شبرا':'shubra','shubra':'shubra','shoubra':'shubra',
+      'روضالفرج':'rodelfarag','rodelfarag':'rodelfarag',
+      'الساحل':'sahel','sahel':'sahel','elsahel':'sahel',
+      'عابدين':'abdeen','abdeen':'abdeen',
+      'قصرالنيل':'qasrelnil','qasrelnil':'qasrelnil','kasrelnil':'qasrelnil',
+      'الجماليه':'gamaleya','gamaleya':'gamaleya','elgamaleya':'gamaleya',
+      'بابالشعريه':'babelshaaria','babelshaaria':'babelshaaria',
+      'الوايلي':'waily','waily':'waily','elwaily':'waily',
+      'حدايقالقبه':'hadayekelqobba','حدائقاالقبه':'hadayekelqobba','hadayekelqobba':'hadayekelqobba',
+      'الزيتون':'zaytoun','zaytoun':'zaytoun','elzaytoun':'zaytoun',
+      'المطريه':'matariya','matariya':'matariya','elmatariya':'matariya',
+      'عينشمس':'ainshams','ainshams':'ainshams',
+      'السلام':'salam','salam':'salam','elsalam':'salam',
+      'المرج':'marg','marg':'marg','elmarg':'marg',
+      'التجمع':'tagamoa','tagamoa':'tagamoa','eltagamoa':'tagamoa',
+      'القاهرهالجديده':'newcairo','newcairo':'newcairo',
+      'الشروق':'shorouk','shorouk':'shorouk','elshorouk':'shorouk',
+      'بدر':'badr','badr':'badr',
+      'الزاويه':'zawya','zawya':'zawya','elzawya':'zawya',
+      'الشرابيه':'sharabeya','sharabeya':'sharabeya',
+      'منشاهناصر':'manshietnaser','منشيه ناصر':'manshietnaser','manshietnaser':'manshietnaser',
+      'الخليفه':'khalifa','khalifa':'khalifa','elkhalifa':'khalifa',
+      'السيدهزينب':'sayedazeinab','sayedazeinab':'sayedazeinab',
+      'مصرالقديمه':'oldcairo','oldcairo':'oldcairo',
+      'بولاق':'boulaq','boulaq':'boulaq','bulaq':'boulaq',
+      'الازبكيه':'azbakeya','azbakeya':'azbakeya',
+      'العباسيه':'abbassia','abbassia':'abbassia',
+      'مدينهالسلام':'salam','15مايو':'may15','مايو':'may15','may':'may15'
+    };
+    return map[t]||t;
+  }
+
+  var ra=normNum(targetAp.raqmAwal), sa=normNum(targetAp.sanaAwal), ma=normCourt(targetAp.mahkama||'');
   if(!ra || !sa) return '';
   var related=[];var motCount=0;
   allList.forEach(function(o){
@@ -813,8 +873,9 @@ function getRelatedNote(targetAp, allList){
     if(isTahqiq) return;
     motCount++;
     if(o.ap.id==targetAp.id) return;
-    if(norm(o.ap.raqmAwal)==ra && norm(o.ap.sanaAwal)==sa){
-      if(!ma || norm(o.ap.mahkama||'')==ma) related.push(motCount);
+    if(normNum(o.ap.raqmAwal)==ra && normNum(o.ap.sanaAwal)==sa){
+      var otherCourt=normCourt(o.ap.mahkama||'');
+      if(!ma || !otherCourt || otherCourt==ma) related.push(motCount);
     }
   });
   if(related.length==0) return '';
