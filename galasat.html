@@ -317,7 +317,6 @@ if(!sababFinal) sababFinal='غير محدد';
     ap=ensureSyncJ(ap);
     LAST={id:ap.id,raqm:ap.raqm,sana:ap.sana,mostanef:ap.mostanef||'',qarar:karar,date:hokmDate,sabab:'كأن لم يكن',backup:backup,ahkamBackup:ahkamBackup,type:'hokm'};
     saveData(); document.getElementById('decisionText').value=''; TEMP_SABAB='';
-  document.getElementById('tadjil_d').value='';document.getElementById('tadjil_m').value='';document.getElementById('tadjil_y').value='';
     var curIdx = currentIdx; searchS();
     if(currentList.length){ var newIdx = curIdx+1; if(newIdx>=currentList.length) newIdx = curIdx; if(newIdx < currentList.length) selectRow(newIdx); }
     return;
@@ -352,7 +351,6 @@ if(!sababFinal) sababFinal='غير محدد';
   ap=ensureSyncJ(ap);
   LAST={id:ap.id,raqm:ap.raqm,sana:ap.sana,mostanef:ap.mostanef||'',qarar:karar,date:tDate||lastSearchDate,sabab:sababFinal,backup:backup,ahkamBackup:ahkamBackup,type:'ta2gil'};
     saveData(); document.getElementById('decisionText').value=''; TEMP_SABAB='';
-  document.getElementById('tadjil_d').value='';document.getElementById('tadjil_m').value='';document.getElementById('tadjil_y').value='';
   var curIdx = currentIdx; searchS();
   if(currentList.length){ var newIdx = curIdx+1; if(newIdx>=currentList.length) newIdx = curIdx; if(newIdx < currentList.length) selectRow(newIdx); }
 }
