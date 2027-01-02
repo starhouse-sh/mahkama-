@@ -87,7 +87,7 @@ function getCasesForDate(s){
     let matched=false; let jMatched=null;
     if(ap.jalsat){ for(let k=0;k<ap.jalsat.length;k++){ let j=ap.jalsat[k]; if(j.isMahgoz) continue; let pd=parseDateStr(j.tarikh); if(pd&&datesEqual(pd.str,t.str)){ matched=true; jMatched=j; break; } } }
     let b=ap.galsaAsasia||''; if(!matched && b && datesEqual(b,t.str)){ matched=true; jMatched=ap.jalsat.find(x=>datesEqual(x.tarikh,t.str))||{tarikh:t.str,qarar:'',ta2gil:ap.galsaQadima||'',halat:ap.halat||'متداول'}; }
-    if(matched){ let key=ap.raqm+''+ap.sana+''+t.str; if(!seen[key]){ seen[key]=true; let order; if(ap._seq!=null && ap._seq<900000){ order=ap._seq; }else if(ap._manualOrder!=null && ap._manualOrder<900000){ order=ap._manualOrder; }else if(ap._sessionOrder!=null && ap._sessionOrder<900000){ order=ap._sessionOrder; }else if(ap._fileIndex!=null){ order=ap._fileIndex; }else{ order=fileIdx; } list.push({ap:ap,j:jMatched,apId:ap.id,fileOrder:order,date:t.str, isNew: String(ap.galsaSabiqa||ap.sabiqa||'').includes('جديد')}); } }
+    if(matched){ let key=ap.raqm+''+ap.sana+''+t.str; if(!seen[key]){ seen[key]=true; let order; if(jMatched.seq!=null){ order=jMatched.seq; }else if(ap._seq!=null && ap._seq<900000){ order=ap._seq; }else if(ap._manualOrder!=null && ap._manualOrder<900000){ order=ap._manualOrder; }else if(ap._sessionOrder!=null && ap._sessionOrder<900000){ order=ap._sessionOrder; }else if(ap._fileIndex!=null){ order=ap._fileIndex; }else{ order=fileIdx; } list.push({ap:ap,j:jMatched,apId:ap.id,fileOrder:order,date:t.str, isNew: String(ap.galsaSabiqa||ap.sabiqa||'').includes('جديد')}); } }
   });
   list.sort((a,b)=>(a.fileOrder||0)-(b.fileOrder||0)); 
   return list;
@@ -189,7 +189,7 @@ function renderList(){
   let h='';list.forEach((it,i)=>{
     let ap=it.ap;
     let raqm=(ap.raqm||'')+' / '+(ap.sana||'');
-    let orderLabel=toAr(it.fileOrder+1);
+    let orderLabel=(it.j&&it.j.seq!=null)?toAr(it.j.seq):toAr(it.fileOrder+1);
     h+=`<div class="list-item ${i===currentIndex?'active':''}" onclick="selectCase(${i})"><b style="background:#FFF9C4;padding:1px 5px;border-radius:4px">${orderLabel}</b> <b>${toArText(raqm)}</b><br><small>${(ap.mostanef||'').substring(0,22)}</small><br><small style="color:#666">${toArText(it.date)} ${it.isNew?'<span style="background:#b00020;color:#fff;padding:1px 4px;border-radius:4px">جديد</span>':''}</small></div>`;
   });b.innerHTML=h;
 }
